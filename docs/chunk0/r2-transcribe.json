@@ -1,0 +1,23 @@
+{
+  "model": "gemini-transcribe-1",
+  "status": 200,
+  "seconds": 2.66,
+  "transcript": "Okay, I'm talking in English. I know I'm not good at English. My English is too bad. My pronounce and punctuation is too bad. So today I did a cover design for my boss and my boss was too heavy for me. The design was excellent and the ChatGPT also helped me to update the design and Gemini also did help me and alongside the this cover design, I did started today a cover a mobile app development process for my Islamic life. That app is my dream and I was trying to build this project long time ago, but now I'm finally able to start the project and working properly and I'm happy with this project.",
+  "usage": {
+    "promptTokenCount": 1576,
+    "candidatesTokenCount": 135,
+    "totalTokenCount": 1711,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 101
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 1475
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "error": null
+}
