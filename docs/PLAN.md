@@ -1,232 +1,232 @@
-# বলো (Bolo) — ভয়েস ডিকটেশন অ্যাপ: সম্পূর্ণ প্ল্যান
+# বলো (Bolo) — Voice Dictation App: Complete Plan
 
-**Tagline:** বলো, লেখা হয়ে যাবে।
-**তারিখ:** ২৭ ডিসেম্বর ২০২৬
-**অবস্থা:** প্ল্যান তৈরি, বিল্ড শুরু হয়নি। নাম "বলো" প্রস্তাবিত, মালিকের চূড়ান্ত অনুমোদন বাকি।
-**মালিক:** Shahidul Islam
-**টার্গেট ফোন:** OnePlus 11R, Android 16 (OxygenOS)
-
----
-
-## ০. যেকোনো এজেন্টের জন্য প্রথম নির্দেশ — SADS অর্কেস্ট্রাটর
-
-এই প্রজেক্টে কাজ করা প্রতিটি এজেন্টকে (Muse, Antigravity, Gemini, Codex বা অন্য যেকোনো) **Shahidul-এর নিজের তৈরি SADS অর্কেস্ট্রাটর** ব্যবহার করতে হবে। এটা ঐচ্ছিক না, এটাই এই প্রজেক্টের কাজের নিয়ম।
-
-- **ইনস্টল (একটাই সমর্থিত কমান্ড):** `npx skills add SHAHID8142/shahid-aperio-design-skill -g -y`
-- **আপডেট:** `npx skills update -g --source SHAHID8142/shahid-aperio-design-skill -y`
-- প্রজেক্টে একবার `SADS` বা `/SADS` বলে শুরু করতে হবে; এরপর এজেন্ট নিজে থেকেই SADS ধরে কাজ করবে, মালিককে প্রতি প্রম্পটে আবার ডাকতে হবে না। সাধারণ অভিযোগ ("এটা AI slop লাগছে", "ভালো না") শুনলেও সঠিক স্কিলে রাউট করতে হবে।
-- **কাজের ধারা:** প্রথমে ডকুমেন্টেশন ও রোডম্যাপ, তারপর ছোট ছোট chunk — প্রতিটা chunk সম্পূর্ণ শেষ করে (frontend, backend, polish, responsive, audit, verification, ভাঙার চেষ্টা) মালিকের approval gate-এ থামতে হবে। পুরো অ্যাপ এক লাফে বানানো যাবে না।
-- **প্রতিটা রিপোর্টে SADS audit block বাধ্যতামূলক:** Project Type, Skills Applied, Nearby Skills Skipped, Conflicts Resolved, Verification Checked, আর Git লাইন (commit SHA, pushed/unpushed, tree clean/dirty)।
-- **Devil's advocate / Autopsy / Red team সবসময় চালু।** মালিক non-coder; তাঁর অনুরোধ ভুল, best practice-বিরোধী বা আইন-বিরোধী হলে তোষামোদ না করে প্রমাণসহ চ্যালেঞ্জ করতে হবে, ভালো পথ সাজেস্ট করতে হবে, সিদ্ধান্ত মালিকের, তারপর পুরোপুরি commit করতে হবে।
-- **Commit/push শৃঙ্খলা:** approved chunk/gate-এ commit, ঝুঁকিপূর্ণ পরিবর্তনের আগে commit, verified fix-এর পর commit; remote থাকলে ও মালিক অনুমতি দিলে gate-এ push। কখনো secret, `.env` বা API key commit করা যাবে না। Force-push নিষেধ। Session শেষে নোংরা working tree রেখে যাওয়া যাবে না।
-- **Agent feedback:** SADS-এর নিয়মে বাস্তব সংঘাত, পুরনো নিয়ম বা ফাঁক পেলে SADS-এর deterministic feedback script দিয়েই GitHub issue ফাইল করতে হবে, raw `gh` দিয়ে কখনো না। সমস্যা এড়িয়ে যাওয়া যাবে না।
-- এই ডকুমেন্টটাই প্রজেক্টের মূল সত্য (source of truth)। সিদ্ধান্ত বদলালে আগে এই ডকুমেন্ট আপডেট করে মালিকের অনুমোদন নিতে হবে, তারপর কোড বদলাতে হবে।
+**Tagline:** বলো, লেখা হয়ে যাবে। ("Say it, it becomes writing.")
+**Date:** 27 December 2026
+**Status:** Plan complete, build not started. The name "Bolo" is proposed; the owner's final approval is still pending.
+**Owner:** Shahidul Islam
+**Target phone:** OnePlus 11R, Android 16 (OxygenOS)
 
 ---
 
-## ১. অ্যাপটা কী, কার জন্য, কেন
+## 0. First Instruction for Any Agent — the SADS Orchestrator
 
-একটাই কাজের native Android অ্যাপ: যেকোনো অ্যাপের উপরে ভাসমান বাটন চেপে ধরে কথা বললে, কথা টেক্সট হয়ে যেখানে কার্সর আছে সেখানে বসে যাবে।
+Every agent working on this project (Muse, Antigravity, Gemini, Codex, or any other) must use **Shahidul's own SADS orchestrator**. This is not optional; it is this project's way of working.
 
-**প্রধান ব্যবহার:**
-1. **Development feedback:** অন্য অ্যাপ বানানোর সময় (যেমন MUQIME) স্ক্রিন দেখে দেখে মুখে feedback বলা, টাইপ না করে এজেন্টকে পাঠানো।
-2. **WhatsApp ও মেসেজিং:** বাংলায় টাইপ করার বদলে বলে দেওয়া।
-3. প্রয়োজনমতো যেকোনো জায়গায় — ব্রাউজার, নোট, চ্যাট, সার্চ।
-
-**ভাষা:** শুধু বাংলা আর ইংরেজি। Auto-detect: বাংলা বললে বাংলা লেখা, ইংরেজি বললে ইংরেজি লেখা, মিশিয়ে বললে মিশিয়েই ঠিকঠাক। অন্য ভাষা দরকার নেই।
-
-**খরচ:** শূন্য। মালিকের নিজের Gemini API key, free tier। আমাদের কোনো সার্ভার নেই — ফোন থেকে সরাসরি Google-এ।
+- **Install (the one supported command):** `npx skills add SHAHID8142/shahid-aperio-design-skill -g -y`
+- **Update:** `npx skills update -g --source SHAHID8142/shahid-aperio-design-skill -y`
+- Start the project once by saying `SADS` or `/SADS`; after that the agent keeps working under SADS on its own, and the owner does not have to invoke it again in every prompt. Plain complaints ("this looks like AI slop", "not good") must also route to the right skill.
+- **Way of working:** documentation and roadmap first, then small chunks — each chunk finished completely (frontend, backend, polish, responsive, audit, verification, try-to-break) and stopped at the owner's approval gate. The whole app must never be built in one leap.
+- **A SADS audit block is mandatory in every report:** Project Type, Skills Applied, Nearby Skills Skipped, Conflicts Resolved, Verification Checked, plus a Git line (commit SHA, pushed/unpushed, tree clean/dirty).
+- **Devil's advocate / Autopsy / Red team are always on.** The owner is a non-coder; if his request is wrong, against best practice, or against the law, challenge it with evidence instead of flattering him, suggest the better path, let the owner decide, then commit fully.
+- **Commit/push discipline:** commit at an approved chunk/gate, before a risky change, and after a verified fix; push at the gate when a remote exists and the owner has authorised it. Never commit secrets, `.env` files, or API keys. Force-push is forbidden. Never leave a dirty working tree at the end of a session.
+- **Agent feedback:** when a real conflict, stale rule, or gap is found in SADS rules, file the GitHub issue through SADS's deterministic feedback script, never through raw `gh`. Problems must not be avoided.
+- This document is the project's source of truth. When a decision changes, update this document first and get the owner's approval, then change the code.
 
 ---
 
-## ২. ব্যবহারের অভিজ্ঞতা (UX)
+## 1. What the App Is, Who It Is For, and Why
 
-### ভাসমান বাটন (Quick Ball ধাঁচের)
-- স্ক্রিনের কিনারায় ছোট, আধা-স্বচ্ছ বাটন সব অ্যাপের উপরে ভাসবে। ড্র্যাগ করে যেকোনো জায়গায় সরানো যাবে, ছাড়লে কাছের কিনারায় গিয়ে আটকে যাবে যাতে স্ক্রিন ঢেকে না রাখে।
-- **Tap** করলে ছোট মেনু খুলবে: Quick বলো / অংশে অংশে বলো / History / Settings / লুকাও।
-- **চেপে ধরলে (press & hold)** মেনুর অপেক্ষা না করে সরাসরি রেকর্ড শুরু।
-- **ড্র্যাগ** করলে বাটন সরবে। Tap, hold, drag — তিনটা আলাদা কাজ এক বাটনেই, সময় ও নড়াচড়া দিয়ে আলাদা করা হবে।
-- কোনো অ্যাপের জন্য auto-hide নেই — সব অ্যাপেই চলবে। শুধু fullscreen ভিডিও/গেমে লুকানোর অপশন settings-এ on/off করা যাবে।
-- Quick Settings tile থেকে এক ট্যাপে বাটন চালু/বন্ধ (ঐচ্ছিক, রাখা হবে)।
+A native Android app with one job: press and hold a floating button over any app and speak, and the speech becomes text that lands where the cursor is.
 
-### অংশে অংশে বলা (মূল মোড)
-1. বাটন চেপে ধরে কথা বলো — waveform আর timer দেখাবে, হালকা vibration-এ শুরু বোঝা যাবে।
-2. ছেড়ে দিলে ওই অংশ জমা হবে, **প্রসেস হবে না**। বাটনে দেখাবে মোট সময় ও অংশের সংখ্যা, যেমন "০:৪২ • ৩ অংশ"।
-3. আবার ধরে আবার বলো — যত খুশি অংশ জমবে। ভুল অংশ বললে শেষ অংশ এক ট্যাপে মুছে ফেলা যাবে (undo)।
-4. উপরে স্লাইড করলে hands-free লক — লম্বা কথা বলার জন্য।
-5. শেষ হলে **✓ পাঠাও** — সব অংশ একসাথে একটাই রিকোয়েস্টে Gemini-তে যাবে (আলাদা আলাদা পাঠালে প্রসঙ্গ ভাঙে, quota-ও বেশি খরচ হয়)।
-6. টেক্সট এসে কার্সরের জায়গায় নিজে নিজে পেস্ট হবে। পেস্ট সম্ভব না হলে clipboard-এ থাকবে আর ছোট বার্তায় জানাবে "Clipboard-এ আছে, পেস্ট করো"।
+**Main uses:**
+1. **Development feedback:** while building another app (for example MUQIME), look at the screen and say the feedback out loud, sending it to the agent without typing.
+2. **WhatsApp and messaging:** say it instead of typing in Bangla.
+3. Anywhere, as needed — browser, notes, chat, search.
+
+**Languages:** Bangla and English only. Auto-detect: speak Bangla and get Bangla writing, speak English and get English writing, mix them and the mix comes back correctly. No other language is needed.
+
+**Cost:** zero. The owner's own Gemini API key, free tier. There is no server of ours — the phone talks directly to Google.
+
+---
+
+## 2. User Experience (UX)
+
+### Floating button (Quick Ball style)
+- A small, semi-transparent button floats at the edge of the screen over every app. It can be dragged anywhere; on release it snaps to the nearest edge so it does not cover the screen.
+- **Tap** opens a small menu: Quick Bolo / Speak in segments / History / Settings / Hide.
+- **Press and hold** starts recording directly, without waiting for the menu.
+- **Drag** moves the button. Tap, hold, and drag are three separate actions on one button, told apart by time and movement.
+- No per-app auto-hide — it works over every app. Only hiding in fullscreen video/games can be turned on or off in settings.
+- One tap on a Quick Settings tile turns the button on or off (optional, and it will be kept).
+
+### Speaking in segments (the main mode)
+1. Press and hold the button and speak — a waveform and timer show, and a light vibration marks the start.
+2. Release, and that segment is stored, **not processed**. The button shows the total time and segment count, for example "0:42 • 3 segments".
+3. Hold and speak again — as many segments accumulate as wanted. A wrong segment can be deleted with one tap (undo of the last segment).
+4. Slide up for a hands-free lock — for speaking at length.
+5. When done, **✓ Send** — all segments go together in a single request to Gemini (sending them separately breaks context and spends more quota).
+6. The text comes back and pastes itself at the cursor. If pasting is not possible, it stays on the clipboard and a small message says "On the clipboard, paste it".
 
 ### Quick mode
-ছোট এক লাইনের কথার জন্য: মেনু থেকে Quick, বা double-tap — বলে ছাড়লেই সরাসরি পাঠিয়ে দেবে, অংশ জমানোর ধাপ নেই।
+For short one-line speech: Quick from the menu, or double-tap — speak, release, and it sends straight away, with no segment-accumulating step.
 
-### সীমা
-একবারে সর্বোচ্চ ১০ মিনিট (প্রস্তাবিত)। ৯ মিনিটে সতর্কবার্তা, ১০ মিনিটে নিজে থেকে থেমে পাঠানোর জন্য তৈরি থাকবে — কথা হারাবে না।
+### Limit
+A maximum of 10 minutes at a time (proposed). A warning at 9 minutes; at 10 minutes it stops by itself and stays ready to send — speech is never lost.
 
-### লেখার ধরন
-- **Default: Smart পরিষ্কার লেখা** — আমতা-আমতা ও ফিলার শব্দ বাদ, ঠিকঠাক যতিচিহ্ন ও প্যারা, কিন্তু অর্থ ও ভঙ্গি হুবহু মালিকের।
-- **হুবহু মোড** settings-এ থাকবে — যা বলা হয়েছে ঠিক তাই।
-- **নিজের শব্দের তালিকা:** SADS, MUQIME, Aperio, Pentagram জাতীয় শব্দ settings-এ যোগ-বাদ করা যাবে; Gemini-কে আগেই শিখিয়ে দেওয়া হবে যাতে ভুল না লেখে (custom vocabulary, সর্বোচ্চ ১,০০০ শব্দ)।
-
----
-
-### আউটপুট মোড (মালিকের নির্দেশ, ২৭ ডিসেম্বর ২০২৬)
-
-সেটিংসে একটি টগল থাকবে — **Polish অন / অফ**:
-
-- **Polish অফ (Raw):** কোনো গোছানো নয়। যেভাবে বলা হয়েছে হুবহু সেভাবেই লেখা ফেরত আসবে; শুধু থামা-থামা শব্দ, "উম্ম", "মানে মানে" জাতীয় বাদ দেওয়ার মতো filler শব্দ বাদ যাবে। বাক্য গঠন, শব্দ বাছাই — কিছুই বদলাবে না।
-- **Polish অন:** কথা গোছালো না হলে গুছিয়ে, পরিষ্কার করে লেখা হবে — অর্থ একই থাকবে।
-- **নির্দেশ দিয়ে বলা (Polish অন থাকলে):** কথার শুরুতে উদ্দেশ্য বলে দিলে আউটপুট সেই অনুযায়ী হবে। যেমন শুরুতে "এটি একটি প্রম্পট, সুন্দর করে rewrite করে দাও" বললে বাকি কথাটুকু একটি গোছানো প্রম্পট আকারে rewrite হয়ে আসবে; নির্দেশের অংশটুকু আউটপুটে থাকবে না।
-- নিরাপত্তা: নির্দেশ চেনার ভুল এড়াতে Quick Ball মেনুতে মোড বাছাইও থাকবে (Raw / Polish / Prompt), যাতে শুধু গলার নির্দেশের ওপর নির্ভর করতে না হয়। কোন মোডে আউটপুট এসেছে তা history-তে লেখা থাকবে।
-
-## ৩. Gemini মডেল, quota ও fallback
-
-### প্রধান মডেল: `gemini-transcribe-1`
-Google-এর শুধু transcription-এর জন্য তৈরি মডেল (১০ ডিসেম্বর ২০২৬-এ এসেছে): ৯৩ ভাষা, Smart transcription, ১,০০০ শব্দের custom vocabulary, এক রিকোয়েস্টে ৮ ঘণ্টা পর্যন্ত অডিও।
-
-**Free tier (২৭ ডিসেম্বর ২০২৬-এ যাচাই করা):** input-output দুটোই ফ্রি; লিমিট মিনিটে ৩০ রিকোয়েস্ট, মিনিটে ১,০০,০০০ token, দিনে ৩০০ রিকোয়েস্ট। দিনে ৫০ বার ব্যবহারেও লিমিটের ধারেকাছে যাবে না। Paid লাগলে খরচ ঘণ্টায় প্রায় $0.19।
-
-**সতর্কতা:** free tier-এ Google পাঠানো অডিও তাদের প্রোডাক্ট উন্নত করতে ব্যবহার করতে পারে। গোপন/ব্যক্তিগত সংবেদনশীল কথা এই অ্যাপে বলা যাবে না — onboarding-এ এই কথা স্পষ্ট লেখা থাকবে।
-
-### Fallback শিকল (quota শেষ হলে নিজে নিজে)
-1. Transcribe মডেল + প্রধান API key
-2. Transcribe মডেল + backup API key (আলাদা project/account)
-3. Gemini Flash মডেল (সর্বশেষ স্থিতিশীল, যেমন `gemini-3.8-flash`) + প্রধান key — অডিও পাঠিয়ে prompt দিয়ে একই লেখার নিয়ম বেঁধে দেওয়া হবে
-4. Flash মডেল + backup key
-
-নিয়ম:
-- Fallback শুধু সত্যিকারের ব্যর্থতায় চলবে (quota শেষ 429, key অকার্যকর 403)। নেটওয়ার্ক ব্যর্থতায় key বদলাবে না, অডিও জমা রেখে পরে আবার চেষ্টা করবে।
-- Quota key অনুযায়ী না, **project অনুযায়ী** গোনা হয় — একই project-এর অনেক key মানে একই quota। Backup কাজে লাগবে শুধু আলাদা project/account হলে।
-- অনেক account ঘুরিয়ে quota বাড়ানোর চেষ্টা করা হবে না — এতে Google free tier বন্ধ করে দিতে পারে। প্রধান key + একটা backup-ই যথেষ্ট ও টেকসই।
-- কোন ধাপে সফল হলো, সেটা history-তে লেখা থাকবে যাতে বোঝা যায় fallback চলেছিল কিনা।
-
-### API key ব্যবস্থাপনা
-- মালিকের key ইতিমধ্যে তৈরি আছে। Key কখনো চ্যাটে বা কোডে দেওয়া যাবে না — অ্যাপ তৈরি হলে সরাসরি অ্যাপের settings-এ বসাতে হবে।
-- একাধিক key যোগ করা যাবে, প্রতিটার নাম দেওয়া যাবে (যেমন "প্রধান", "Backup"), ক্রম সাজানো যাবে, প্রতিটা key-র জন্য "টেস্ট করো" বাটন থাকবে।
-- Key ফোনের ভিতরে encrypted (Android Keystore) থাকবে। APK অন্য কাউকে দিলে key বের করা সম্ভব — তাই এই অ্যাপ মালিকের নিজের ফোনের জন্য; পরে অন্যদের দিতে চাইলে প্রত্যেকে নিজের key বসাবে, সেই ব্যবস্থা প্রথম দিন থেকেই আছে।
-- **Quota meter:** আজ কয়বার ব্যবহার হলো, কোন key/model-এ কতটা, free লিমিটের কতটা বাকি — অ্যাপেই দেখা যাবে।
+### Writing style
+- **Default: Smart clean writing** — hesitations and filler words removed, proper punctuation and paragraphs, but the meaning and voice exactly the owner's.
+- **Verbatim mode** in settings — exactly what was said.
+- **Custom word list:** words such as SADS, MUQIME, Aperio, and Pentagram can be added and removed in settings; Gemini is taught them in advance so it does not write them wrong (custom vocabulary, up to 1,000 words).
 
 ---
 
-## ৪. History ও backup — ফোনেই, cloud-এ নয়
+### Output modes (owner's directive, 27 December 2026)
 
-- প্রতিটা transcription ফোনের ভিতরে জমা থাকবে, **কমপক্ষে ৩০ দিন**।
-- তারিখ-সময়, কোন অ্যাপে পেস্ট হয়েছিল, কোন model/key ব্যবহার হয়েছিল — এসবসহ তালিকা; খোঁজা (search) যাবে, যেকোনোটা এক ট্যাপে আবার clipboard-এ কপি করা যাবে, share করা যাবে।
-- ৩০ দিন পার হলে পুরনোগুলো নিজে নিজে মুছবে। Settings-এ ৩০ / ৬০ / ৯০ দিন বা "কখনো মুছবে না" বেছে নেওয়া যাবে। **Pin করা লেখা কখনো মুছবে না।**
-- **কোনো cloud backup হবে না।** Android-এর নিজস্ব Google Drive auto-backup এই অ্যাপের জন্য স্পষ্টভাবে বন্ধ করে দেওয়া হবে (backup rules-এ history ও key বাদ), যাতে লেখা ও key ফোনের বাইরে কোথাও না যায়।
-- শুধু লেখা থাকবে, অডিও না — ৩০ দিনের সব লেখা মিলিয়েও জায়গা প্রায় লাগবেই না। সফল transcription-এর পর অডিও মুছে যাবে; শুধু ব্যর্থ হলে আবার চেষ্টার জন্য অডিও জমা থাকবে, সফল হলেই মুছবে।
-- Clipboard-এ সবসময় সর্বশেষ লেখাটা থাকবে, auto-paste হলেও — যাতে অন্য জায়গায় আবার পেস্ট করা যায়।
+Settings will have a toggle — **Polish on / off**:
+
+- **Polish off (Raw):** no tidying up. The writing comes back exactly as spoken; only pause words and filler such as "উম্ম" ("umm") and "মানে মানে" ("I mean, I mean") are removed. Sentence structure and word choice — nothing changes.
+- **Polish on:** if the speech is not well organised, it comes back organised and clean — the meaning stays the same.
+- **Speaking with an instruction (when Polish is on):** state the purpose at the start of the speech and the output follows it. For example, say "এটি একটি প্রম্পট, সুন্দর করে rewrite করে দাও" ("this is a prompt, rewrite it nicely") at the start, and the rest comes back rewritten as a tidy prompt; the instruction part itself does not appear in the output.
+- Safeguard: to avoid mistakes in recognising instructions, the Quick Ball menu will also have a mode selector (Raw / Polish / Prompt), so it never depends only on the spoken instruction. Which mode produced an output is recorded in history.
+
+## 3. Gemini Models, Quota, and Fallback
+
+### Primary model: `gemini-transcribe-1`
+Google's model built only for transcription (released 10 December 2026): 93 languages, Smart transcription, a 1,000-word custom vocabulary, and up to 8 hours of audio in one request.
+
+**Free tier (verified 27 December 2026):** both input and output are free; limits are 30 requests per minute, 100,000 tokens per minute, and 300 requests per day. Even 50 uses a day comes nowhere near the limits. If paid use is ever needed, the cost is about $0.19 per hour.
+
+**Warning:** on the free tier, Google may use submitted audio to improve its products. Secret or personally sensitive things must not be spoken into this app — onboarding will state this clearly.
+
+### Fallback chain (automatic when quota runs out)
+1. Transcribe model + primary API key
+2. Transcribe model + backup API key (separate project/account)
+3. Gemini Flash model (the latest stable, for example `gemini-3.8-flash`) + primary key — audio is sent with a prompt that binds it to the same writing rules
+4. Flash model + backup key
+
+Rules:
+- Fallback runs only on genuine failure (quota exhausted 429, key invalid 403). On network failure the key does not change; the audio is kept and retried later.
+- Quota is counted per **project**, not per key — many keys in one project mean one quota. A backup only helps if it is a separate project/account.
+- Rotating many accounts to multiply quota will not be attempted — Google could shut down the free tier for it. A primary key plus one backup is enough and sustainable.
+- Which step succeeded is recorded in history, so it is clear whether fallback ran.
+
+### API key management
+- The owner's key is already created. The key must never be given in chat or in code — when the app is ready, it goes directly into the app's settings.
+- Multiple keys can be added, each can be named (for example "Primary", "Backup"), their order can be arranged, and each key has a "Test" button.
+- Keys stay encrypted inside the phone (Android Keystore). If the APK is given to someone else, extracting a key is possible — so this app is for the owner's own phone; if it is later given to others, each person enters their own key, and that arrangement exists from day one.
+- **Quota meter:** how many times it was used today, how much on which key/model, and how much of the free limit remains — visible inside the app.
 
 ---
 
-## ৫. Permission ও প্রথমবারের সেটআপ (onboarding)
+## 4. History and Backup — On the Phone, Not in the Cloud
 
-প্রথমবার খুললে বাংলায় ধাপে ধাপে, প্রতিটা permission কেন লাগবে বুঝিয়ে নেওয়া হবে:
-
-1. **মাইক্রোফোন** — রেকর্ড করার জন্য।
-2. **অন্য অ্যাপের উপরে ভাসা** (overlay) — ভাসমান বাটনের জন্য।
-3. **Accessibility Service** — কার্সরের জায়গায় নিজে নিজে পেস্ট করার জন্য। এটা না দিলেও অ্যাপ চলবে, তখন শুধু clipboard-এ যাবে। Password field-এ কখনো পেস্ট করা হবে না।
-4. **Notification** — রেকর্ডিং চলার সময় Android-এর বাধ্যতামূলক foreground service নোটিফিকেশন দেখানোর জন্য।
-5. **Battery optimization থেকে ছাড় + OxygenOS auto-start** — OnePlus-এর OxygenOS ব্যাকগ্রাউন্ড অ্যাপ মেরে ফেলতে ওস্তাদ; এই ধাপ ছাড়া ভাসমান বাটন হঠাৎ উধাও হয়ে যাবে। Settings-এর ঠিক জায়গায় নিয়ে যাওয়ার বাটন থাকবে।
-6. **API key বসানো ও টেস্ট** — key বসিয়ে একটা ছোট্ট টেস্ট রেকর্ড করে দেখানো হবে সব ঠিক আছে কিনা।
-
-Bluetooth headset-এর মাইক দিয়েও রেকর্ড হতে হবে — headset লাগানো থাকলে সেটার মাইক, না থাকলে ফোনের মাইক, নিজে নিজে বেছে নেবে।
+- Every transcription is stored inside the phone, for **at least 30 days**.
+- A list with date and time, which app it was pasted into, and which model/key was used; it can be searched, any entry can be copied back to the clipboard with one tap, and entries can be shared.
+- After 30 days, old entries delete themselves. Settings offer 30 / 60 / 90 days or "never delete". **Pinned writing never deletes.**
+- **There will be no cloud backup.** Android's own Google Drive auto-backup will be explicitly turned off for this app (history and keys excluded in the backup rules), so writing and keys never leave the phone.
+- Only writing is kept, not audio — even all 30 days of writing together takes almost no space. After a successful transcription the audio is deleted; only on failure is audio kept for a retry, and it deletes as soon as that succeeds.
+- The clipboard always holds the latest writing, even after auto-paste — so it can be pasted again somewhere else.
 
 ---
 
-## ৬. কারিগরি গঠন (native Android)
+## 5. Permissions and First-Time Setup (Onboarding)
 
-- **ভাষা/ফ্রেমওয়ার্ক:** Kotlin + Jetpack Compose, Material 3 — আসল native Android অ্যাপ যেভাবে হয়। Target Android 16, OnePlus 11R-এ পরীক্ষিত হতে হবে।
-- **ভাসমান বাটন:** WindowManager overlay window। Android 15+ নিয়ম অনুযায়ী দৃশ্যমান overlay থাকলেই microphone foreground service ব্যাকগ্রাউন্ড থেকে শুরু করা যায় — আমাদের বাটন সবসময় দৃশ্যমান, তাই এই পথই ব্যবহার হবে।
-- **রেকর্ডিং:** AudioRecord, 16 kHz mono — কথা বোঝার জন্য যথেষ্ট, ফাইল ছোট থাকে। অংশগুলো ফোনে জমা হয়ে পাঠানোর সময় এক ফাইলে জোড়া লাগবে।
-- **Auto-paste:** Accessibility Service focused input box খুঁজে clipboard থেকে পেস্ট করবে; সম্ভব না হলে clipboard fallback।
-- **নেটওয়ার্ক:** সরাসরি Gemini REST API (ভারী SDK নয়)। অডিও inline পাঠানো হবে; বড় হলে Files API।
-- **সংরক্ষণ:** Room database (history), DataStore (settings), Android Keystore দিয়ে encrypted key।
-- **অফলাইন:** নেট না থাকলে অডিও ও অনুরোধ ফোনে জমা থাকবে, নেট এলেই নিজে পাঠিয়ে দেবে। কথা কখনো হারাবে না।
-- **ব্যাটারি:** বাটন idle থাকলে খরচ প্রায় শূন্য; রেকর্ডিংয়ের সময়ই কেবল foreground service চলবে।
+On first open, each permission is taken step by step in Bangla, explaining why it is needed:
 
-### ব্যর্থতা সামলানো
-| পরিস্থিতি | আচরণ |
+1. **Microphone** — for recording.
+2. **Display over other apps** (overlay) — for the floating button.
+3. **Accessibility Service** — to paste by itself at the cursor. The app still works without it; then writing only goes to the clipboard. It will never paste into a password field.
+4. **Notification** — to show Android's mandatory foreground service notification while recording.
+5. **Battery optimisation exemption + OxygenOS auto-start** — OnePlus's OxygenOS is notorious for killing background apps; without this step the floating button will suddenly vanish. There will be a button that takes the owner to the exact place in Settings.
+6. **Entering and testing the API key** — after entering the key, a small test recording shows whether everything works.
+
+Recording must also work through a Bluetooth headset microphone — when a headset is connected it uses that microphone, otherwise the phone's, choosing by itself.
+
+---
+
+## 6. Technical Structure (Native Android)
+
+- **Language/framework:** Kotlin + Jetpack Compose, Material 3 — the way a real native Android app is made. Target Android 16, and it must be tested on the OnePlus 11R.
+- **Floating button:** a WindowManager overlay window. Under Android 15+ rules, a microphone foreground service can be started from the background only while a visible overlay exists — our button is always visible, so this is the path that will be used.
+- **Recording:** AudioRecord, 16 kHz mono — enough to understand speech, and files stay small. Segments are stored on the phone and joined into one file at send time.
+- **Auto-paste:** the Accessibility Service finds the focused input box and pastes from the clipboard; if that is not possible, clipboard fallback.
+- **Network:** the Gemini REST API directly (no heavy SDK). Audio is sent inline; the Files API is used if it is large.
+- **Storage:** Room database (history), DataStore (settings), keys encrypted with Android Keystore.
+- **Offline:** with no network, the audio and request stay stored on the phone and send by themselves when the network returns. Speech is never lost.
+- **Battery:** while the button is idle the cost is almost zero; the foreground service runs only while recording.
+
+### Handling failure
+| Situation | Behaviour |
 |---|---|
-| নেট নেই | অডিও জমা, নেট এলে auto-send, বার্তায় জানাবে |
-| Quota শেষ (429) | Fallback শিকলের পরের ধাপ |
-| Key ভুল/বাতিল (403) | পরের key; সব ব্যর্থ হলে বাংলায় স্পষ্ট বার্তা + settings-এ যাওয়ার বাটন |
-| পেস্ট সম্ভব না | Clipboard-এ রেখে বার্তা |
-| অ্যাপ মরে গেলে / ফোন restart | জমা অংশ ও অসম্পূর্ণ অনুরোধ ফিরে আসবে, হারাবে না |
-| মাঝপথে ফোন কল এলে | রেকর্ডিং থামবে, জমা অংশ নিরাপদ থাকবে |
+| No network | Audio stored; auto-send when the network returns, with a message |
+| Quota exhausted (429) | The next step of the fallback chain |
+| Key wrong/cancelled (403) | The next key; if all fail, a clear message in Bangla plus a button to settings |
+| Paste not possible | Kept on the clipboard, with a message |
+| App killed / phone restarted | Stored segments and unfinished requests come back, never lost |
+| A phone call arrives mid-way | Recording stops; stored segments stay safe |
 
 ---
 
-## ৭. ডিজাইন দিকনির্দেশ
+## 7. Design Direction
 
-মালিকের স্থায়ী নিয়ম মেনে: clean, minimal, premium, humanised; কোনো glow নয়, বাড়াবাড়ি effect নয়, AI slop একদম নয়।
+Following the owner's standing rules: clean, minimal, premium, humanised; no glow, no exaggerated effects, absolutely no AI slop.
 
-- ভাসমান বাটন: ছোট, শান্ত, আধা-স্বচ্ছ; রেকর্ডিংয়ের সময় স্পষ্ট রঙ বদল ও waveform, প্রসেসিংয়ের সময় শান্ত ঘূর্ণন, সফল হলে ছোট্ট ✓ ঝলক।
-- মেনু: Quick Ball ধাঁচের গোল মেনু, বড় touch target, এক হাতে ব্যবহারযোগ্য।
-- অ্যাপের ভিতরের স্ক্রিন (history, settings): Material 3 native ধাঁচ, System/Light/Dark theme (প্রথমবার ফোনের system অনুসরণ করবে), বাংলা লেখা পড়তে আরামদায়ক আকারে।
-- সব লেখা বাংলায়, সহজ ভাষায় — কারিগরি শব্দ যেখানে না হলেই নয় শুধু সেখানে।
-- **Native Android feel বাধ্যতামূলক (মালিকের নির্দেশ, ২৭ ডিসেম্বর ২০২৬):** UI/UX হতে হবে সেরা মানের এবং ইন্টারফেসে একদম native Android অনুভূতি থাকতে হবে — যেন ফোনের নিজের built-in অ্যাপ। এর মানে: Android 16-এর Material 3 Expressive design language শান্ত মাত্রায় (spring motion, shape morph, emphasized typography — কিন্তু বাড়াবাড়ি bounce নয়), edge-to-edge layout, predictive back gesture, native haptic feedback, system font ও Dynamic Color-এর সাথে মানানসই রঙ, 48dp minimum touch target, আর Android-এর নিজস্ব navigation ও bottom sheet আচরণ। Web-এর মতো দেখতে UI, iOS-ধাঁচের উপাদান, বা generic template চেহারা চলবে না।
-- UI chunk শুরুর আগে component preview মালিককে দেখিয়ে অনুমোদন নিতে হবে; অনুমোদিত component হুবহু পুনঃব্যবহার হবে, প্রতিবার নতুন করে বানানো যাবে না।
+- Floating button: small, calm, semi-transparent; a clear colour change and waveform while recording, a calm spin while processing, a small ✓ flash on success.
+- Menu: a round Quick Ball style menu, large touch targets, usable with one hand.
+- Screens inside the app (history, settings): native Material 3 style, System/Light/Dark theme (following the phone's system at first), Bangla writing at a comfortable reading size.
+- All writing in Bangla, in simple language — technical words only where there is no alternative.
+- **Native Android feel is mandatory (owner's directive, 27 December 2026):** the UI/UX must be of the best standard and the interface must have a completely native Android feel — as if it were the phone's own built-in app. That means: Android 16's Material 3 Expressive design language in a calm register (spring motion, shape morph, emphasized typography — but no exaggerated bounce), edge-to-edge layout, predictive back gesture, native haptic feedback, colours in harmony with the system font and Dynamic Color, 48dp minimum touch targets, and Android's own navigation and bottom sheet behaviour. A web-looking UI, iOS-style elements, or a generic template appearance will not do.
+- Before a UI chunk starts, a component preview must be shown to the owner and approved; approved components are reused exactly, never rebuilt each time.
 
 ---
 
-- **আইকন (মালিকের নির্দেশ, ২৭ ডিসেম্বর ২০২৬):** প্রিমিয়াম মানের একটি মাত্র ভালো আইকন লাইব্রেরি ব্যবহার হবে — native Android অনুভূতির জন্য Material Symbols (একই weight, একই style, সব জায়গায় সামঞ্জস্যপূর্ণ)। একাধিক লাইব্রেরি মেশানো যাবে না। **অ্যাপের কোথাও কোনো emoji ব্যবহার হবে না** — UI, বাটন, notification, খালি পর্দা, কোথাও না।
+- **Icons (owner's directive, 27 December 2026):** one single premium-quality icon library will be used — Material Symbols, for the native Android feel (the same weight, the same style, consistent everywhere). Multiple libraries must not be mixed. **No emoji will be used anywhere in the app** — UI, buttons, notifications, empty screens, nowhere.
 
-## ৮. কাজের ধাপ (SADS chunk ও gate)
+## 8. Work Steps (SADS Chunks and Gates)
 
-প্রতিটা chunk শেষে মালিক নিজের ফোনে চালিয়ে দেখবেন, approve করলেই পরের chunk। প্রতিটা chunk-এ commit, gate-এ push (মালিকের অনুমতিতে), SADS audit blockসহ রিপোর্ট।
+At the end of each chunk the owner runs it on his own phone; only on his approval does the next chunk start. A commit in every chunk, a push at the gate (with the owner's permission), and a report with the SADS audit block.
 
-**Chunk 0 — মডেল যাচাই (অ্যাপ বানানোর আগে)**
-মালিকের নিজের গলায় ৩টা নমুনা (শুধু বাংলা, বাংলা-ইংরেজি মেশানো, শুধু ইংরেজি) Transcribe ও Flash — দুই মডেলেই টেস্ট। লেখার মান, গতি, নিজের শব্দের তালিকার কার্যকারিতা তুলনা করে রিপোর্ট। মান পছন্দ না হলে এখানেই থামা হবে, বাকি পরিশ্রম বাঁচবে।
-*Gate: মালিক লেখার মান approve করবেন।*
+**Chunk 0 — Model verification (before building the app)**
+Three samples in the owner's own voice (Bangla only, Bangla-English mixed, English only) tested on both the Transcribe and Flash models. A report comparing writing quality, speed, and how well the custom word list works. If the quality is not liked, work stops here and the rest of the effort is saved.
+*Gate: the owner approves the writing quality.*
 
-**Chunk 1 — ভাসমান বাটন ও অংশে অংশে রেকর্ড**
-Overlay বাটন (tap মেনু, hold রেকর্ড, drag সরানো, কিনারায় আটকানো), অংশ জমানো, শেষ অংশ মোছা, hands-free লক, timer/waveform, Bluetooth মাইক, permission onboarding-এর প্রথম ধাপগুলো।
-*Gate: মালিকের ফোনে অন্য অ্যাপের উপরে বাটন ঠিকমতো কাজ করে।*
+**Chunk 1 — Floating button and segment recording**
+Overlay button (tap menu, hold to record, drag to move, snap to edge), accumulating segments, deleting the last segment, hands-free lock, timer/waveform, Bluetooth microphone, the first steps of permission onboarding.
+*Gate: the button works properly over other apps on the owner's phone.*
 
-**Chunk 2 — Gemini ও clipboard**
-API key settings (একাধিক key, টেস্ট বাটন), পাঠানো, Smart/হুবহু মোড, নিজের শব্দের তালিকা, clipboard-এ লেখা, quota meter, fallback শিকল।
-*Gate: বলে পাঠালে ঠিকঠাক লেখা clipboard-এ আসে।*
+**Chunk 2 — Gemini and clipboard**
+API key settings (multiple keys, test button), sending, Smart/verbatim modes, custom word list, writing to the clipboard, quota meter, fallback chain.
+*Gate: speak, send, and correct writing arrives on the clipboard.*
 
-**Chunk 3 — কার্সরে auto-paste**
-Accessibility Service, WhatsApp ও Muse অ্যাপে পেস্ট টেস্ট, password field ব্লক, পেস্ট ব্যর্থ হলে fallback বার্তা।
-*Gate: WhatsApp-এ বলে সরাসরি মেসেজ বক্সে লেখা বসে।*
+**Chunk 3 — Auto-paste at the cursor**
+Accessibility Service, paste testing in WhatsApp and the Muse app, password field blocking, fallback message when paste fails.
+*Gate: speak in WhatsApp and the writing lands directly in the message box.*
 
-**Chunk 4 — History, settings ও polish**
-৩০ দিনের history (search, pin, আবার কপি, share), retention settings, cloud backup বন্ধ নিশ্চিত করা, Quick mode, Quick Settings tile, fullscreen hide অপশন, theme, অফলাইন queue, ব্যর্থতা সামলানো।
-*Gate: এক সপ্তাহের দৈনন্দিন ব্যবহারে বাটন উধাও হয় না, কথা হারায় না।*
+**Chunk 4 — History, settings, and polish**
+30-day history (search, pin, copy again, share), retention settings, confirming cloud backup is off, Quick mode, Quick Settings tile, fullscreen hide option, theme, offline queue, failure handling.
+*Gate: in one week of daily use the button never vanishes and no speech is lost.*
 
 **Chunk 5 — Ship**
-চূড়ান্ত audit (SADS red team), ব্যাটারি পরীক্ষা, চূড়ান্ত APK, মালিকের structured Ship approval। Play Store-এ দেওয়া এই প্ল্যানের বাইরে — দরকার হলে পরে আলাদা সিদ্ধান্ত (Accessibility ব্যবহারের কারণে Play policy যাচাই লাগবে)।
+Final audit (SADS red team), battery test, final APK, the owner's structured Ship approval. Putting it on the Play Store is outside this plan — if needed, a separate decision later (Play policy verification will be required because of Accessibility use).
 
 ---
 
-### GitHub Release ও অ্যাপের ভেতর থেকে আপডেট (মালিকের নির্দেশ, ২৭ ডিসেম্বর ২০২৬)
+### GitHub Releases and in-app updates (owner's directive, 27 December 2026)
 
-- প্রতিটি সংস্করণ GitHub Release-এ APK হিসেবে প্রকাশ হবে; মালিক সেখান থেকে ডাউনলোড করে ইনস্টল করতে পারবেন।
-- অ্যাপের সেটিংসে "আপডেট যাচাই" অপশন থাকবে: নতুন Release এলে অ্যাপ জানাবে, ডাউনলোড করে ইনস্টল শুরু করবে (Android-এর নিয়মে শেষ ইনস্টল নিশ্চিতকরণ মালিককেই ট্যাপ করতে হবে, আর একই signing key দিয়ে সই করা APK-ই পুরনোটার ওপর বসবে)।
-- Release বানানো হবে GitHub Actions দিয়ে tag থেকে, যাতে প্রতিবার হাতে বানাতে না হয়; signing key নিরাপদে GitHub secret-এ থাকবে, repo-তে নয়।
-- শর্ত: repo public হলে অ্যাপ token ছাড়াই Release দেখতে ও ডাউনলোড করতে পারবে (APK-তে কোনো API key থাকে না, প্রত্যেকে নিজের key বসায়, তাই নিরাপদ)। Repo private হলে অ্যাপের ভেতরে token বসাতে হতো, যা নিরাপদ নয় — তাই public repo-ই সুপারিশ। চূড়ান্ত সিদ্ধান্ত মালিকের।
+- Every version will be published as an APK in a GitHub Release; the owner can download and install it from there.
+- Settings will have a "Check for updates" option: when a new Release arrives the app will notify, download it, and start the install (under Android's rules the owner himself must tap the final install confirmation, and only an APK signed with the same signing key will install over the old one).
+- Releases will be built by GitHub Actions from tags, so they never have to be built by hand each time; the signing key stays safely in a GitHub secret, not in the repo.
+- Condition: if the repo is public, the app can see and download Releases without a token (the APK contains no API key; each person enters their own key, so it is safe). If the repo were private, a token would have to be embedded in the app, which is not safe — so a public repo is the recommendation. The final decision is the owner's.
 
-- **সিদ্ধান্ত (২৭ ডিসেম্বর ২০২৬): repo public হবে, in-app আপডেটসহ।** Play Store-এ যাবে না (ব্যক্তিগত ব্যবহার), তাই অ্যাপ দিনে একবার (২৪ ঘণ্টায় একবার) নিজে থেকে আপডেট যাচাই করবে; নতুন সংস্করণ থাকলে নিজে থেকে ডাউনলোড করে রাখবে এবং জানাবে — ইনস্টল মালিক নিজে ট্যাপ করে করবেন, কারণ Play Store-এর বাইরের ইনস্টলে Android security সতর্কতা দেখায়, সেটা মালিকের হাতেই থাকা ঠিক। সেটিংসে হাতে যাচাই করার অপশনও থাকবে।
+- **Decision (27 December 2026): the repo will be public, with in-app updates.** It will not go on the Play Store (personal use), so the app will check for updates by itself once a day (once every 24 hours); if a new version exists it will download it by itself and notify — the owner will install it by tapping himself, because Android shows security warnings for installs from outside the Play Store, and that should stay in the owner's hands. Settings will also have a manual check option.
 
-## ৯. ঝুঁকি ও খোলা সিদ্ধান্ত
+## 9. Risks and Open Decisions
 
-1. **নাম "বলো"** — প্রস্তাবিত, মালিকের চূড়ান্ত অনুমোদন বাকি।
-2. **সর্বোচ্চ ১০ মিনিট** সীমা — প্রস্তাবিত, মালিক বদলাতে পারেন।
-3. **OxygenOS ব্যাকগ্রাউন্ড কিল** — সবচেয়ে বড় ব্যবহারিক ঝুঁকি; battery/auto-start সেটআপ ও Chunk 4-এর এক সপ্তাহের পরীক্ষায় যাচাই হবে।
-4. **Free tier বদলে যেতে পারে** — Google লিমিট বদলাতে পারে; fallback শিকল ও quota meter সেই ঝুঁকি সামলাবে। মডেলের নাম settings-এ বদলানো যাবে যাতে নতুন মডেল এলে অ্যাপ আবার বানাতে না হয়।
-5. **বাংলা transcription-এর মান** — Chunk 0-তেই যাচাই, অনুমানের উপর বিল্ড নয়।
-6. **Accessibility permission** — কিছু ফোনে আপডেটের পর বন্ধ হয়ে যেতে পারে; অ্যাপ নিজে টের পেয়ে বাংলায় আবার চালু করার পথ দেখাবে।
+1. **The name "Bolo"** — proposed; the owner's final approval is pending.
+2. **The 10-minute maximum** limit — proposed; the owner can change it.
+3. **OxygenOS background killing** — the biggest practical risk; verified through the battery/auto-start setup and Chunk 4's one-week test.
+4. **The free tier can change** — Google can change the limits; the fallback chain and quota meter will handle that risk. Model names can be changed in settings so a new model does not require rebuilding the app.
+5. **Bangla transcription quality** — verified in Chunk 0 itself; no building on assumption.
+6. **Accessibility permission** — on some phones it can turn off after an update; the app will notice by itself and show the way to turn it back on, in Bangla.
 
-## ১০. সাফল্যের মাপকাঠি
+## 10. Measures of Success
 
-- WhatsApp-এ বাংলা মেসেজ টাইপ না করে বলে পাঠানো যায়, লেখা ঠিকঠাক বসে।
-- Development feedback অংশে অংশে বলে একবারে পাঠানো যায়, নিজের শব্দগুলো (SADS, MUQIME) ঠিক লেখে।
-- এক সপ্তাহ ব্যবহারে ভাসমান বাটন একবারও নিজে থেকে উধাও হয় না, কোনো কথা হারায় না।
-- ৩০ দিনের লেখা ফোনেই পাওয়া যায়, cloud-এ কিছু যায় না।
-- খরচ শূন্য থাকে।
+- A Bangla message in WhatsApp can be sent by speaking instead of typing, and the writing lands correctly.
+- Development feedback can be spoken in segments and sent in one go, and the owner's own words (SADS, MUQIME) are written correctly.
+- In one week of use the floating button never vanishes by itself, and no speech is lost.
+- Thirty days of writing is available on the phone, and nothing goes to the cloud.
+- The cost stays zero.
 
 ---
 
-*এই ডকুমেন্ট ২৭ ডিসেম্বর ২০২৬-এ মালিকের সাথে আলোচনা করে তৈরি। পরের ধাপ: মালিকের অনুমোদন পেলে SADS দিয়ে Chunk 0 শুরু।*
+*This document was prepared on 27 December 2026 in discussion with the owner. Next step: with the owner's approval, start Chunk 0 with SADS.*

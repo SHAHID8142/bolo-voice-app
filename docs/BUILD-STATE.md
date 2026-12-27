@@ -5,7 +5,7 @@
 - Phase: Chunk 1 — floating button + segment recording (Chunk 0 gate approved by owner 2026-12-27)
 - Plan: `docs/PLAN.md` (owner approved plan 2026-12-27)
 - Name "বলো (Bolo)": proposed, owner confirmation still open
-- Remote: public GitHub repo decided by owner 2026-12-27 (in-app updates); repo creation pending
+- Remote: https://github.com/SHAHID8142/bolo-voice-app (public, owner-created 2026-12-27; docs snapshot pushed and verified live, commit 130b8efc)
 
 ## Chunks
 
