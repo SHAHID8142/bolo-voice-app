@@ -188,12 +188,11 @@ class MainActivity : ComponentActivity() {
                     onUndoSegment = { scope.launch { BoloSessionHolder.stateMachine.undoLastSegment() } },
                     onDiscardSession = { scope.launch { BoloSessionHolder.stateMachine.discardSession() } },
                     onSendSegments = {
-                        scope.launch {
-                            if (session.isRecording) {
-                                MicRecordingService.stopAndSave(this@MainActivity)
-                            } else {
-                                BoloSessionHolder.sendActiveSession(settings)
-                            }
+                        if (session.isRecording) {
+                            MicRecordingService.stopAndSave(this@MainActivity)
+                        } else {
+                            // T02: process-wide SupervisorJob + FGS keep-alive, never the composable scope.
+                            BoloSessionHolder.launchSend(settings)
                         }
                     },
                     onRerollLastResult = {

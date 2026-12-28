@@ -8,7 +8,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | ID | Task | Status | Commit |
 |---|---|---|---|
 | T01 | Branch, baseline check & file map | [x] | see git log |
-| T02 | 2–10s send cancellation & long-audio timeouts | [ ] | |
+| T02 | 2–10s send cancellation & long-audio timeouts | [x] | |
 | T03 | Silent network retry, model ID check & HTTP 429 key failover | [ ] | |
 | T04 | Audio flush gate, validation & atomic file deletion | [ ] | |
 | T05 | Multi-segment merge safety & silence trimming | [ ] | |

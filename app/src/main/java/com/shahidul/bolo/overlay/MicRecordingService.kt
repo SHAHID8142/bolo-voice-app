@@ -188,15 +188,19 @@ class MicRecordingService : Service() {
                 autoSendOnFinish = autoSendPref,
             )
             if (shouldAutoSendQuick) {
-                val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
-                val st = BoloSessionHolder.stateMachine.state.value
-                val notice = st.statusNotice
-                val msg = if (res == null && notice != null && notice.contains("History queue")) {
-                    notice
-                } else {
-                    DeliveryMessageFormatter.formatToast(res, st.errorNotice)
+                // T02: send off the (soon cancelled) service scope so stopping the mic FGS cannot
+                // abort the upload; SendKeepAliveService keeps a foreground notification alive.
+                val appCtx = applicationContext
+                BoloSessionHolder.launchSend(BoloSessionHolder.prefs.settings.value) { res ->
+                    val st = BoloSessionHolder.stateMachine.state.value
+                    val notice = st.statusNotice
+                    val msg = if (res == null && notice != null && notice.contains("History queue")) {
+                        notice
+                    } else {
+                        DeliveryMessageFormatter.formatToast(res, st.errorNotice)
+                    }
+                    Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(this@MicRecordingService, msg, Toast.LENGTH_SHORT).show()
             }
             stopForegroundCleanly()
         }

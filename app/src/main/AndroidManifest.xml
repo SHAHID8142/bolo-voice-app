@@ -51,6 +51,15 @@
             android:foregroundServiceType="microphone" />
 
         <service
+            android:name=".overlay.SendKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="active_dictation_upload" />
+        </service>
+
+        <service
             android:name=".overlay.BoloQuickSettingsTileService"
             android:exported="true"
             android:icon="@drawable/ic_bolo_mark_mono"

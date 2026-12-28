@@ -16,6 +16,7 @@ import com.shahidul.bolo.data.db.BoloDatabase
 import com.shahidul.bolo.data.db.DictationHistoryEntity
 import com.shahidul.bolo.data.db.HistoryRepository
 import com.shahidul.bolo.overlay.BoloNotifications
+import com.shahidul.bolo.overlay.SendKeepAliveService
 import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
@@ -24,11 +25,13 @@ import com.shahidul.bolo.updater.DailyUpdateCheckWorker
 import com.shahidul.bolo.worker.OfflineQueueRetryWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Single process-wide holder shared across MainActivity, OverlayKeepAliveService,
@@ -103,6 +106,39 @@ object BoloSessionHolder {
                 }
             }
         }
+    }
+
+    private val _sending = MutableStateFlow(false)
+    val sending: StateFlow<Boolean> = _sending.asStateFlow()
+
+    @Volatile private var activeSendJob: Job? = null
+
+    /**
+     * T02: the only supported way to trigger a Send.
+     *
+     * The upload runs on the process-wide `SupervisorJob` scope under a `specialUse` foreground
+     * keep-alive, so collapsing the orb, leaving MainActivity, or stopping MicRecordingService can
+     * never cancel an in-flight send (the previous 2-10 s cancellation bug).
+     */
+    fun launchSend(
+        settings: BoloSettings = prefs.settings.value,
+        onFinished: (DictationDeliveryResult?) -> Unit = {},
+    ): Job {
+        activeSendJob?.takeIf { it.isActive }?.let { return it }
+        SendKeepAliveService.start(appContext)
+        _sending.value = true
+        val job = appScope.launch {
+            try {
+                val result = sendActiveSession(settings)
+                withContext(Dispatchers.Main.immediate) { onFinished(result) }
+            } finally {
+                activeSendJob = null
+                _sending.value = false
+                SendKeepAliveService.stop(appContext)
+            }
+        }
+        activeSendJob = job
+        return job
     }
 
     suspend fun sendActiveSession(settings: BoloSettings = prefs.settings.value): DictationDeliveryResult? {

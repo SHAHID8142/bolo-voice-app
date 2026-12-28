@@ -67,8 +67,11 @@ class GeminiRestClient {
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
-            connectTimeout = timeoutMs
-            readTimeout = timeoutMs
+            // T02: long-audio timeouts. connect 20 s, read bounded by the caller's budget (90 s for
+            // Stage 1 long audio), so a full call stays under the 120 s ceiling without a short
+            // per-send timeout killing a healthy upload.
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = timeoutMs.coerceAtLeast(MIN_READ_TIMEOUT_MS)
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
             // Contract §4: header-only auth, never ?key= in URL
@@ -179,6 +182,8 @@ class GeminiRestClient {
 
     companion object {
         private const val KEY_TEST_TIMEOUT_MS = 25_000
+        private const val CONNECT_TIMEOUT_MS = 20_000
+        private const val MIN_READ_TIMEOUT_MS = 15_000
         private const val BASE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
         private const val INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
         private const val INTERACTIONS_API_REVISION = "2026-05-20"

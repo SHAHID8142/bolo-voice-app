@@ -375,8 +375,8 @@ class OverlayKeepAliveService : Service() {
     }
 
     private fun sendActiveSegments() {
-        serviceScope.launch {
-            val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
+        // T02: kept off serviceScope so an overlay restart cannot cancel an in-flight upload.
+        BoloSessionHolder.launchSend(BoloSessionHolder.prefs.settings.value) { res ->
             val state = BoloSessionHolder.stateMachine.state.value
             val notice = state.statusNotice
             val msg = if (res == null && notice != null && notice.contains("History queue")) {

@@ -460,8 +460,10 @@ class DictationPipeline(
     }
 
     companion object {
-        private const val STAGE1_TIMEOUT_MS = 22_000
-        private const val STAGE2_TIMEOUT_MS = 7_000
+        // T02/T03: long-audio Stage 1 read budget (90 s) + ~15 s Stage 2 budget, both inside the
+        // 120 s per-call ceiling. Never shorten the full Send below 60 s.
+        private const val STAGE1_TIMEOUT_MS = 90_000
+        const val STAGE2_TIMEOUT_MS = 15_000
         private const val MAX_INLINE_AUDIO_BYTES = 19L * 1024L * 1024L
 
         fun stage2FallbackChain(primaryModel: String): List<String> =
