@@ -1,18 +1,18 @@
 package com.shahidul.bolo.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,15 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
+import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
 /**
- * Single-surface Quick Ball floating menu.
- * Follows SADS container discipline: one outer surface, internal grouping via spacing and hairlines.
+ * Quick Ball floating menu (Direction A: borderless tonal surface + connected pills + expressive slabs).
  */
 @Composable
 fun QuickBallMenu(
@@ -41,85 +42,152 @@ fun QuickBallMenu(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = LocalBoloDarkTheme.current
+    val sheetBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLow
+    val slabBg = if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+
+    val actions = listOf(
+        Triple(R.drawable.ic_ms_bolt, "Quick Dictate", "Speak and send immediately" to "quick"),
+        Triple(R.drawable.ic_ms_touch_app, "Tap to Record", "Hands-free segment start" to "tap_toggle"),
+        Triple(R.drawable.ic_ms_content_paste, "Edit Clipboard", "Voice reply or rewrite copied text" to "edit_clipboard"),
+    )
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.Sheet),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-        shadowElevation = 6.dp,
+        shape = RoundedCornerShape(BoloRadius.SheetLarge),
+        color = sheetBg,
+        shadowElevation = 8.dp,
     ) {
         Column(
             modifier = Modifier.padding(BoloSpacing.Large),
             verticalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
         ) {
-            // 3 pinned modes + More (max 4 slots)
-            Row(
+            // Connected 4-slot Mode Strip (3 pinned modes + More)
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                shape = RoundedCornerShape(BoloRadius.Pill),
+                color = scheme.surfaceContainerHigh,
             ) {
-                BoloModeCatalog.pinnedDefaults.forEach { mode ->
-                    val selected = mode.id == activeModeId
-                    ModeChipCompact(
-                        label = mode.label,
-                        selected = selected,
-                        onClick = { onSelectMode(mode.id) },
-                        modifier = Modifier.weight(1f),
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BoloModeCatalog.pinnedDefaults.forEach { mode ->
+                        val selected = mode.id == activeModeId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(BoloRadius.Pill))
+                                .background(if (selected) scheme.primary else Color.Transparent)
+                                .clickable { onSelectMode(mode.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    val moreSelected = BoloModeCatalog.pinnedDefaults.none { it.id == activeModeId }
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(if (moreSelected) scheme.primary else Color.Transparent)
+                            .clickable { onActionClick("more_modes") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_more_horiz),
+                            contentDescription = "More modes",
+                            tint = if (moreSelected) scheme.onPrimary else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            // Sleek inline Connected Output Language Segmented Pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ms_translate),
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        text = "Output",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
-                ModeChipCompact(
-                    label = "More",
-                    selected = BoloModeCatalog.pinnedDefaults.none { it.id == activeModeId },
-                    iconRes = R.drawable.ic_ms_more_horiz,
-                    onClick = { onActionClick("more_modes") },
+                ConnectedSegmentedPill(
+                    items = OutputLanguage.entries.map { it.shortLabel },
+                    selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
+                    onSelect = { onSelectLanguage(OutputLanguage.entries[it]) },
+                    compact = true,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
-            // Orthogonal Output Language selector for one-shot transcribe + translate + polish
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_ms_translate),
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "Output",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    OutputLanguage.entries.forEach { lang ->
-                        val selected = lang == outputLanguage
-                        Surface(
+            // Android 16 Expressive Grouped Action Slabs (no divider lines!)
+            Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.SlabGap)) {
+                actions.forEachIndexed { index, (iconRes, title, subAndKey) ->
+                    val (subtitle, actionKey) = subAndKey
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(expressiveSlabShape(index, actions.size))
+                            .clickable { onActionClick(actionKey) },
+                        shape = expressiveSlabShape(index, actions.size),
+                        color = slabBg,
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .heightIn(min = 40.dp)
-                                .widthIn(min = 48.dp)
-                                .padding(start = 6.dp)
-                                .clip(RoundedCornerShape(BoloRadius.Pill))
-                                .clickable { onSelectLanguage(lang) },
-                            shape = RoundedCornerShape(BoloRadius.Pill),
-                            color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) scheme.secondary.copy(alpha = 0.5f) else scheme.outlineVariant,
-                            ),
+                                .fillMaxWidth()
+                                .heightIn(min = 58.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
                             ) {
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = null,
+                                    tint = scheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = lang.shortLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = scheme.onSurface,
+                                )
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -127,22 +195,7 @@ fun QuickBallMenu(
                 }
             }
 
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f))
-
-            Column {
-                QuickBallRow(R.drawable.ic_ms_bolt, "Quick Dictate", "Speak and send immediately") {
-                    onActionClick("quick")
-                }
-                QuickBallRow(R.drawable.ic_ms_touch_app, "Tap to Record", "Hands-free segment start") {
-                    onActionClick("tap_toggle")
-                }
-                QuickBallRow(R.drawable.ic_ms_content_paste, "Edit Clipboard", "Voice reply or rewrite copied text") {
-                    onActionClick("edit_clipboard")
-                }
-            }
-
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f))
-
+            // Quiet footer actions (>=48dp touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -151,78 +204,6 @@ fun QuickBallMenu(
                 FooterAction(R.drawable.ic_ms_settings, "Settings") { onActionClick("settings") }
                 FooterAction(R.drawable.ic_ms_visibility_off, "Hide") { onActionClick("hide") }
             }
-        }
-    }
-}
-
-@Composable
-private fun ModeChipCompact(
-    label: String,
-    selected: Boolean,
-    @DrawableRes iconRes: Int? = null,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier
-            .heightIn(min = BoloSpacing.MinTouchTarget)
-            .clip(RoundedCornerShape(BoloRadius.Chip))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(BoloRadius.Chip),
-        color = if (selected) scheme.primary else scheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (iconRes != null) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = if (selected) scheme.onPrimary else scheme.onSurface,
-                    modifier = Modifier.size(18.dp),
-                )
-            } else {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) scheme.onPrimary else scheme.onSurface,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickBallRow(
-    @DrawableRes iconRes: Int,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(BoloRadius.Chip))
-            .clickable(onClick = onClick)
-            .padding(horizontal = BoloSpacing.Small, vertical = BoloSpacing.Small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = scheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
-            Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
     }
 }
@@ -237,7 +218,7 @@ private fun FooterAction(
     Row(
         modifier = Modifier
             .heightIn(min = BoloSpacing.MinTouchTarget)
-            .clip(RoundedCornerShape(BoloRadius.Chip))
+            .clip(RoundedCornerShape(BoloRadius.Pill))
             .clickable(onClick = onClick)
             .padding(horizontal = BoloSpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -249,6 +230,10 @@ private fun FooterAction(
             tint = scheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+        )
     }
 }

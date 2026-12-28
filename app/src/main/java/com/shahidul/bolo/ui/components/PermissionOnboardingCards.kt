@@ -1,16 +1,17 @@
 package com.shahidul.bolo.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
@@ -68,6 +70,9 @@ object Chunk1PermissionCatalog {
     )
 }
 
+/**
+ * Chunk 1 onboarding permissions styled with Android 16 Expressive Grouped Slabs (zero outer borders or dividers).
+ */
 @Composable
 fun PermissionOnboardingList(
     items: List<PermissionItemSpec> = Chunk1PermissionCatalog.previewItems,
@@ -75,43 +80,54 @@ fun PermissionOnboardingList(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
+    val slabBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
 
-    Surface(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.Sheet),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        verticalArrangement = Arrangement.spacedBy(BoloSpacing.SlabGap),
     ) {
-        Column {
-            items.forEachIndexed { index, item ->
-                val (badgeBg, badgeFg) = when (item.status) {
-                    PermissionStatus.GRANTED -> if (isDark) {
-                        BoloStatusColors.SuccessContainerDark to BoloStatusColors.SuccessDark
-                    } else {
-                        BoloStatusColors.SuccessContainerLight to BoloStatusColors.SuccessLight
-                    }
-                    PermissionStatus.PENDING -> scheme.primaryContainer to scheme.onPrimaryContainer
-                    PermissionStatus.DENIED_FALLBACK -> if (isDark) {
-                        BoloStatusColors.WarnAmberContainerDark to BoloStatusColors.WarnAmberDark
-                    } else {
-                        BoloStatusColors.WarnAmberContainerLight to BoloStatusColors.WarnAmberLight
-                    }
+        items.forEachIndexed { index, item ->
+            val (badgeBg, badgeFg) = when (item.status) {
+                PermissionStatus.GRANTED -> if (isDark) {
+                    BoloStatusColors.SuccessContainerDark to BoloStatusColors.SuccessDark
+                } else {
+                    BoloStatusColors.SuccessContainerLight to BoloStatusColors.SuccessLight
                 }
+                PermissionStatus.PENDING -> scheme.secondaryContainer to scheme.onSecondaryContainer
+                PermissionStatus.DENIED_FALLBACK -> if (isDark) {
+                    BoloStatusColors.WarnAmberContainerDark to BoloStatusColors.WarnAmberDark
+                } else {
+                    BoloStatusColors.WarnAmberContainerLight to BoloStatusColors.WarnAmberLight
+                }
+            }
 
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = expressiveSlabShape(index, items.size),
+                color = slabBg,
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 68.dp)
-                        .padding(horizontal = BoloSpacing.Large, vertical = BoloSpacing.Medium),
+                        .heightIn(min = 72.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(item.iconRes),
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(item.iconRes),
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -135,15 +151,9 @@ fun PermissionOnboardingList(
                             text = item.status.label,
                             style = MaterialTheme.typography.labelSmall,
                             color = badgeFg,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                         )
                     }
-                }
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = BoloSpacing.Large),
-                        color = scheme.outlineVariant.copy(alpha = 0.55f),
-                    )
                 }
             }
         }

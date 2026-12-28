@@ -1,6 +1,6 @@
 package com.shahidul.bolo.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,10 +32,12 @@ import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
-import com.shahidul.bolo.ui.theme.BoloTimerStyle
+import com.shahidul.bolo.ui.theme.BoloStatusColors
+import com.shahidul.bolo.ui.theme.BoloTimerLargeStyle
+import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
 /**
- * Segment recording & send control bar.
+ * Segment recording & send control bar (Direction A: borderless tonal studio panel + Acoustic Vermilion envelope).
  * Keeps Send button width locked during loading to avoid layout shifts (button-rules rule 4).
  */
 @Composable
@@ -49,52 +54,60 @@ fun RecordingControlBar(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = LocalBoloDarkTheme.current
+    val panelBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
+    val waveAccent = when {
+        isLimitWarning -> if (isDark) BoloStatusColors.WarnAmberDark else BoloStatusColors.WarnAmberLight
+        else -> if (isDark) BoloStatusColors.AcousticVermilionDark else BoloStatusColors.AcousticVermilionLight
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.Sheet),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isLimitWarning) scheme.tertiary else scheme.outlineVariant,
-        ),
-        shadowElevation = 3.dp,
+        shape = RoundedCornerShape(BoloRadius.SheetLarge),
+        color = panelBg,
+        shadowElevation = 4.dp,
     ) {
         Column(
-            modifier = Modifier.padding(BoloSpacing.Large),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
-                ) {
-                    WaveformBars(
-                        color = if (isLimitWarning) scheme.tertiary else scheme.primary,
-                        barHeights = listOf(8, 16, 24, 14, 20, 10, 18, 12),
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (isLimitWarning) "$timerText \u2022 1 min left" else timerText,
+                        style = BoloTimerLargeStyle,
+                        color = if (isLimitWarning) waveAccent else scheme.onSurface,
                     )
-                    Column {
-                        Text(
-                            text = if (isLimitWarning) "$timerText \u2022 1 min left" else timerText,
-                            style = BoloTimerStyle,
-                            color = if (isLimitWarning) scheme.tertiary else scheme.onSurface,
-                        )
-                        Text(
-                            text = "$segmentCount segments stored on device",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = "$segmentCount segments on device",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    text = "$activeModeLabel \u2022 ${outputLanguage.shortLabel}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.primary,
-                )
+                Surface(
+                    shape = RoundedCornerShape(BoloRadius.Pill),
+                    color = scheme.secondaryContainer,
+                ) {
+                    Text(
+                        text = "$activeModeLabel \u2022 ${outputLanguage.shortLabel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
+
+            AcousticWaveform(
+                color = waveAccent,
+                barHeights = listOf(6, 14, 22, 10, 28, 18, 12, 26, 20, 14, 24, 16, 10, 18, 12, 6, 14, 8),
+                barWidth = 3.dp,
+                gap = 4.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -106,12 +119,15 @@ fun RecordingControlBar(
                     enabled = !isSending,
                     modifier = Modifier
                         .size(BoloSpacing.MinTouchTarget)
+                        .clip(CircleShape)
+                        .background(scheme.surfaceContainerHigh)
                         .semantics { contentDescription = "Undo last segment" },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_ms_undo),
                         contentDescription = null,
                         tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 IconButton(
@@ -119,12 +135,15 @@ fun RecordingControlBar(
                     enabled = !isSending,
                     modifier = Modifier
                         .size(BoloSpacing.MinTouchTarget)
+                        .clip(CircleShape)
+                        .background(scheme.surfaceContainerHigh)
                         .semantics { contentDescription = "Stop recording" },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_ms_stop),
                         contentDescription = null,
                         tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
@@ -132,7 +151,7 @@ fun RecordingControlBar(
                         onClick = onSend,
                         enabled = !isSending,
                         shape = RoundedCornerShape(BoloRadius.Pill),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = scheme.primary,
                             contentColor = scheme.onPrimary,
@@ -141,14 +160,14 @@ fun RecordingControlBar(
                         ),
                         modifier = Modifier
                             .heightIn(min = BoloSpacing.MinTouchTarget)
-                            .widthIn(min = 128.dp),
+                            .widthIn(min = 132.dp),
                     ) {
                         if (isSending) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                                 color = scheme.onPrimary,
-                                trackColor = androidx.compose.ui.graphics.Color.Transparent,
+                                trackColor = Color.Transparent,
                             )
                         } else {
                             Icon(

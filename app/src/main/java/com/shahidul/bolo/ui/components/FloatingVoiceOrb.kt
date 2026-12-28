@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -22,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,8 +34,8 @@ import com.shahidul.bolo.ui.theme.BoloTimerStyle
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
 /**
- * Tactile floating voice orb that morphs cleanly into a recording capsule.
- * Supports left-edge or right-edge docking with dynamic inward cancel cues (Contract S2).
+ * Tactile Floating Voice Orb (Direction A: Expressive Acoustic Studio).
+ * Morphs from a sculpted edge-snapped orb into a 14-bar Acoustic Vermilion recording capsule.
  */
 @Composable
 fun FloatingVoiceOrb(
@@ -49,19 +47,19 @@ fun FloatingVoiceOrb(
 ) {
     val isDark = LocalBoloDarkTheme.current
     val scheme = MaterialTheme.colorScheme
+    val vermilion = if (isDark) BoloStatusColors.AcousticVermilionDark else BoloStatusColors.AcousticVermilionLight
+    val vermilionContainer = if (isDark) BoloStatusColors.AcousticVermilionContainerDark else BoloStatusColors.AcousticVermilionContainerLight
+    val amber = if (isDark) BoloStatusColors.WarnAmberDark else BoloStatusColors.WarnAmberLight
+    val amberContainer = if (isDark) BoloStatusColors.WarnAmberContainerDark else BoloStatusColors.WarnAmberContainerLight
 
     val containerColor by animateColorAsState(
         targetValue = when (state) {
-            OrbUiState.IDLE -> scheme.surfaceContainerHigh.copy(alpha = 0.92f)
-            OrbUiState.RECORDING_HELD -> scheme.primaryContainer
+            OrbUiState.IDLE -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+            OrbUiState.RECORDING_HELD -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
             OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.primary
-            OrbUiState.SLIDE_CANCEL_ACTIVE -> scheme.errorContainer
-            OrbUiState.SEGMENTS_READY -> scheme.secondaryContainer
-            OrbUiState.LIMIT_WARNING -> if (isDark) {
-                BoloStatusColors.WarnAmberContainerDark
-            } else {
-                BoloStatusColors.WarnAmberContainerLight
-            }
+            OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilionContainer
+            OrbUiState.SEGMENTS_READY -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+            OrbUiState.LIMIT_WARNING -> amberContainer
         },
         animationSpec = BoloMotion.calmSpring(),
         label = "orbContainer",
@@ -69,45 +67,40 @@ fun FloatingVoiceOrb(
 
     val contentColor = when (state) {
         OrbUiState.IDLE -> scheme.onSurface
-        OrbUiState.RECORDING_HELD -> scheme.onPrimaryContainer
+        OrbUiState.RECORDING_HELD -> scheme.onSurface
         OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.onPrimary
-        OrbUiState.SLIDE_CANCEL_ACTIVE -> scheme.onErrorContainer
-        OrbUiState.SEGMENTS_READY -> scheme.onSecondaryContainer
-        OrbUiState.LIMIT_WARNING -> if (isDark) {
-            BoloStatusColors.WarnAmberDark
-        } else {
-            BoloStatusColors.WarnAmberLight
-        }
+        OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilion
+        OrbUiState.SEGMENTS_READY -> scheme.onSurface
+        OrbUiState.LIMIT_WARNING -> amber
     }
-
-    val borderStroke = BorderStroke(
-        width = 1.dp,
-        color = when (state) {
-            OrbUiState.SLIDE_CANCEL_ACTIVE -> scheme.error.copy(alpha = 0.55f)
-            OrbUiState.LIMIT_WARNING -> contentColor.copy(alpha = 0.55f)
-            else -> scheme.outlineVariant.copy(alpha = 0.85f)
-        },
-    )
 
     when (state) {
         OrbUiState.IDLE -> {
             Surface(
                 modifier = modifier
-                    .size(56.dp)
+                    .size(58.dp)
                     .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
                 shape = CircleShape,
                 color = containerColor,
-                border = borderStroke,
-                tonalElevation = 2.dp,
-                shadowElevation = 4.dp,
+                // Subtle edge hairline only on the floating overlay orb so it separates cleanly over arbitrary wallpapers
+                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.75f)),
+                shadowElevation = 6.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_ms_mic),
-                        contentDescription = null,
-                        tint = scheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_mic),
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         }
@@ -121,40 +114,50 @@ fun FloatingVoiceOrb(
                     },
                 shape = RoundedCornerShape(BoloRadius.Capsule),
                 color = containerColor,
-                border = borderStroke,
-                shadowElevation = 4.dp,
+                shadowElevation = 6.dp,
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = BoloSpacing.Large),
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(scheme.primary),
+                            .background(vermilion),
                     )
                     Text(
-                        text = "$timerText \u2022 $segmentCount",
+                        text = timerText,
                         style = BoloTimerStyle,
                         color = contentColor,
                     )
+                    Surface(
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        color = scheme.surfaceContainerHigh,
+                    ) {
+                        Text(
+                            text = "$segmentCount seg",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
         }
 
         else -> {
             val activeAccent = when (state) {
-                OrbUiState.SLIDE_CANCEL_ACTIVE -> scheme.error
-                OrbUiState.LIMIT_WARNING -> contentColor
+                OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilion
+                OrbUiState.LIMIT_WARNING -> amber
                 OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.onPrimary
-                else -> if (isDark) BoloStatusColors.RecordActiveDark else BoloStatusColors.RecordActiveLight
+                else -> vermilion
             }
             Column(
                 modifier = modifier,
                 horizontalAlignment = if (dockedRight) Alignment.End else Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (state == OrbUiState.RECORDING_HELD || state == OrbUiState.SLIDE_LOCK_ACTIVE) {
                     CuePill(
@@ -164,29 +167,37 @@ fun FloatingVoiceOrb(
                     )
                 }
                 Surface(
-                    modifier = Modifier.height(56.dp),
+                    modifier = Modifier.height(58.dp),
                     shape = RoundedCornerShape(BoloRadius.Capsule),
                     color = containerColor,
-                    border = borderStroke,
-                    shadowElevation = 6.dp,
+                    shadowElevation = 8.dp,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = BoloSpacing.Large),
+                        modifier = Modifier.padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        val iconRes = when (state) {
-                            OrbUiState.SLIDE_CANCEL_ACTIVE -> R.drawable.ic_ms_close
-                            OrbUiState.SLIDE_LOCK_ACTIVE -> R.drawable.ic_ms_lock
-                            OrbUiState.LIMIT_WARNING -> R.drawable.ic_ms_warning
-                            else -> R.drawable.ic_ms_mic
+                        if (state == OrbUiState.RECORDING_HELD) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(vermilion),
+                            )
+                        } else {
+                            val iconRes = when (state) {
+                                OrbUiState.SLIDE_CANCEL_ACTIVE -> R.drawable.ic_ms_close
+                                OrbUiState.SLIDE_LOCK_ACTIVE -> R.drawable.ic_ms_lock
+                                else -> R.drawable.ic_ms_warning
+                            }
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                tint = activeAccent,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
-                        Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = null,
-                            tint = activeAccent,
-                            modifier = Modifier.size(20.dp),
-                        )
+
                         if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) {
                             Text(
                                 text = "Release to cancel",
@@ -194,9 +205,9 @@ fun FloatingVoiceOrb(
                                 color = contentColor,
                             )
                         } else {
-                            WaveformBars(
+                            AcousticWaveform(
                                 color = activeAccent,
-                                barHeights = listOf(8, 16, 22, 12, 18, 10),
+                                barHeights = BoloDefaultWaveformEnvelope.map { (it * 0.85f).toInt().coerceAtLeast(4) },
                             )
                             Text(
                                 text = if (state == OrbUiState.LIMIT_WARNING) "9:00 / 10:00" else timerText,
@@ -228,46 +239,22 @@ private fun CuePill(
     Surface(
         shape = RoundedCornerShape(BoloRadius.Pill),
         color = if (highlighted) scheme.primaryContainer else scheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BoloSpacing.Medium, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = if (highlighted) scheme.primary else scheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
+                tint = if (highlighted) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                modifier = Modifier.size(13.dp),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (highlighted) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-fun WaveformBars(
-    color: Color,
-    barHeights: List<Int>,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        barHeights.forEach { heightDp ->
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(heightDp.dp)
-                    .clip(RoundedCornerShape(BoloRadius.Pill))
-                    .background(color),
             )
         }
     }

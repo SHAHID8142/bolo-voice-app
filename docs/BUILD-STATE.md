@@ -8,7 +8,7 @@
 - **Plan / PRD:** `docs/PLAN.md` (v2.1, 2026-12-28)
 - **Contract Lock:** `docs/CONTRACT.md` (`1.0 — LOCKED`, 2026-12-28)
 - **Checkpoint:** `sads-checkpoint-contract-lock-20261228-1256` (locked Contract v1.0 + PRD v2.1 pushed at `2fb8d3a`)
-- **Preview evidence:** `docs/previews/chunk1/*.png` (8 Light/Dark Compose renders via sidecar); `./gradlew :app:assembleDebug :app:lintDebug` PASS (0 errors, 0 Kotlin warnings); APK `app/build/outputs/apk/debug/app-debug.apk` (gitignored)
+- **Preview evidence:** Live emulator `muqime_pixel` (`emulator-5554`) screenshot `docs/previews/chunk1/emulator-live.png` (edge-to-edge Dynamic Color verified) + 8 Direction A Light/Dark Compose renders `docs/previews/chunk1/*.png`; `./gradlew :app:assembleDebug :app:lintDebug` PASS (0 errors, 0 Kotlin warnings); APK `app/build/outputs/apk/debug/app-debug.apk` (gitignored)
 - **Owner approval:** pending (Component Preview Gate — waiting on owner review of Compose Preview pane + OnePlus 11R click-test before Chunk 1 code)
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 

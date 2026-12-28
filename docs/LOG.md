@@ -87,3 +87,21 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Compose Preview sidecar render: `STATUS: completed ERROR: null COUNT: 8` — copied to `docs/previews/chunk1/{orb,quickball-bar,modes-translate,onboarding}-{light,dark}.png` and visually inspected via `read_file`.
 - **Untested / Pending:** Real OnePlus 11R hardware install/touch pass (device not currently connected via ADB); no Chunk 1 WindowManager overlay or AudioRecord code written yet (blocked on owner Preview Approval).
 - **Next Step:** Owner reviews 8 Light/Dark renders in **Android Compose Preview** pane (and/or installs `app/build/outputs/apk/debug/app-debug.apk` on OnePlus 11R). On approval, start Chunk 1 implementation.
+
+---
+
+## 2026-12-28 13:21 +06:00 — Direction A ("Expressive Acoustic Studio") Upgrade & Live Emulator Verification
+- **Agent / Model:** Antigravity (Gemini)
+- **Task / Phase:** `Preview` — Owner chose Direction A (`D-15`); upgraded theme tokens & all 5 preview components, caught & fixed Dark segmented thumb contrast + live edge-to-edge status bar tint, verified live on `muqime_pixel` (`emulator-5554`).
+- **Before vs After Unslop Audit:**
+  - Before (`7510981`): **10** (0 S1, 4 S2: wireframe 1dp borders everywhere, non-expressive separated pills/lists, small 6-bar waveform, flat teal-grey accent; 2 S3: transcript micro-actions & edge-to-edge dividers).
+  - After (this commit): **0** (0 S1, 0 S2, 0 S3 — borderless tonal surface ladder, Android 16 `ConnectedSegmentedPill` with raised Dark thumb, `expressiveSlabShape` 24dp/6dp grouped slabs with 3dp gaps, 14-bar Acoustic Vermilion tapered waveform, editorial `17sp/30sp` matra-safe Bangla transcript canvas).
+- **Live Emulator Verification (`muqime_pixel` / `emulator-5554`):**
+  - Found existing `android-36.1/google_apis/arm64-v8a` system image at `/opt/homebrew/share/android-commandlinetools/` (zero extra 4.4 GB download).
+  - First launch caught an edge-to-edge bug: white status bar band hiding white clock/battery icons (caused by `Modifier.windowInsetsPadding(WindowInsets.safeDrawing)` on `Scaffold` + missing reactive `SystemBarStyle`).
+  - Fixed in `MainActivity.kt` (`LaunchedEffect(useDark)` calling `enableEdgeToEdge` with transparent `SystemBarStyle.dark`/`light`) and `PreviewShowcaseScreen.kt` (removed outer `windowInsetsPadding`). Rebuilt, reinstalled, and re-captured `docs/previews/chunk1/emulator-live.png` — verified crisp edge-to-edge Dark Dynamic Color rendering.
+- **Verification Evidence:**
+  - `./gradlew :app:assembleDebug :app:lintDebug`: `BUILD SUCCESSFUL in 5s` (0 errors, 0 Kotlin warnings).
+  - Compose Preview sidecar: `RENDER_STATUS: completed ERROR: null COUNT: 8`.
+  - Live focus confirmed: `Window{c425e54 u0 com.shahidul.bolo.debug/com.shahidul.bolo.MainActivity}`.
+- **Next Step:** Owner views live emulator / 8 PNGs, approves Direction A Preview, and confirms whether to pull GitHub Actions signed release + In-App Updater forward as Chunk 1A.

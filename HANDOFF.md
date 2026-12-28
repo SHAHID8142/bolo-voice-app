@@ -1,20 +1,18 @@
-# Handoff — Bolo / বলো (state as of 2026-12-28 13:07 +06:00)
+# Handoff — Bolo / বলো (state as of 2026-12-28 13:21 +06:00)
 
 From: Antigravity (Gemini)  
 To: Next agent (or next turn)  
-Owner approvals pending: **Component Preview Approval** (8 Light/Dark Compose renders + OnePlus 11R Preview APK click-test) before starting Chunk 1 code.
+Owner approvals pending: (1) **Direction A Preview Approval** (live on `muqime_pixel` + 8 PNGs) and (2) decision to pull **GitHub Actions signed release + In-App Updater** forward as **Chunk 1A**.
 
-- **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color** themes, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** `Preview` phase — Contract Lock v1.0 pushed (`2fb8d3a`, tagged `sads-checkpoint-contract-lock-20261228-1256`); Component Preview built, linted, rendered (8 PNGs), visually inspected & polished. **NO Chunk 1 overlay/AudioRecord code written yet.**
-- **Reading order:** `HANDOFF.md` → `AGENTS.md` → `docs/INDEX.md` → `docs/BUILD-STATE.md` → `docs/CONTRACT.md` → `docs/LOG.md`.
+- **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color**, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
+- **State:** `Preview` phase — Direction A ("Expressive Acoustic Studio", `D-15`) built, linted, rendered (8 PNGs), and **running live on `muqime_pixel` (`emulator-5554`)**. Before/After unslop score: `10 → 0` (S1 = 0). No Chunk 1 overlay/AudioRecord code written yet.
 - **Done + evidence:**
-  - Chunk 0 verified (`docs/CHUNK0-RESULTS.md`): `gemini-transcribe-1` 2.37–2.66s. Do not re-run.
-  - Contract Lock v1.0 (`2fb8d3a`, pushed to `origin/main`, tag `sads-checkpoint-contract-lock-20261228-1256`): `D-01`, `D-09` (S1–S15 failure matrix), `D-10`, `D-11/D-13` (English-only UI + adaptive themes), `D-12`, `D-14` (`Output Language: Auto|EN|BN`, in-app `Tone`, `Edit Clipboard`, `Original/Final` + Re-roll, Chunk 4 Snippets).
-  - Android 16 Component Preview scaffolded (Gradle 9.1.0, AGP 9.0.1, Kotlin 2.3.20, Compose BOM `2026.03.01`, `compileSdk 36`, `targetSdk 36`, `minSdk 31`, `allowBackup="false"`, `dataExtractionRules` cloud+D2D excluded, `enableOnBackInvokedCallback="true"`).
-  - `./gradlew :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL in 5s` (0 errors, 0 Kotlin warnings); Preview APK at `app/build/outputs/apk/debug/app-debug.apk` (gitignored).
-  - 8 Light/Dark Compose renders copied to `docs/previews/chunk1/*.png` and visually verified (zero clipping, matra-safe Promito Bangla `প্রচণ্ড` / `।` clean, single Material Symbols set, zero emoji).
-- **In progress, exact point:** Stopped at **Component Preview Approval Gate**.
-- **Next action:** Wait for owner's Preview approval (or visual corrections). If approved: push preview commit if authorized, create pre-Chunk-1 checkpoint tag, and build Chunk 1 (WindowManager Floating Voice Orb + S1–S15 gestures + AudioRecord 16kHz PCM segments + Bluetooth `setCommunicationDevice()` + Quick Settings tile + OxygenOS onboarding).
-- **Risks / notes:** `material3:1.5.0` (`MaterialExpressiveTheme`) requires `compileSdk 37` + `AGP 9.1.0` (deferred; using stable `MaterialTheme` + custom `BoloMotion` springs on API 36). `gradlew` has a 3-line macOS Homebrew JDK 21 fallback when `$JAVA_HOME` is unset. Never commit `local.properties`, `.apk`, API keys, keystores, or `.sads/`.
-- **Verify by:** `git status -sb`, `node "<sads-skill-dir>/scripts/sads-gate.mjs" --project . --trust-project`, `./gradlew :app:assembleDebug :app:lintDebug`.
-- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Component Preview complete & visually verified; awaiting owner approval.
+  - Contract Lock v1.0 (`2fb8d3a`, pushed to `origin/main`, tag `sads-checkpoint-contract-lock-20261228-1256`).
+  - Direction A upgrade (`BoloExpressive.kt` + `Color.kt`/`Type.kt`/`Tokens.kt` + all 5 components + edge-to-edge `SystemBarStyle` fix in `MainActivity.kt` + Dark raised segmented thumb polish).
+  - `./gradlew :app:assembleDebug :app:lintDebug`: `BUILD SUCCESSFUL in 5s` (0 errors, 0 Kotlin warnings).
+  - 8 Light/Dark Compose renders + live `muqime_pixel` screenshot saved in `docs/previews/chunk1/`.
+  - Note: Homebrew Android SDK at `/opt/homebrew/share/android-commandlinetools` already holds `system-images/android-36.1/google_apis/arm64-v8a` — pass `--sdk=/opt/homebrew/share/android-commandlinetools` when launching `muqime_pixel`.
+- **In progress, exact point:** Stopped at **Component Preview Approval Gate** with Bolo live on `emulator-5554`.
+- **Next action:** Wait for owner's Preview approval + Chunk 1A updater decision. On yes: create release keystore setup + `.github/workflows/release.yml` + verified in-app updater (or Chunk 1 overlay/recording if updater stays in Chunk 4).
+- **Verify by:** `adb devices`, `node "<sads-skill-dir>/scripts/sads-gate.mjs" --project . --trust-project`, `./gradlew :app:assembleDebug :app:lintDebug`.
+- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Direction A Preview live and verified on `emulator-5554`; awaiting owner sign-off.

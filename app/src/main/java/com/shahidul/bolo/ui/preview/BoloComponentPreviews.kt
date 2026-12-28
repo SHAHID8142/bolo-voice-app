@@ -102,8 +102,8 @@ fun QuickBallAndBarPreview() {
     }
 }
 
-@Preview(name = "Light", showBackground = true, widthDp = 412, heightDp = 1040, uiMode = Configuration.UI_MODE_NIGHT_NO)
-@Preview(name = "Dark", showBackground = true, widthDp = 412, heightDp = 1040, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Light", showBackground = true, widthDp = 412, heightDp = 1120, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Dark", showBackground = true, widthDp = 412, heightDp = 1120, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun ManualModesAndTranslatePreview() {
     BoloTheme(themeMode = BoloThemeMode.SYSTEM, dynamicColor = false) {

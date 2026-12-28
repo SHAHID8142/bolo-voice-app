@@ -1,9 +1,13 @@
 package com.shahidul.bolo
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +23,28 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(BoloThemeMode.SYSTEM) }
             var dynamicColor by rememberSaveable { mutableStateOf(true) }
+            val systemDark = isSystemInDarkTheme()
+            val useDark = when (themeMode) {
+                BoloThemeMode.SYSTEM -> systemDark
+                BoloThemeMode.LIGHT -> false
+                BoloThemeMode.DARK -> true
+            }
+
+            // Keep status & navigation bar icons readable whenever System/Light/Dark switches.
+            LaunchedEffect(useDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (useDark) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (useDark) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                )
+            }
 
             BoloTheme(
                 themeMode = themeMode,
