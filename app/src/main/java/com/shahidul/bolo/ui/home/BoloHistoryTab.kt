@@ -46,6 +46,8 @@ import com.shahidul.bolo.data.CustomModeSpec
 import com.shahidul.bolo.data.db.DictationHistoryEntity
 import com.shahidul.bolo.data.db.PendingSessionEntity
 import com.shahidul.bolo.session.DictationStateMachine
+import androidx.compose.foundation.clickable
+import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.OutputLanguage
@@ -58,7 +60,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class HistoryFilter { ALL, PINNED, QUEUED }
+private enum class HistoryFilter { ALL, EVERYDAY, PROMPT_AGENT, BANGLA_COMPOSE, PINNED, MORE, QUEUED }
 
 @Composable
 internal fun HistoryTabContent(
@@ -87,12 +89,24 @@ internal fun HistoryTabContent(
     val isDark = LocalBoloDarkTheme.current
     var selectedFilter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
     var reprocessTarget by remember { mutableStateOf<DictationHistoryEntity?>(null) }
+    var detailTarget by remember { mutableStateOf<DictationHistoryEntity?>(null) }
     var deleteConfirmId by remember { mutableStateOf<Long?>(null) }
 
+    val priorityIds = remember {
+        setOf(
+            BoloModeCatalog.EVERYDAY_ID,
+            BoloModeCatalog.PROMPT_AGENT_ID,
+            BoloModeCatalog.BANGLA_COMPOSE_ID,
+        )
+    }
     val filteredEntries = remember(entries, selectedFilter) {
         when (selectedFilter) {
             HistoryFilter.ALL -> entries
+            HistoryFilter.EVERYDAY -> entries.filter { it.modeId == BoloModeCatalog.EVERYDAY_ID }
+            HistoryFilter.PROMPT_AGENT -> entries.filter { it.modeId == BoloModeCatalog.PROMPT_AGENT_ID }
+            HistoryFilter.BANGLA_COMPOSE -> entries.filter { it.modeId == BoloModeCatalog.BANGLA_COMPOSE_ID }
             HistoryFilter.PINNED -> entries.filter { it.isPinned }
+            HistoryFilter.MORE -> entries.filter { it.modeId !in priorityIds }
             HistoryFilter.QUEUED -> emptyList()
         }
     }
@@ -156,9 +170,29 @@ internal fun HistoryTabContent(
                 label = { Text("All (${entries.size})") },
             )
             FilterChip(
+                selected = selectedFilter == HistoryFilter.EVERYDAY,
+                onClick = { selectedFilter = HistoryFilter.EVERYDAY },
+                label = { Text("Everyday") },
+            )
+            FilterChip(
+                selected = selectedFilter == HistoryFilter.PROMPT_AGENT,
+                onClick = { selectedFilter = HistoryFilter.PROMPT_AGENT },
+                label = { Text("Prompt") },
+            )
+            FilterChip(
+                selected = selectedFilter == HistoryFilter.BANGLA_COMPOSE,
+                onClick = { selectedFilter = HistoryFilter.BANGLA_COMPOSE },
+                label = { Text("Compose") },
+            )
+            FilterChip(
                 selected = selectedFilter == HistoryFilter.PINNED,
                 onClick = { selectedFilter = HistoryFilter.PINNED },
                 label = { Text("Pinned (${entries.count { it.isPinned }})") },
+            )
+            FilterChip(
+                selected = selectedFilter == HistoryFilter.MORE,
+                onClick = { selectedFilter = HistoryFilter.MORE },
+                label = { Text("More") },
             )
             FilterChip(
                 selected = selectedFilter == HistoryFilter.QUEUED,
@@ -211,6 +245,7 @@ internal fun HistoryTabContent(
                         onShare = onShareText,
                         onRequestReprocess = { reprocessTarget = entry },
                         onRequestDelete = { deleteConfirmId = entry.id },
+                        onOpenDetail = { detailTarget = entry },
                     )
                 }
             } else if (visibleQueue.isEmpty()) {
@@ -240,6 +275,28 @@ internal fun HistoryTabContent(
             onApply = { modeId, lang, tone ->
                 onReprocessEntry(entry, modeId, lang, tone)
                 reprocessTarget = null
+            },
+        )
+    }
+
+    // T17: full-text detail sheet with Original/Final, Copy, Pin and Re-process.
+    detailTarget?.let { entry ->
+        HistoryDetailSheet(
+            entry = entry,
+            isReprocessing = reprocessingEntryId == entry.id,
+            onDismiss = { detailTarget = null },
+            onCopy = onCopyText,
+            onTogglePin = { onTogglePin(entry.id, !entry.isPinned) },
+            onDelete = {
+                detailTarget = null
+                deleteConfirmId = entry.id
+            },
+            onReprocess = { modeId ->
+                onReprocessEntry(entry, modeId, activeLanguage, activeTone)
+            },
+            onMoreModes = {
+                detailTarget = null
+                reprocessTarget = entry
             },
         )
     }
@@ -277,6 +334,7 @@ private fun HistoryEntryCard(
     onShare: (String) -> Unit,
     onRequestReprocess: () -> Unit,
     onRequestDelete: () -> Unit,
+    onOpenDetail: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var showOriginal by rememberSaveable(entry.id) { mutableStateOf(false) }
@@ -338,10 +396,14 @@ private fun HistoryEntryCard(
                 }
             }
 
+            // T17: compact 3-line preview; full text opens in the detail sheet on tap.
             Text(
                 text = bodyText,
                 style = BoloTranscriptStyle,
                 color = scheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable { onOpenDetail() },
             )
 
             Row(
