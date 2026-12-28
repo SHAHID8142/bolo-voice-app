@@ -99,7 +99,7 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 
 ### D-16 — Brand Identity: Concept 1 Upgraded ("Acoustic Studio Pulse — Bindu Spark")
 - **Date Decided:** 2026-12-28 (owner reply: `"Concept 1 ইস গুড আমার মনে হয় এক্ট আপগ্রেড করে এইটাই বেবহার করা যাবে."`)
-- **Status:** **Implemented — Awaiting Owner Visual Sign-off**
+- **Status:** **Approved & LOCKED** (owner reply: `"Approve looks nice and good to me"`, 2026-12-28)
 - **Decision:** Replace the legacy placeholder teal microphone icon and generic Floating Orb mic with the upgraded **Concept 1 ("Acoustic Studio Pulse — Bindu Spark")** mark across every Android 16 surface:
   - **Android 16 Adaptive App Icon** (`mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`): radial matte-obsidian studio surface (`#1E2429 → #0D1012`), 5 optically balanced rising alabaster bars (`#F7F6F2`), glowing Acoustic Vermilion Bindu Spark dot (`#E84528`, strictly within `r ≤ 29.7dp` inside the `33dp` safe circle), plus a crisp `<monochrome>` layer for Android 16 Material You Themed Icons.
   - **Floating Voice Orb (`BoloStudioEmblem`):** Bespoke Canvas mark in Idle + Segments Ready states, vivid Acoustic Vermilion active recording pill (`RECORDING_HELD`), and matte obsidian + Vermilion Lock badge capsule (`SLIDE_LOCK_ACTIVE`).

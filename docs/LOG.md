@@ -162,3 +162,9 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Re-rendered all 8 Compose Preview PNGs (`RENDER_STATUS: completed`, updated `docs/previews/chunk1/orb-light.png` & `orb-dark.png` inspected via `read_file`).
   - Installed on live Android 16 emulator (`emulator-5554`), verified live App Drawer Adaptive Icon (`brand-launcher-icon.png`), live Floating Orb Idle (`chunk1-overlay-live.png`), live Hands-Free Locked pill + bar (`chunk1-recording-bar-live.png`), and live Home header (`chunk1-app.png`) with `FINAL_BRAND_ZERO_CRASHES`.
 - **Next Step:** Owner reviews live upgraded icons/orb and confirms push + next chunk (**Option A: Chunk 1B Updater** vs **Option B: Chunk 2 Gemini**).
+
+---
+
+## 2026-12-28 14:09 +06:00 — Concept 1 Brand Upgrade Approved & Pushed
+- **Owner Approval:** `"Approve looks nice and good to me"` (2026-12-28) — `D-16` locked and pushed to `origin/main` (`47a2b5e` + gate closure), tagged `sads-checkpoint-brand-v1-20261228-1409`.
+- **Next Step:** Awaiting owner choice between **Chunk 1B (Verified In-App Updater + GitHub Actions Release)** vs **Chunk 2 (Gemini 2-Stage Promito Bangla + Translate & Polish)**.
