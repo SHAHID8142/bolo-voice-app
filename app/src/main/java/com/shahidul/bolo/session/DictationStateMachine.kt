@@ -250,6 +250,7 @@ class DictationStateMachine(
             return@withLock
         }
         val removed = cur.segments.last()
+        onSegmentInvalidated?.invoke(removed.filePath)
         store.deleteSegmentFile(removed.filePath)
         val remaining = cur.segments.dropLast(1)
         val sessionId = cur.sessionId
@@ -273,6 +274,7 @@ class DictationStateMachine(
     suspend fun discardSession() = mutex.withLock {
         val cur = _state.value
         if (cur.isRecording || cur.phase == DictationPhase.PREPARING_SEND) return@withLock
+        cur.segments.forEach { onSegmentInvalidated?.invoke(it.filePath) }
         cur.sessionId?.let { store.clearSession(it) }
         _state.value = cur.copy(
             phase = DictationPhase.IDLE,
@@ -301,9 +303,13 @@ class DictationStateMachine(
      * Chunk 2/4 Send action: compresses PCM -> Opus, runs 2-stage Gemini pipeline + fallback chain,
      * copies result to clipboard, records History / enqueues offline retry, and clears active segments.
      */
+    /** T11: invoked when a segment is removed so its cached pre-transcript is dropped. */
+    var onSegmentInvalidated: ((String) -> Unit)? = null
+
     suspend fun sendWithPipeline(
         pipeline: DictationPipeline,
         settings: BoloSettings,
+        cachedTranscripts: Map<String, String> = emptyMap(),
         onDelivered: (suspend (DictationDeliveryResult) -> Unit)? = null,
         onQueueOffline: (suspend (sessionId: String, createdAtMs: Long, segments: List<StoredSegment>, clipboardCtx: String?, errorMessage: String) -> Boolean)? = null,
     ): DictationDeliveryResult? {
@@ -326,6 +332,7 @@ class DictationStateMachine(
             segments = snapshot.segments,
             settings = settings,
             clipboardContext = snapshot.clipboardCtx,
+            cachedTranscripts = cachedTranscripts,
         )
 
         return when (outcome) {

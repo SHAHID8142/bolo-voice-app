@@ -45,6 +45,7 @@ class DictationPipeline(
         segments: List<StoredSegment>,
         settings: BoloSettings,
         clipboardContext: String? = null,
+        cachedTranscripts: Map<String, String> = emptyMap(),
     ): PipelineOutcome {
         val keys = keyVault.currentKeys()
         if (keys.isEmpty()) {
@@ -66,21 +67,33 @@ class DictationPipeline(
             )
         }
         val usableSegments = validation.validSegments.sortedBy { it.index }
-        // T09: measured for the local diagnostics ring buffer.
+
+        // T11: reuse transcripts already produced by background pre-transcription and only
+        // transcribe the segments that are still uncached.
+        val cachedParts: Map<Int, String> = usableSegments
+            .mapNotNull { seg ->
+                cachedTranscripts[seg.filePath]?.takeIf { it.isNotBlank() }?.let { seg.index to it }
+            }
+            .toMap()
+        val uncached = usableSegments.filter { it.index !in cachedParts }
 
         val startAllMs = System.currentTimeMillis()
         val prepStartMs = startAllMs
-        val encoded = withContext(Dispatchers.IO) {
-            runCatching { encoder.encodeSegments(sessionId, usableSegments) }
-        }.getOrElse { err ->
-            return PipelineOutcome.FailedRetryable(
-                message = "Could not compress audio: ${err.message ?: "codec error"}",
-                keepSegmentsOnDisk = true,
-            )
+        val encoded: EncodedAudioAsset? = if (uncached.isEmpty()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching { encoder.encodeSegments(sessionId, uncached) }
+            }.getOrElse { err ->
+                return PipelineOutcome.FailedRetryable(
+                    message = "Could not compress audio: ${err.message ?: "codec error"}",
+                    keepSegmentsOnDisk = true,
+                )
+            }
         }
 
         try {
-            if (encoded.sizeBytes > MAX_INLINE_AUDIO_BYTES) {
+            if (encoded != null && encoded.sizeBytes > MAX_INLINE_AUDIO_BYTES) {
                 return PipelineOutcome.FailedRetryable(
                     message = "Audio exceeds Gemini's 20 MB inline limit. Split into shorter sessions.",
                     keepSegmentsOnDisk = true,
@@ -91,84 +104,129 @@ class DictationPipeline(
             // T04: local segment files are deleted only by the caller AFTER the transcript is
             // committed to Room (DictationStateMachine.sendWithPipeline -> store.clearSession).
             val audioPrepMs = (System.currentTimeMillis() - prepStartMs).coerceAtLeast(0L)
+            val audioDurationMs = segments.sumOf { it.durationMs }
+            val audioBytes = encoded?.sizeBytes ?: 0L
             return coroutineScope {
                 val snippetsDeferred = async(Dispatchers.IO) {
                     runCatching { snippetProvider() }.getOrDefault(emptyList())
                 }
-                val base64Audio = withContext(Dispatchers.IO) {
-                    Base64.encodeToString(encoded.file.readBytes(), Base64.NO_WRAP)
-                }
                 val customVocab = vocabModesStore.vocab.value
-                val s1Start = System.currentTimeMillis()
-                val stage1 = runStage1Chain(
-                    base64Audio = base64Audio,
-                    mimeType = encoded.mimeType,
+                val parts = java.util.TreeMap<Int, String>()
+                cachedParts.forEach { (index, text) -> parts[index] = text }
+
+                var s1Elapsed = 0L
+                var stage1ModelUsed = settings.stage1Model
+                var stage1KeyLabel = keys.first().label
+
+                if (encoded != null) {
+                    val base64Audio = withContext(Dispatchers.IO) {
+                        Base64.encodeToString(encoded.file.readBytes(), Base64.NO_WRAP)
+                    }
+                    val s1Start = System.currentTimeMillis()
+                    val stage1 = runStage1Chain(
+                        base64Audio = base64Audio,
+                        mimeType = encoded.mimeType,
+                        keys = keys,
+                        settings = settings,
+                        customVocab = customVocab,
+                    )
+                    s1Elapsed = (System.currentTimeMillis() - s1Start).coerceAtLeast(1L)
+
+                    when (stage1) {
+                        is Stage1Outcome.Failed -> {
+                            snippetsDeferred.cancel()
+                            countDiagnostics(
+                                settings = settings,
+                                segmentCount = segments.size,
+                                audioDurationMs = audioDurationMs,
+                                audioBytes = audioBytes,
+                                audioPrepMs = audioPrepMs,
+                                stage1Ms = s1Elapsed,
+                                stage2Ms = 0L,
+                                totalMs = (System.currentTimeMillis() - startAllMs).coerceAtLeast(1L),
+                                error = classifyError(stage1.message),
+                                delivery = DiagDelivery.FAILED,
+                                stage1Model = settings.stage1Model,
+                            )
+                            return@coroutineScope PipelineOutcome.FailedRetryable(
+                                message = stage1.message,
+                                keepSegmentsOnDisk = true,
+                            )
+                        }
+                        is Stage1Outcome.Success -> {
+                            parts[uncached.first().index] = stage1.transcript
+                            stage1ModelUsed = stage1.modelUsed
+                            stage1KeyLabel = stage1.keyUsed.label
+                        }
+                    }
+                }
+
+                // T11: merged in exact segment order — cached parts plus the fresh batch.
+                val rawTranscript = parts.values.joinToString(" ").trim()
+
+                val preloadedSnippets = snippetsDeferred.await()
+                val delivered = completeStage2AndDeliver(
+                    rawTranscript = rawTranscript,
+                    stage1Model = stage1ModelUsed,
+                    stage1KeyLabel = stage1KeyLabel,
+                    stage1ElapsedMs = s1Elapsed,
                     keys = keys,
                     settings = settings,
                     customVocab = customVocab,
+                    snippets = preloadedSnippets,
+                    clipboardContext = clipboardContext,
+                    durationMs = audioDurationMs,
+                    segmentCount = segments.size,
+                    startAllMs = startAllMs,
                 )
-                val s1Elapsed = (System.currentTimeMillis() - s1Start).coerceAtLeast(1L)
-
-                when (stage1) {
-                    is Stage1Outcome.Failed -> {
-                        snippetsDeferred.cancel()
-                        countDiagnostics(
-                            settings = settings,
-                            segmentCount = segments.size,
-                            audioDurationMs = encoded.totalDurationMs,
-                            audioBytes = encoded.sizeBytes,
-                            audioPrepMs = audioPrepMs,
-                            stage1Ms = s1Elapsed,
-                            stage2Ms = 0L,
-                            totalMs = (System.currentTimeMillis() - startAllMs).coerceAtLeast(1L),
-                            error = classifyError(stage1.message),
-                            delivery = DiagDelivery.FAILED,
-                            stage1Model = settings.stage1Model,
-                        )
-                        PipelineOutcome.FailedRetryable(
-                            message = stage1.message,
-                            keepSegmentsOnDisk = true,
-                        )
-                    }
-                    is Stage1Outcome.Success -> {
-                        val preloadedSnippets = snippetsDeferred.await()
-                        val delivered = completeStage2AndDeliver(
-                            rawTranscript = stage1.transcript,
-                            stage1Model = stage1.modelUsed,
-                            stage1KeyLabel = stage1.keyUsed.label,
-                            stage1ElapsedMs = s1Elapsed,
-                            keys = keys,
-                            settings = settings,
-                            customVocab = customVocab,
-                            snippets = preloadedSnippets,
-                            clipboardContext = clipboardContext,
-                            durationMs = encoded.totalDurationMs,
-                            segmentCount = segments.size,
-                            startAllMs = startAllMs,
-                        )
-                        countDiagnostics(
-                            settings = settings,
-                            segmentCount = segments.size,
-                            audioDurationMs = encoded.totalDurationMs,
-                            audioBytes = encoded.sizeBytes,
-                            audioPrepMs = audioPrepMs,
-                            stage1Ms = s1Elapsed,
-                            stage2Ms = delivered.stage2ElapsedMs,
-                            totalMs = delivered.totalElapsedMs,
-                            error = DiagError.NONE,
-                            delivery = DiagDelivery.COPIED_TO_CLIPBOARD,
-                            stage1Model = stage1.modelUsed,
-                            stage2Model = delivered.stage2Model.orEmpty(),
-                            stage1Http = 200,
-                            stage2Http = if (delivered.stage2Model != null) 200 else null,
-                        )
-                        PipelineOutcome.Delivered(delivered)
-                    }
-                }
+                countDiagnostics(
+                    settings = settings,
+                    segmentCount = segments.size,
+                    audioDurationMs = audioDurationMs,
+                    audioBytes = audioBytes,
+                    audioPrepMs = audioPrepMs,
+                    stage1Ms = s1Elapsed,
+                    stage2Ms = delivered.stage2ElapsedMs,
+                    totalMs = delivered.totalElapsedMs,
+                    error = DiagError.NONE,
+                    delivery = DiagDelivery.COPIED_TO_CLIPBOARD,
+                    stage1Model = stage1ModelUsed,
+                    stage2Model = delivered.stage2Model.orEmpty(),
+                    stage1Http = 200,
+                    stage2Http = if (delivered.stage2Model != null) 200 else null,
+                )
+                PipelineOutcome.Delivered(delivered)
             }
         } finally {
             // Contract §2.2: wipe temporary encoded audio immediately after pipeline finishes
-            runCatching { encoded.file.delete() }
+            runCatching { encoded?.file?.delete() }
+        }
+    }
+
+    /**
+     * T11: transcribes one finished long segment on its own, for background pre-transcription
+     * while the user keeps dictating. Returns null on any failure so Send can retry normally.
+     */
+    suspend fun transcribeSingleSegment(segment: StoredSegment, settings: BoloSettings): String? {
+        val keys = keyVault.currentKeys()
+        if (keys.isEmpty()) return null
+        val asset = withContext(Dispatchers.IO) {
+            runCatching { encoder.encodeSegments("pre_${segment.filePath.hashCode()}", listOf(segment)) }
+        }.getOrNull() ?: return null
+        return try {
+            val base64Audio = withContext(Dispatchers.IO) {
+                Base64.encodeToString(asset.file.readBytes(), Base64.NO_WRAP)
+            }
+            val outcome = runStage1Chain(
+                base64Audio = base64Audio,
+                mimeType = asset.mimeType,
+                keys = keys,
+                settings = settings,
+                customVocab = vocabModesStore.vocab.value,
+            )
+            (outcome as? Stage1Outcome.Success)?.transcript?.takeIf { it.isNotBlank() }
+        } finally {
+            runCatching { asset.file.delete() }
         }
     }
 

@@ -57,6 +57,9 @@ object BoloSessionHolder {
     val quotaStore: QuotaMeterStore by lazy { QuotaMeterStore(appContext) }
     val vocabModesStore: CustomVocabAndModesStore by lazy { CustomVocabAndModesStore(appContext) }
     val geminiClient: GeminiRestClient by lazy { GeminiRestClient() }
+
+    /** T11: background pre-transcription cache for long (>= 8 s) segments. */
+    val segmentTranscripts = com.shahidul.bolo.ai.SegmentTranscriptCache()
     val pipeline: DictationPipeline by lazy {
         DictationPipeline(
             context = appContext,
@@ -94,6 +97,7 @@ object BoloSessionHolder {
             prefs = OverlayPrefs(appCtx)
             diskStore = SegmentDiskStore(appCtx.filesDir)
             stateMachine = DictationStateMachine(diskStore)
+            stateMachine.onSegmentInvalidated = { path -> segmentTranscripts.invalidate(path) }
             initialized = true
             // Offload disk recovery, history retention pruning, notification channels & WorkManager init
             appScope.launch {
@@ -141,12 +145,31 @@ object BoloSessionHolder {
         return job
     }
 
+    /**
+     * T11: kicks off background Stage 1 for a finished segment that is at least 8 s long, so
+     * pausing to record another part already has the transcript ready.
+     */
+    fun preTranscribeLongSegment(filePath: String, durationMs: Long) {
+        if (!segmentTranscripts.shouldPreTranscribe(durationMs)) return
+        if (segmentTranscripts.has(filePath)) return
+        val segment = stateMachine.state.value.segments.lastOrNull { it.filePath == filePath } ?: return
+        val settings = prefs.settings.value
+        val job = appScope.launch {
+            val text = runCatching { pipeline.transcribeSingleSegment(segment, settings) }.getOrNull()
+            if (!text.isNullOrBlank()) segmentTranscripts.put(filePath, text)
+        }
+        segmentTranscripts.attachJob(filePath, job)
+    }
+
     suspend fun sendActiveSession(settings: BoloSettings = prefs.settings.value): DictationDeliveryResult? {
         return stateMachine.sendWithPipeline(
             pipeline = pipeline,
             settings = settings,
+            cachedTranscripts = segmentTranscripts.snapshot(),
             onDelivered = { res ->
                 historyRepo.recordDelivery(res)
+                // T11: the session is done — drop every cached background transcript.
+                segmentTranscripts.clear()
             },
             onQueueOffline = { sessionId, createdAtMs, segments, clipboardCtx, errorMsg ->
                 if (keyVault.currentKeys().isEmpty()) {
