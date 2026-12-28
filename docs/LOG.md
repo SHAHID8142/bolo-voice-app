@@ -138,3 +138,11 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
     - Red-Team S13 (holding orb with `RECORD_AUDIO` denied) displayed clean recovery notice with `S13_ZERO_CRASHES_PASS` / `ALL_CLEAN_ZERO_CRASHES` in `logcat -d "*:E"`.
 - **Untested / Hardware-Only Checks (honest list):** Real OnePlus 11R hardware test (Bluetooth SCO/BLE headset disconnect S12, real incoming GSM/WhatsApp call S11, OxygenOS aggressive kill behavior S15, physical vibration feel).
 - **Next Step:** Stop at Chunk 1 Approval Gate; await owner approval & Chunk 1B vs Chunk 2 ordering choice.
+
+---
+
+## 2026-12-28 13:52 +06:00 — Chunk 1 Gate Approved, Closed & Checkpointed
+- **Owner Approval:** `"Approve"` (2026-12-28) — Chunk 1 approved (`e5a0a36`).
+- **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `e5a0a36ed1a2`).
+- **Checkpoint & Push:** Pushing Chunk 1 + gate closure to `origin/main` and tagging `sads-checkpoint-chunk1-20261228-1352`.
+- **Next Step:** Awaiting owner choice between **Option A (Chunk 1B: Release Keystore + GitHub Actions + Verified In-App Updater)** vs **Option B (Chunk 2: Gemini 2-Stage Promito Bangla + Translate & Polish)**.
