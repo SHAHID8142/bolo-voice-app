@@ -1,3 +1,19 @@
+# Handoff — Bolo / বলো (state as of v0.5 branch)
+
+## v0.5 Reliability & UX Polish — branch `feat/v0.5-reliability-ux-polish`
+
+**Status:** T01–T18 executed on branch (never `main`). T07 and T08 deliberately **skipped** because
+locked decision `D-18` removed `BIND_ACCESSIBILITY_SERVICE` and the clipboard **is** the delivery
+path — see `docs/V05_CHECKLIST.md` for the full evidence and reasons.
+
+- Verification: `:app:testDebugUnitTest` **73 tests / 0 failures**, `:app:lintDebug` **0 errors**,
+  `:app:assembleDebug` **PASS**.
+- Not yet done on a real device: every OnePlus 11R manual check in `docs/V05_CHECKLIST.md`.
+- Nothing merged into `main` and no tags created.
+- Next step: owner reviews the branch, merges, then runs the OnePlus 11R checklist.
+
+---
+
 # Handoff — Bolo / বলো (state as of 2026-12-28 19:25 +06:00)
 
 From: Antigravity  

@@ -24,7 +24,58 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T15 | Orb live status ring & fullscreen landscape auto-hide | [x] | |
 | T16 | Home screen redesign (Bolo Studio) | [x] (top-bar shortcuts, 3-mode selector + More, per-card Refine by Voice) | |
 | T17 | History screen redesign (3-line cards + detail sheet) | [x] | |
-| T18 | Final verification, audit & push | [ ] | |
+| T18 | Final verification, audit & push | [x] | | |
+
+## T18 Verification Report (branch `feat/v0.5-reliability-ux-polish`)
+
+| Check | Result |
+|---|---|
+| `./gradlew :app:testDebugUnitTest` | **PASS** — 73 tests, 0 failures |
+| `./gradlew :app:lintDebug` | **PASS** — 0 errors |
+| `./gradlew :app:assembleDebug` | **PASS** — `app/build/outputs/apk/debug/app-debug.apk` |
+| Hardcoded API keys | none in `app/src/main` (only a fake key string in `GeminiPipelineTest`) |
+| Emoji in main source | none |
+| Bangla UI labels | none (Bangla only in prompt strings and test fixtures) |
+
+### Commit log (oldest first)
+
+| Task | Commit |
+|---|---|
+| T01 | `3b56ed4` |
+| T02 | `d6fddfe` |
+| T03 | `a893487` |
+| T04 | `1fd92a4` |
+| T05 | `e390832` |
+| T06 | `9dfa593` |
+| T07 | `ae28c0f` (skipped, docs only) |
+| T08 | `938e07b` (skipped, docs only) |
+| T09 | `4d8fdc0` |
+| T10 | `e813365` |
+| T11 | `82d05f1` |
+| T12 | `43d89bc` |
+| T13 | `eb496f9` |
+| T14 | `51550bc` |
+| T15 | `f8e5008` |
+| T16 | `4961511` |
+| T17 | `7cbd571` |
+| T18 | see final commit |
+
+### OnePlus 11R manual test checklist
+
+1. Record 2+ minutes in 3 segments, tap Send — the upload must not die after 2-10 s, and the
+   "Bolo is sending your dictation" notification must stay up for the whole send.
+2. Turn on airplane mode mid-send — error notice appears, segments stay on disk, queue banner
+   shows in History.
+3. Tap Send while the orb is collapsed and the Bolo app is closed.
+4. Idle 3.5 s — orb tucks half off its edge, shrinks, and taps beside it pass through to the app.
+   Tap the tucked orb, hold it (records), slide up to lock, slide in to cancel.
+5. Rotate to landscape while a video plays — orb hides; return to portrait — orb returns.
+6. Record >= 8 s, pause, record another short clip, press Undo — the background transcript for
+   the undone segment must not appear in the final result.
+7. Open History — cards show 3 lines max, tap opens the detail sheet, Copy / Pin / Delete /
+   re-process into Everyday, Prompt Agent, Compose all work.
+8. Setup -> Diagnostics & Device Health — shows overlay + battery state, last 10 requests, and
+   Copy diagnostic summary (no keys or audio in the text).
 
 ## Known Blocking Finding (recorded before T02)
 
