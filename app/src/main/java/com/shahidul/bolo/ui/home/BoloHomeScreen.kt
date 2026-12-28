@@ -53,6 +53,7 @@ import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloStatusColors
 import com.shahidul.bolo.ui.theme.BoloThemeMode
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
+import com.shahidul.bolo.updater.UpdateUiState
 
 @Composable
 fun BoloHomeScreen(
@@ -61,6 +62,7 @@ fun BoloHomeScreen(
     settings: BoloSettings,
     session: DictationSessionState,
     permissions: Chunk1PermissionSnapshot,
+    updateState: UpdateUiState,
     overlayRunning: Boolean,
     onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
@@ -75,6 +77,9 @@ fun BoloHomeScreen(
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleHideFullscreen: (Boolean) -> Unit,
     onPermissionRowClick: (Int) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
@@ -208,10 +213,14 @@ fun BoloHomeScreen(
                     slabBg = slabBg,
                     settings = settings,
                     permissions = permissions,
+                    updateState = updateState,
                     onPermissionRowClick = onPermissionRowClick,
                     onSelectTheme = onSelectTheme,
                     onToggleDynamicColor = onToggleDynamicColor,
                     onToggleHideFullscreen = onToggleHideFullscreen,
+                    onCheckUpdates = onCheckUpdates,
+                    onDownloadUpdate = onDownloadUpdate,
+                    onInstallUpdate = onInstallUpdate,
                 )
             }
 

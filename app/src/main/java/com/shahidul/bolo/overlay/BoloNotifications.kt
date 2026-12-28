@@ -13,8 +13,10 @@ import com.shahidul.bolo.R
 object BoloNotifications {
     const val CHANNEL_OVERLAY_IDLE = "bolo_overlay_idle"
     const val CHANNEL_MIC_ACTIVE = "bolo_mic_active"
+    const val CHANNEL_UPDATES = "bolo_updates"
     const val ID_OVERLAY_IDLE = 1001
     const val ID_MIC_ACTIVE = 1002
+    const val ID_UPDATE_AVAILABLE = 1003
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -41,8 +43,17 @@ object BoloNotifications {
             enableVibration(false)
         }
 
+        val updates = NotificationChannel(
+            CHANNEL_UPDATES,
+            "App Updates",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Notifies when a newer verified Bolo release is available on GitHub."
+        }
+
         nm.createNotificationChannel(idle)
         nm.createNotificationChannel(mic)
+        nm.createNotificationChannel(updates)
     }
 
     fun buildOverlayIdleNotification(context: Context): Notification {
@@ -85,6 +96,25 @@ object BoloNotifications {
             .setOngoing(true)
             .setSilent(true)
             .addAction(R.drawable.ic_ms_stop, "Stop", stopIntent)
+            .build()
+    }
+
+    fun buildUpdateAvailableNotification(context: Context, tagName: String): Notification {
+        val openSetup = PendingIntent.getActivity(
+            context,
+            3,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_SETUP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        return NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_bolo_mark_mono)
+            .setContentTitle("Bolo $tagName is available")
+            .setContentText("Tap to download and verify the signed update.")
+            .setAutoCancel(true)
+            .setContentIntent(openSetup)
             .build()
     }
 }

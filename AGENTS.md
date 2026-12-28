@@ -33,3 +33,4 @@ sads-feedback script gate, never raw gh.
 
 - Never set `View.OnTouchListener` directly on a `WindowManager` `ComposeView` for overlay gestures or outside-touch dismissal (`AndroidComposeView` swallows touches); wrap `ComposeView` in a parent `FrameLayout` (`OrbTouchHost` / `OutsideDismissHost`) that intercepts via `onInterceptTouchEvent` / `dispatchTouchEvent`.
 - Never call `startForegroundService()` for `MicRecordingService` before checking `RECORD_AUDIO` permission first; stopping before `startForeground()` risks `ForegroundServiceDidNotStartInTimeException` on Android 12–16.
+- Never apply Compose `shadowElevation` on a `Surface(color = Color.Transparent)` or give a `WRAP_CONTENT` `WindowManager` overlay less than `drop + blur` shadow bleed padding (`16dp` sides, `22dp` bottom); otherwise the window bounds clip circular shadows into a hard rectangular box.

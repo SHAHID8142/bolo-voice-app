@@ -1,18 +1,20 @@
-# Handoff — Bolo / বলো (state as of 2026-12-28 13:52 +06:00)
+# Handoff — Bolo / বলো (state as of 2026-12-28 14:23 +06:00)
 
 From: Antigravity (Gemini)  
 To: Next agent (or next turn)  
-Owner approvals pending: Ordering choice — **Option A (Chunk 1B: Release Keystore + GitHub Actions + Verified In-App Updater)** vs **Option B (Chunk 2: Gemini 2-Stage Promito Bangla + Translate & Polish)**.
+Owner approvals pending: **Chunk 1B Approval Gate** (Verified In-App Updater + Release CI + unclipped Floating Orb shadow fix) to push to `origin/main` and advance to **Chunk 2**.
 
 - **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color**, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** **Chunk 1 & Concept 1 Brand Identity (`D-16`) Approved, Pushed & Checkpointed** (`sads-checkpoint-brand-v1-20261228-1409`). Clean working tree on `main` synced with `origin/main`.
+- **State:** `Gate` — **Chunk 1B + Floating Orb Shadow Fix** built, unit-tested (9/9 PASS), R8 release-compiled, live-verified on Android 16 emulator (`emulator-5554`), and committed locally on `main` (unpushed pending owner gate approval). Rollback checkpoint: `sads-checkpoint-brand-v1-20261228-1409`.
 - **Done + evidence:**
-  - Chunk 0 real-voice test (`docs/CHUNK0-RESULTS.md`), Contract Lock v1.0 (`2fb8d3a`), Direction A Preview (`91e7364`, tag `sads-checkpoint-preview-20261228-1326`), and Chunk 1 (`e5a0a36`, `sads-gate.mjs` exit `0`, tag `sads-checkpoint-chunk1-20261228-1352`).
-  - Verified live on `muqime_pixel` (`emulator-5554`): Floating Orb, 0ms Quick Ball, outside-dismiss, right→left drag snap, hands-free recording (`999,848 B` PCM → `999,892 B` RIFF WAV), Red-Team `S13` (`ZERO_BOLO_CRASHES`), 4/4 JUnit tests PASS.
-- **In progress, exact point:** Between chunks — Chunk 1 closed cleanly; waiting for owner to pick **A (Chunk 1B Updater)** or **B (Chunk 2 Gemini)**.
-- **Next action:** Immediately on owner's `A` or `B` reply: if `A`, update `docs/PLAN.md` + `docs/DECISIONS.md` and build Chunk 1B (verified in-app updater + GitHub Actions signed release workflow); if `B`, start Chunk 2 (live Gemini schema verify → Opus encoder + 2-stage Promito Bangla + Translate & Polish + Tink/Keystore API key vault + PT quota meter).
-- **Blockers / open questions:** Owner ordering choice (`A` vs `B`); physical OnePlus 11R Bluetooth/call/OxygenOS test pending owner's phone install of `app-debug.apk`.
-- **Failed attempts not to repeat:** See `AGENTS.md` Do-Not-Repeat (parent `FrameLayout` touch interception for overlay `ComposeView`; pre-FGS `RECORD_AUDIO` check before `startForegroundService`).
-- **Risks / do-not-touch:** Keep `allowBackup="false"`, `data_extraction_rules.xml`, `exported="false"` on both FGS, and zero secrets/keystores in git.
-- **Verify by:** `JAVA_HOME="/opt/homebrew/opt/openjdk@21" ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`.
-- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Chunk 1 Gate PASS & checkpointed; ready for Chunk 1B or Chunk 2.
+  - Verified In-App GitHub Releases Updater (`UpdateContractParser.kt`, `ApkIntegrityVerifier.kt`, `GitHubReleaseUpdater.kt`, `DailyUpdateCheckWorker.kt`, `BoloUpdateController.kt`), Setup `App updates` UI (`BoloSetupTab.kt`), `FileProvider` (`cacheDir/updates/`), WorkManager `2.12.0` 24h ETag check.
+  - GitHub Actions workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) + `docs/RELEASE-SIGNING.md` + Gradle env-var release signing + `proguard-rules.pro`.
+  - Fixed Floating Orb shadow clipping & transparent-surface artifact via two-layer `Modifier.dropShadow` + `16dp/12dp/22dp` unclipped overlay bleed margins; verified on bright Light screen (`chunk1b-light-orb-shadow-live.png`) and Dark screen (`chunk1-overlay-live.png`).
+  - Filed permanent SADS gap issue via `sads-feedback.mjs`: `https://github.com/SHAHID8142/shahid-aperio-design-skill/issues/2` (fingerprint `187307d8c6b5`).
+  - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` PASS (9/9 unit tests, 0 errors/warnings).
+- **In progress, exact point:** Stopped at **Chunk 1B Approval Gate**. Do NOT start Chunk 2 until owner approves.
+- **Next action:** On owner `"Approve"`, update `Owner approval: approved`, run `sads-gate.mjs` to exit `0`, commit/push gate closure, tag `sads-checkpoint-chunk1b-<YYYYMMDD-HHMM>`, and start **Chunk 2** (live Gemini `custom_vocabulary` & `thinkingBudget: 0` schema check → Opus encoder + 2-stage Promito Bangla + Translate & Polish + Tink/Keystore API vault).
+- **Blockers / open questions:** One-time Release Keystore creation & uploading 4 GitHub Secrets (`docs/RELEASE-SIGNING.md`) must be done by owner locally before tagging the first signed GitHub Release.
+- **Failed attempts not to repeat:** See `AGENTS.md` Do-Not-Repeat (parent `FrameLayout` touch interception; pre-FGS mic check; unclipped shadow bleed + no `shadowElevation` on `Color.Transparent` `Surface`). Also note `org.json` on JVM unit tests requires `testImplementation("org.json:json:20261213")`.
+- **Verify by:** `JAVA_HOME="/opt/homebrew/opt/openjdk@21" ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` + `sads-gate.mjs`.
+- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Chunk 1B + shadow fix + SADS feedback #2 verified; awaiting owner approval.

@@ -2,12 +2,21 @@ package com.shahidul.bolo.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -15,25 +24,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.shahidul.bolo.R
 import com.shahidul.bolo.data.BoloSettings
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.PermissionOnboardingList
 import com.shahidul.bolo.ui.components.expressiveSlabShape
+import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloThemeMode
+import com.shahidul.bolo.updater.UpdatePhase
+import com.shahidul.bolo.updater.UpdateUiState
 
 @Composable
 internal fun SetupTabContent(
     slabBg: Color,
     settings: BoloSettings,
     permissions: Chunk1PermissionSnapshot,
+    updateState: UpdateUiState,
     onPermissionRowClick: (Int) -> Unit,
     onSelectTheme: (BoloThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleHideFullscreen: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+
+    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+        Text(
+            text = "App updates",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        AppUpdatesCard(
+            slabBg = slabBg,
+            updateState = updateState,
+            onCheckUpdates = onCheckUpdates,
+            onDownloadUpdate = onDownloadUpdate,
+            onInstallUpdate = onInstallUpdate,
+        )
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
         Text(
@@ -78,6 +112,151 @@ internal fun SetupTabContent(
                 checked = settings.hideInFullscreen,
                 onCheckedChange = onToggleHideFullscreen,
             )
+        }
+    }
+}
+
+@Composable
+private fun AppUpdatesCard(
+    slabBg: Color,
+    updateState: UpdateUiState,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isBusy = updateState.phase == UpdatePhase.CHECKING || updateState.phase == UpdatePhase.DOWNLOADING
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BoloRadius.SlabOuter),
+        color = slabBg,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "Bolo v${updateState.currentVersionName}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = "Build ${updateState.currentVersionCode} • SHA-256 & signature verified",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+
+                when (updateState.phase) {
+                    UpdatePhase.AVAILABLE -> {
+                        Button(
+                            onClick = onDownloadUpdate,
+                            shape = RoundedCornerShape(BoloRadius.Pill),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            modifier = Modifier
+                                .heightIn(min = BoloSpacing.MinTouchTarget)
+                                .widthIn(min = 124.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_ms_download),
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                            )
+                            Text("Download")
+                        }
+                    }
+
+                    UpdatePhase.READY_TO_INSTALL,
+                    UpdatePhase.NEEDS_UNKNOWN_SOURCES -> {
+                        Button(
+                            onClick = onInstallUpdate,
+                            shape = RoundedCornerShape(BoloRadius.Pill),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = scheme.primary,
+                                contentColor = scheme.onPrimary,
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = BoloSpacing.MinTouchTarget)
+                                .widthIn(min = 124.dp),
+                        ) {
+                            Text(
+                                if (updateState.phase == UpdatePhase.READY_TO_INSTALL) "Install" else "Allow Install"
+                            )
+                        }
+                    }
+
+                    else -> {
+                        OutlinedButton(
+                            onClick = onCheckUpdates,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(BoloRadius.Pill),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            modifier = Modifier
+                                .heightIn(min = BoloSpacing.MinTouchTarget)
+                                .widthIn(min = 112.dp),
+                        ) {
+                            if (updateState.phase == UpdatePhase.CHECKING) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    trackColor = Color.Transparent,
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ms_refresh),
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                                )
+                                Text("Check")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (updateState.phase == UpdatePhase.DOWNLOADING) {
+                LinearProgressIndicator(
+                    progress = { (updateState.downloadProgressPct / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            updateState.statusMessage?.let { msg ->
+                val isErr = updateState.phase == UpdatePhase.ERROR
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(BoloRadius.Inner),
+                    color = if (isErr) scheme.errorContainer else scheme.surfaceContainerHigh,
+                ) {
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isErr) scheme.onErrorContainer else scheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    )
+                }
+            }
+
+            updateState.availableRelease?.releaseNotes?.takeIf { it.isNotBlank() }?.let { notes ->
+                Text(
+                    text = notes.take(220),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

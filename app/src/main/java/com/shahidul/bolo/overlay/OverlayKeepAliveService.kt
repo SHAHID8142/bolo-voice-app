@@ -133,7 +133,8 @@ class OverlayKeepAliveService : Service() {
                         segmentCount = session.segmentCount,
                         dockedRight = settings.dockedRight,
                         liveWaveBars = session.liveWaveBars,
-                        modifier = Modifier.padding(4.dp),
+                        // Generous unclipped shadow bleed inside WRAP_CONTENT WindowManager overlay
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 22.dp),
                     )
                 }
             }
@@ -243,7 +244,7 @@ class OverlayKeepAliveService : Service() {
                         onSelectMode = { BoloSessionHolder.prefs.setActiveMode(it) },
                         onSelectLanguage = { BoloSessionHolder.prefs.setOutputLanguage(it) },
                         onActionClick = { action -> handleQuickBallAction(action) },
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
                     )
                 }
             }
@@ -347,7 +348,7 @@ class OverlayKeepAliveService : Service() {
                                 }
                             }
                         },
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
                     )
                 }
             }

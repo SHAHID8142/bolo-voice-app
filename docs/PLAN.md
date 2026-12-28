@@ -285,13 +285,15 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
 - **[x] Pre-Chunk 1 Contract Lock (DONE, 2026-12-28)**
   - [`docs/CONTRACT.md`](CONTRACT.md) `v1.0` locked by owner (`D-01`, `D-09`, `D-10`, `D-11`, `D-12`, `D-13`) including the exhaustive S1–S15 state-machine failure matrix.
 
-- **[ ] Component Preview Gate (CURRENT PHASE)**
-  - Render real Jetpack Compose Material 3 Expressive components (Floating Orb 6 states, Quick Ball menu, Recording Control Bar, Manual Modes Studio + Promito Bangla Transcript Preview, Onboarding cards) in **System / Light / Dark + Dynamic Color** with **100% English UI** + installable Preview Debug APK on OnePlus 11R.
-  - *Gate:* Owner approves visual craft, adaptive themes, and Bangla transcript rendering.
+- **[x] Component Preview Gate (DONE & APPROVED, 2026-12-28)**
+  - Direction A ("Expressive Acoustic Studio", `D-15`) real Jetpack Compose components verified via 8 Light/Dark renders + live Android 16 emulator (`91e7364`, checkpoint `sads-checkpoint-preview-20261228-1326`).
 
-- **[ ] Chunk 1 — Floating Button, Segment Recording & Onboarding**
-  - Overlay button (instant tap menu, hold-to-record, drag + edge-snap, slide-up hands-free lock, slide-in cancel, tap-to-toggle), 16kHz PCM segment recording + crash recovery + 1-tap undo + 9/10-min limit, Bluetooth `setCommunicationDevice()` routing, audio focus & call safety, Quick Settings tile, OxygenOS Auto-launch/battery onboarding.
-  - *Gate:* Works smoothly over other apps on OnePlus 11R; zero lost segments; survives background idle test.
+- **[x] Chunk 1 — Floating Button, Segment Recording, Onboarding & Brand Identity (DONE & APPROVED, 2026-12-28)**
+  - Overlay button (`OverlayKeepAliveService`, S1–S15 gestures, 0ms Quick Ball, drag + edge-snap, slide-up lock, slide-in cancel, tap-to-toggle), 16 kHz PCM segment recording + crash recovery + 1-tap undo + 9/10-min limit, Bluetooth `setCommunicationDevice()` routing, audio focus safety, Quick Settings tile, OxygenOS onboarding, and upgraded Concept 1 ("Acoustic Studio Pulse — Bindu Spark") Android 16 Adaptive Icon + Monochrome Themed Icon (`D-16`, `122ac3b`, checkpoint `sads-checkpoint-brand-v1-20261228-1409`).
+
+- **[ ] Chunk 1B — Verified In-App Updater & GitHub Actions Signed Release (CURRENT PHASE — `D-17`)**
+  - GitHub Actions signed release workflow (`vX.Y.Z` tag builds signed `bolo-vX.Y.Z.apk` + `SHA256SUMS.txt` using GitHub Secrets keystore — never committed to git), Gradle release signing config via env vars, WorkManager daily conditional (`If-None-Match` ETag) GitHub Releases check + manual Setup card with release notes, download progress, strict 3-gate integrity verifier (anti-downgrade `versionCode`, SHA-256 hash match, signing cert SHA-256 match), and `FileProvider` system installer handoff.
+  - *Gate:* Unit tests pass all 3 security gates (reject tampered SHA-256, downgrade, wrong package/cert), Setup updater UI verified live on Android 16 emulator, CI release workflow validated, and signed Release APK ready for OnePlus 11R.
 
 - **[ ] Chunk 2 — Two-Stage Gemini Pipeline, Promito Bangla, Translate+Polish, Manual Modes & Clipboard**
   - Key settings (multiple keys, Tink + Keystore encryption, live Test button, `x-goog-api-key` header, free-tier privacy notice), Ogg/Opus ~24kbps encoding, Stage 1 `gemini-transcribe-1` (`custom_vocabulary` verified!), Stage 2 Flash (`thinkingBudget: 0`, strict Promito Bangla + **`Output Language: Auto | English | Bangla` one-shot translate+polish** + **`Tone: Casual | Neutral | Formal`** + all built-in Manual Modes + Custom Modes + **`Edit / Reply Clipboard`** + **`Original/Final` toggle & 1-tap Re-roll**), spoken-instruction override, Quick Ball mode pinning, fallback chain, PT-reset quota meter, clipboard output.
@@ -301,9 +303,9 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
   - Accessibility Service with cursor-preserving `ACTION_PASTE`, password-field hard block, Android 13–16 sideloaded Restricted Settings Bangla walkthrough, OS-update disable detector, clipboard fallback toast.
   - *Gate:* Speak over WhatsApp and Muse; text inserts cleanly at cursor without overwriting earlier text; password field strictly blocked.
 
-- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets, Polish & GitHub Releases Auto-Updater**
-  - Room 30-day history (search, filter, pin, copy, share, `Original/Final` toggle, re-process in another Mode/Language/Tone), optional **Voice Snippets**, retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, System/Light/Dark theme, WorkManager offline queue, GitHub Actions signed release workflow + verified in-app auto-updater (SHA-256 + cert check).
-  - *Gate:* One-week real daily use on OnePlus 11R — floating button never disappears, zero lost recordings, zero cloud backup, in-app update verified end-to-end.
+- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets & 1-Week Burn-In**
+  - Room 30-day history (search, filter, pin, copy, share, `Original/Final` toggle, re-process in another Mode/Language/Tone), optional **Voice Snippets**, retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, WorkManager offline queue, 1-week real OnePlus 11R burn-in. *(In-App Updater & GitHub Actions Release moved to Chunk 1B per `D-17`.)*
+  - *Gate:* One-week real daily use on OnePlus 11R — floating button never disappears, zero lost recordings, zero cloud backup.
 
 - **[ ] Chunk 5 — Ship**
   - Full SADS Red Team audit, battery & memory profiling, final signed Release APK published via GitHub Actions tag, rollback rehearsed, structured owner Ship approval.

@@ -104,3 +104,9 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
   - **Android 16 Adaptive App Icon** (`mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`): radial matte-obsidian studio surface (`#1E2429 → #0D1012`), 5 optically balanced rising alabaster bars (`#F7F6F2`), glowing Acoustic Vermilion Bindu Spark dot (`#E84528`, strictly within `r ≤ 29.7dp` inside the `33dp` safe circle), plus a crisp `<monochrome>` layer for Android 16 Material You Themed Icons.
   - **Floating Voice Orb (`BoloStudioEmblem`):** Bespoke Canvas mark in Idle + Segments Ready states, vivid Acoustic Vermilion active recording pill (`RECORDING_HELD`), and matte obsidian + Vermilion Lock badge capsule (`SLIDE_LOCK_ACTIVE`).
   - **Unified System Marks:** `ic_bolo_mark_mono.xml` wired into Quick Settings Tile, Foreground Notifications, and the 40dp Bolo Home header badge; removed legacy `ic_launcher_bolo.xml`.
+
+
+### D-17 — Pull Verified In-App Updater & GitHub Actions Signed Release Forward to Chunk 1B
+- **Date Decided:** 2026-12-28 (owner selected Chunk 1B via interactive decision prompt)
+- **Status:** **Approved & LOCKED**
+- **Decision:** Move the GitHub Actions signed Release CI workflow (`vX.Y.Z` tags publishing `bolo-vX.Y.Z.apk` + `SHA256SUMS.txt`) and the verified Android in-app updater (ETag daily WorkManager check + manual Setup check + 3-gate integrity verification: anti-downgrade `versionCode`, SHA-256 digest match, `PackageManager` signing certificate SHA-256 match + `FileProvider` install) forward from Chunk 4 to **Chunk 1B**, so the owner receives 1-tap verified updates on OnePlus 11R starting from Chunk 2 onward.

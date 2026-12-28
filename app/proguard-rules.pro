@@ -1,1 +1,5 @@
-# ProGuard / R8 rules for Bolo (expanded in Chunk 2+ as libraries are added)
+# Bolo release R8 rules — keep Compose & AndroidX Worker entrypoints intact
+-keepattributes SourceFile,LineNumberTable
+-keep class com.shahidul.bolo.updater.DailyUpdateCheckWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}

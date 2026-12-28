@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Principle of least privilege: FileProvider only serves verified update APKs in cacheDir/updates/ -->
+    <cache-path
+        name="verified_updates"
+        path="updates/" />
+</paths>

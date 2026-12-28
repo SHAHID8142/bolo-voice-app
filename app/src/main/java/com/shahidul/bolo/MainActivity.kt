@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by BoloSessionHolder.prefs.settings.collectAsState()
             val session by BoloSessionHolder.stateMachine.state.collectAsState()
+            val updateState by BoloSessionHolder.updater.state.collectAsState()
             val overlayRunning by BoloSessionHolder.overlayRunning.collectAsState()
             val scope = rememberCoroutineScope()
 
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
                 val obs = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
                         permissions = PermissionHelpers.readSnapshot(this@MainActivity)
+                        BoloSessionHolder.updater.refreshInstallPermission()
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(obs)
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     session = session,
                     permissions = permissions,
+                    updateState = updateState,
                     overlayRunning = overlayRunning,
                     onToggleOverlay = {
                         if (overlayRunning) {
@@ -149,6 +152,9 @@ class MainActivity : ComponentActivity() {
                             4 -> PermissionHelpers.openBatteryAndAutoLaunchSettings(this)
                         }
                     },
+                    onCheckUpdates = { BoloSessionHolder.updater.checkNow() },
+                    onDownloadUpdate = { BoloSessionHolder.updater.downloadAndVerify() },
+                    onInstallUpdate = { BoloSessionHolder.updater.installOrRequestPermission() },
                 )
             }
         }

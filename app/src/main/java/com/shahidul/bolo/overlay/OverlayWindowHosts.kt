@@ -55,12 +55,13 @@ internal object OverlayWindowGeometry {
         val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
             WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
         )
-        val margin = (6 * context.resources.displayMetrics.density).toInt()
+        // Orb host carries 16dp horizontal / 12-22dp vertical unclipped shadow bleed,
+        // so 0dp outer margin docks the visible circle cleanly without clipping its soft drop shadow.
         return Rect(
-            insets.left + margin,
-            insets.top + margin,
-            metrics.bounds.width() - insets.right - margin,
-            metrics.bounds.height() - insets.bottom - margin,
+            insets.left,
+            insets.top,
+            metrics.bounds.width() - insets.right,
+            metrics.bounds.height() - insets.bottom,
         )
     }
 

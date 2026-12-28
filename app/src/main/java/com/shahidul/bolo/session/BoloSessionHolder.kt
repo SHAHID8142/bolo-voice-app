@@ -3,6 +3,7 @@ package com.shahidul.bolo.session
 import android.content.Context
 import com.shahidul.bolo.audio.SegmentDiskStore
 import com.shahidul.bolo.data.OverlayPrefs
+import com.shahidul.bolo.updater.BoloUpdateController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,8 @@ object BoloSessionHolder {
         private set
     lateinit var stateMachine: DictationStateMachine
         private set
+    lateinit var updater: BoloUpdateController
+        private set
 
     private val _overlayRunning = MutableStateFlow(false)
     val overlayRunning: StateFlow<Boolean> = _overlayRunning.asStateFlow()
@@ -38,6 +41,7 @@ object BoloSessionHolder {
             prefs = OverlayPrefs(appCtx)
             diskStore = SegmentDiskStore(appCtx.filesDir)
             stateMachine = DictationStateMachine(diskStore)
+            updater = BoloUpdateController(appCtx)
             initialized = true
             appScope.launch { stateMachine.restoreFromDisk() }
         }

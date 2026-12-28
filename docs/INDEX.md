@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Chunk 1 Approved` — awaiting owner choice of next chunk (**Option A: Chunk 1B In-App Updater + Release CI** vs **Option B: Chunk 2 Gemini 2-Stage Pipeline**)
+- **Current Phase:** `Gate` — Chunk 1B (Verified In-App Updater + Signed Release CI + Floating Orb shadow fix) complete and verified; awaiting owner approval
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -48,4 +48,5 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- **Next Chunk Ordering:** Pick **Option A — Chunk 1B** (Release Keystore + GitHub Actions signed release + verified In-App Updater) or **Option B — Chunk 2** (Gemini 2-stage Promito Bangla + Translate & Polish).
+- **Chunk 1B Approval Gate:** Approve Chunk 1B (Verified In-App Updater, GitHub Actions CI & Signed Release workflows, and unclipped Floating Orb shadow fix) to push & checkpoint before starting **Chunk 2 (Gemini 2-Stage Promito Bangla + Translate & Polish)**.
+- **One-Time Release Keystore Setup:** Run `docs/RELEASE-SIGNING.md` locally (outside repo) when ready to publish the first signed GitHub Release (`v0.1.1` or `v0.2.0`).
