@@ -1,34 +1,38 @@
 # BUILD-STATE — বলো (Bolo)
 
-- Archetype: mobile-app
-- Project Type: Development / Backend & Process (native Android utility)
-- Phase: Chunk 1 — floating button + segment recording (Chunk 0 gate approved by owner 2026-12-27)
-- Plan: `docs/PLAN.md` (owner approved plan 2026-12-27)
-- Name "বলো (Bolo)": proposed, owner confirmation still open
-- Remote: https://github.com/SHAHID8142/bolo-voice-app (public, owner-created 2026-12-27; docs snapshot pushed and verified live, commit 130b8efc)
+- **Phase:** Roadmap
+- **Archetype:** mobile-app
+- **Track:** Full
+- **Project Type:** Development / Backend & Process (native Android utility)
+- **Chunk:** Pre-Chunk 1 — Contract Lock & Component Preview (Chunk 0 approved 2026-12-27)
+- **Plan / PRD:** `docs/PLAN.md` (v2.0, 2026-12-28)
+- **Contract Lock:** `docs/CONTRACT.md` (`0.1-draft` — awaiting owner lock before Chunk 1 code)
+- **Checkpoint:** `sads-checkpoint-chunk0-20261228-1159` (pre-reorg verified Chunk 0 + v1 docs snapshot at `f72861b`)
+- **Owner approval:** pending (PRD v2 + Contract Lock + Decision Inbox below; Chunk 0 gate approved 2026-12-27)
+- **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
 ## Chunks
 
-- [x] Chunk 0 — Gemini model test with owner's voice (Transcribe vs Flash)
-  - Needs: 3 voice samples from owner (Bangla / mixed / English),
-    Gemini API key via secure entry
-  - Gate: owner approves transcription quality
-- [ ] Chunk 1 — Floating button + segment recording
-- [ ] Chunk 2 — Gemini + clipboard + fallback chain + quota meter
-- [ ] Chunk 3 — Accessibility auto-paste at cursor
-- [ ] Chunk 4 — History (30 days, on-phone), settings, polish
-- [ ] Chunk 5 — Ship (red team, battery test, final APK, owner approval)
+- [x] **Chunk 0** — Gemini model verification on owner's real voice (`gemini-transcribe-1` PASS in 2.37–2.66s; approved 2026-12-27; evidence in `docs/CHUNK0-RESULTS.md`)
+- [ ] **Pre-Chunk 1 Gate** — Lock `docs/CONTRACT.md` + render & approve real Jetpack Compose Material 3 Expressive Component Preview (Light/Dark/Dynamic Color, Promito Bangla)
+- [ ] **Chunk 1** — Floating Voice Orb, gestures, segment recording + crash recovery, Bluetooth mic, Quick Settings tile, OxygenOS onboarding
+- [ ] **Chunk 2** — 2-stage Gemini pipeline (`gemini-transcribe-1` + Stage 2 Flash Promito Bangla & Manual Modes), Tink+Keystore API keys, custom vocab, clipboard, PT quota meter, fallback chain
+- [ ] **Chunk 3** — Accessibility cursor-safe `ACTION_PASTE`, password-field block, Android 13–16 Restricted Settings Bangla guide
+- [ ] **Chunk 4** — 30-day local history (search, pin, copy, share, mode re-process), zero-backup verification, Quick mode, fullscreen hide, offline queue, GitHub Actions + verified in-app auto-updater, 1-week OnePlus 11R burn-in
+- [ ] **Chunk 5** — Ship (SADS red team, battery/memory check, signed Release APK, structured owner Ship approval)
 
-## Evidence
+## Decision Inbox (Pending Owner Sign-Off — Full Detail in `docs/DECISIONS.md`)
 
-- 2026-12-27: plan document written and owner-approved to start
-  Chunk 0 with SADS. No code written yet. No model test run yet —
-  API key connected via secure vault 2026-12-27 and verified live:
-  models call returned 200, 75 models including gemini-transcribe-1,
-  gemini-transcribe-live-1, gemini-3.8-flash. Still waiting on the
-  owner's 3 voice samples. Test run 2026-12-27: transcribe-1 PASS
-  (2.4-2.7s per ~1min sample, Bangla/English/mixed excellent; names
-  phonetic, custom-vocab config needed in Chunk 2). Flash fallback
-  slow/overloaded that night (92.6s once, then 503/timeouts) - speed
-  re-test owed. Full detail: docs/CHUNK0-RESULTS.md. Gate: owner
-  approval of transcription quality.
+| ID | Decision | Recommendation / Default | Blocks |
+|---|---|---|---|
+| `D-01` | Final app name & immutable Android package ID | **"বলো (Bolo)"** + `com.shahidul.bolo` | Chunk 1 project scaffold & signing |
+| `D-09` | Floating button gesture cleanup | Remove double-tap (for 0ms tap menu), add slide-inward-to-cancel + tap-to-toggle in menu | Chunk 1 gestures & Preview cues |
+| `D-10` | Max session recording duration | **10 minutes** (warn at 9:00, auto-stop at 10:00 keeping segments) | Chunk 1 timer & warning UI |
+| `D-11` | UI numeral system for timers/counts | **Bangla digits** (`০:৪২ • ৩টি অংশ`) consistently | Component Preview typography |
+| `D-12` | Lock `docs/CONTRACT.md` (`v0.1`) + Android 16 SDK install | Lock contract + install API 36 platform/build-tools on this Mac for real Compose Preview + OnePlus 11R Preview APK | Component Preview build |
+
+## Verified Machine & Repo Facts (2026-12-28)
+
+- **App code:** None written yet (docs & Chunk 0 evidence only).
+- **Local toolchain:** `openjdk@21` (`/opt/homebrew/opt/openjdk@21`), `android` CLI `1.1.17205650`, `adb`, `gradle`, `sdkmanager` installed. `$HOME/Library/Android/sdk` currently contains `platform-tools` + `licenses` only (API 36 platform + `build-tools` needed before compiling Preview/APK). No ADB device currently attached.
+- **Evidence & Session History:** See `docs/LOG.md` (append-only) and `docs/CHUNK0-RESULTS.md`.

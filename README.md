@@ -2,69 +2,72 @@
 
 ![Bolo — Speak. It writes.](assets/hero.svg)
 
-A personal Bangla–English voice dictation app for Android. Hold a floating button, speak in segments, send once — and the text lands at your cursor.
+A personal native Android 16 Bangla–English voice dictation and writing utility. Hold a calm floating button over any app — or pick a manual mode inside the app — speak in segments, send once, and get clean **Promito Bangla** and English text right at your cursor.
 
 ## What it is
 
-Bolo is a native Android app with one job: turning speech into writing, anywhere on the phone. A small floating button sits over every app. You press and hold it and talk; when you release, that segment is stored, not processed. Hold again to add another segment, as many as you like. When you are done, one tap on Send sends everything together, and the transcription pastes itself into the input box you were using — a WhatsApp message, a note, a search field — or falls back to the clipboard when pasting is not possible.
+Bolo has one job: turning natural Bangla, English, and mixed Banglish speech into clean, publication-ready text anywhere on your phone.
 
-It speaks two languages: Bangla and English, detected automatically. Speak Bangla and get Bangla script. Speak English and get English. Mix them, as people naturally do, and the mix comes back correctly. A custom vocabulary teaches it names that must be spelled exactly, such as SADS and MUQIME.
+- **Over any app (Floating Voice Orb):** Press and hold the edge-snapped button to record a segment; release to store it locally without sending yet. Hold again to add more segments, undo the last one in one tap, slide up to lock hands-free, or slide inward to cancel. Tap **Send** and everything goes out together as one coherent request — pasting directly at your cursor in WhatsApp, notes, chat, or dev tools (with automatic clipboard fallback).
+- **Inside the app (Manual Writing Modes):** Open Bolo directly to choose a structured mode — **Article**, **Prompt**, **Message / Email**, **Summary & Bullets**, **Dev Feedback**, **Social Post**, or your own **Custom Modes** — to dictate long-form pieces or re-process any saved history entry into another format without re-speaking.
+- **Strict Promito Bangla (`প্রমিত বাংলা বানান`):** Bangla writing follows **Bangla Academy Promito spelling** with proper Bangla dari (`।`), keeping natural spoken *চলিত* flow while preserving English words and custom vocabulary terms (`SADS`, `MUQIME`, `Aperio`) in exact Latin spelling.
 
 ## Why it exists
 
-Typing Bangla on a phone is slow, and typing long feedback is slower. Bolo was built for two everyday moments: sending Bangla messages without typing them, and giving development feedback out loud while looking at a screen — speaking in pieces, thinking between segments, and sending it all as one clean piece of text. No account, no server, no subscription: the phone talks directly to Google with your own API key, and the cost stays at zero on the free tier.
-
-## Who it is for
-
-Bolo is a personal app, built for its owner — a Bangla speaker who works between Bangla and English all day and would rather talk than type. It is not on the Play Store. Anyone who wants to use it brings their own Gemini API key; the app contains no key of its own.
+Typing Bangla on a phone is slow, and typing long development feedback or articles is slower. Bolo is built for everyday Bangla messaging, speaking multi-segment dev feedback while reviewing screens, and drafting structured writing by voice — with **zero server, zero account, and zero subscription cost** using your own Gemini API key on the free tier.
 
 ## How it works
 
-1. **Tap** the floating button to open its small menu: Quick Bolo, speak in segments, history, settings, hide. **Drag** it anywhere; it snaps to the nearest edge so it never covers your work.
-2. **Press and hold** to record a segment. A waveform and timer show while you speak, with a light vibration at the start.
-3. **Release** to store the segment. The button shows the total time and segment count. Hold again to keep adding segments; delete the last one with a tap if you misspeak; slide up to lock hands-free for a long dictation.
-4. **Send** when you are done. All segments go out in a single request, so the transcription keeps the full context of what you said.
-5. The text **pastes at your cursor**. If pasting is not possible, it waits on the clipboard with a short message telling you so. It never pastes into password fields.
-
-For a short one-liner, Quick mode skips the segments: speak, release, sent.
-
 | Gesture | What it does |
 |---|---|
-| Tap | Opens the small menu: Quick Bolo, speak in segments, history, settings, hide |
-| Press and hold | Records a segment; release to store it, hold again to add more |
-| Drag | Moves the button; it snaps to the nearest edge |
-| Slide up while holding | Hands-free lock for a long dictation |
-| Double-tap | Quick mode: speak, release, sent |
+| **Tap** | Opens the Quick Ball menu instantly (pinned modes, Quick Bolo, More Modes, History, Settings, Hide) |
+| **Press & hold** | Records a segment with haptic pulse, live waveform, and timer; release to store locally |
+| **Slide up while holding** | Locks hands-free recording for long dictation |
+| **Slide inward while holding** | Cancels and discards the current segment without saving |
+| **Drag** | Moves the floating button and snaps cleanly to the nearest screen edge |
+| **Tap-to-toggle (menu / in-app)** | Hands-free recording alternative without needing to hold |
 
+### Output Modes
 
-### Output modes
+Quick Ball keeps **3 pinned modes** (default: Raw, Polish, Prompt) plus **More Modes** for fast one-handed access. All modes are accessible manually inside the Bolo app and can be pinned to Quick Ball or applied to past history entries:
 
-| Mode | What comes back |
-|---|---|
-| **Raw** | Your words exactly as spoken, with only filler and pause words removed. Nothing is tidied. |
-| **Polish** | Disorganised speech organised and cleaned up, meaning unchanged, with proper punctuation and paragraphs. |
-| **Prompt** | Start by saying what the text is for ("this is a prompt, rewrite it nicely") and the rest comes back rewritten for that purpose, with the instruction itself left out. |
-
+| Mode | Bangla | What comes back |
+|---|---|---|
+| **Raw** | হুবহু | Your exact words and structure with only filler/pause words removed and Promito Bangla spelling applied *(optional 1-step instant verbatim toggle in Settings)* |
+| **Polish** *(Default)* | পরিষ্কার লেখা | Disorganised speech organised into crisp, well-punctuated Promito Bangla / English paragraphs, meaning unchanged |
+| **Prompt** | প্রম্পট | Spoken thoughts turned into a structured, actionable AI / coding prompt (spoken framing instructions stripped) |
+| **Article** | প্রবন্ধ / আর্টিকেল | Long-form structured article/blog post with title, intro, and logical subheadings — zero invented facts |
+| **Message / Email** | মেসেজ ও ইমেইল | Polite, clear work message or email with greeting, concise body, and sign-off |
+| **Summary & Bullets** | সারসংক্ষেপ ও পয়েন্ট | Concise bullet points and action items from rambling notes |
+| **Dev Feedback** | ডেভ ফিডব্যাক | Structured problem / observed / expected notes preserving exact technical & brand terms |
+| **Social Post** | সোশ্যাল পোস্ট | Clean, human LinkedIn/Facebook post without clickbait or emoji spam |
+| **Custom Modes** | নিজের মোড | User-defined manual modes with custom instructions, pinnable to Quick Ball |
 
 ```mermaid
 flowchart LR
-    A["Press and hold<br/>speak a segment"] --> B["Release<br/>segment stored"]
+    A["Hold & speak<br/>segment stored locally"] --> B["Release<br/>more segments / Undo"]
     B -->|"hold again"| A
-    B --> C["Tap Send<br/>all segments, one request"]
-    C --> D["Gemini transcription<br/>Bangla + English auto-detect"]
-    D --> E["Paste at cursor"]
-    D --> F["Clipboard fallback"]
-    G["Mode: Raw / Polish / Prompt"] -.-> D
+    B --> C["Tap Send<br/>Opus ~24kbps, one request"]
+    C --> D["Stage 1: gemini-transcribe-1<br/>STT + Custom Vocabulary"]
+    D --> E["Stage 2: Gemini Flash (text)<br/>Promito Bangla + Selected Mode"]
+    E --> F["Cursor-safe Paste<br/>or Clipboard fallback"]
+    D -.->|"if Stage 2 busy"| F
+    G["Quick Ball / In-App Manual Mode"] -.-> E
 ```
 
-### Under the hood
+## Under the hood
 
-Native Kotlin and Jetpack Compose, with a Material 3 Expressive interface in a calm register: edge-to-edge layout, predictive back, native haptics, Dynamic Color, and one premium icon library. No emoji anywhere in the app. Transcription runs on Google's `gemini-transcribe-1` model; if its quota runs out, the app falls back automatically through a backup key and a Gemini Flash model. With no network, your recording waits on the phone and sends itself when the connection returns — speech is never lost.
+- **Latest Native Android 16 Craft:** Kotlin + Jetpack Compose + **Material 3 Expressive** (`targetSdk 36`, `MaterialExpressiveTheme`, calm calibrated spring motion, edge-to-edge, predictive back, Dynamic Color, native haptics, 48dp touch targets). Single icon library (**Material Symbols**) and **zero emoji** anywhere in the app.
+- **Two-Stage Free-Tier AI Pipeline:** Stage 1 (`gemini-transcribe-1`) handles fast (~2.5s) audio STT with custom vocabulary; Stage 2 (text-only Gemini Flash with thinking disabled) enforces Promito Bangla orthography and the chosen Mode, degrading gracefully to Stage 1's transcript if Flash is busy.
+- **Offline & Crash Safe:** Segments save directly to local storage as you speak; offline dictations queue safely and send automatically when connectivity returns; incoming calls or app kills never lose audio.
+- **Verified In-App Updates:** Signed release APKs are built via GitHub Actions on version tags (`SHA256SUMS.txt` + signing-certificate verification + anti-downgrade check); the owner always taps Android's system install confirmation manually.
 
-## Bring your own Gemini API key
+## Privacy & Bring Your Own Key
 
-Each user enters their own Gemini API key in the app's settings. Keys are stored encrypted on the device and can be added in multiples as fallbacks. One honest warning: on Gemini's free tier, Google may use submitted audio to improve its products, so do not dictate anything secret or personally sensitive through a free-tier key.
+- **BYO Gemini API Key:** No API key ships inside the repo or APK. Enter your own primary (and optional separate-project backup) key in Settings; keys are encrypted at rest with **Jetpack Proto DataStore + Google Tink + Android Keystore** and sent strictly via the `x-goog-api-key` HTTP header.
+- **Free-Tier Notice:** On Gemini's free tier, Google may use submitted audio/text to improve its products — never dictate passwords, secrets, or sensitive personal data.
+- **Strictly On-Device History:** 30+ days of searchable, pinnable text history stays exclusively on your phone (`allowBackup="false"` plus Android 12+ `dataExtractionRules` blocking both cloud backup and device-to-device transfer). Audio files are deleted immediately after successful transcription.
 
-## Privacy
+## Project Docs
 
-Your transcription history stays on your phone — at least 30 days of it, searchable and pinned entries kept — with no cloud backup. Android's own auto-backup is explicitly excluded for history and API keys, so neither ever leaves the device. Only text is kept; audio is deleted after a successful transcription.
+See [`docs/INDEX.md`](docs/INDEX.md) for the complete documentation map, [`docs/PLAN.md`](docs/PLAN.md) for the canonical PRD & roadmap, and [`docs/CONTRACT.md`](docs/CONTRACT.md) for the Android 16 technical contract.

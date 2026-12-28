@@ -1,0 +1,51 @@
+# Work & Verification Log — বলো (Bolo)
+
+Append-only history of sessions, verification evidence, and gate outcomes. Never edit or delete past entries; add dated correction entries if needed.
+
+---
+
+## 2026-12-27 — Initial Plan, Repo Setup & Chunk 0 Verification (Reconstructed from Git History)
+- **Agent / Source:** Prior session (verified from commits `08a3b78`, `130b8ef`, `f72861b` and `docs/CHUNK0-RESULTS.md`)
+- **Task / Phase:** Project initialization + Chunk 0 Gemini model verification
+- **Done:**
+  - Created public GitHub repo `SHAHID8142/bolo-voice-app`, `AGENTS.md`, `README.md`, `HANDOFF.md`, `docs/PLAN.md`, `docs/BUILD-STATE.md`.
+  - Connected Gemini API key via secure vault (never stored in repo); live `models` endpoint returned `200` (75 models including `gemini-transcribe-1`, `gemini-transcribe-live-1`, `gemini-3.8-flash`).
+  - Tested 3 real voice samples (~55–59s each: Bangla, English, Banglish) on `gemini-transcribe-1` and `gemini-3.8-flash`.
+- **Evidence:**
+  - Commits: `08a3b78`, `130b8ef`, `f72861b` (pushed to `origin/main`).
+  - `docs/chunk0/r1-transcribe.json` (200 in 2.64s), `r2-transcribe.json` (200 in 2.66s), `r3-transcribe.json` (200 in 2.37s).
+  - `docs/CHUNK0-RESULTS.md`: `gemini-transcribe-1` PASS; Flash audio slow/overloaded (92.6s with 5,934 thinking tokens; subsequent 503/timeouts).
+- **Owner Approval:** Chunk 0 transcription quality approved by owner (`2026-12-27`).
+- **Untested / Carry-over to Chunk 2:** Native `custom_vocabulary` config (`MUQIME`, `SADS`, `ChatGPT`) and Flash fallback speed with compressed Opus + `thinkingBudget: 0`.
+
+---
+
+## 2026-12-28 12:02 +06:00 — Comprehensive Docs Audit, PRD v2 Overhaul & SADS Record Architecture
+- **Agent / Model:** Antigravity (Gemini)
+- **Task / Phase:** Docs audit, flaw/contradiction resolution, PRD hardening, Promito Bangla & Manual Modes integration, SADS record restructuring (Pre-Chunk 1 Contract Lock gate)
+- **Checkpoint Created Before Edits:** `sads-checkpoint-chunk0-20261228-1159` at `f72861b`
+- **Owner Directives Incorporated (2026-12-28):**
+  1. Strict **Promito Bangla** spelling (`বাংলা একাডেমি প্রমিত বানানরীতি`) for Bangla output & UI (`D-06`).
+  2. **Manual In-App Modes** (Article, Message/Email, Summary/Bullets, Dev Feedback, Social Post, Custom) alongside Quick Ball pinned modes (`D-07`).
+  3. **Clean, unique, latest Android 16 native UI/UX** (`MaterialExpressiveTheme`, calm expressive register, zero emoji, Material Symbols only) (`D-02`).
+- **Flaws Caught & Resolved:**
+  1. Architectural gap: `gemini-transcribe-1` is STT-only (ignored prompt spelling in Chunk 0; emitted `প্রচন্ড` and ASCII `.` in `r1-transcribe.json`) → architected **2-stage pipeline** (Stage 1 `gemini-transcribe-1` → Stage 2 text-only Flash with `thinkingBudget: 0`, graceful Stage 1 fallback on 503).
+  2. Internal PRD contradiction between old "Writing style (Smart/Verbatim)" and bolted-on "Output modes (Polish toggle / Raw-Polish-Prompt)" → unified into Section 3 Modes matrix.
+  3. Android 13–16 sideloaded APK **Restricted Settings** trap blocking Accessibility Service → added explicit 4-step Bangla walkthrough to Chunk 3 spec.
+  4. Deprecated `EncryptedSharedPreferences` → replaced with **Jetpack Proto DataStore + Google Tink (`StreamingAead`) + Android Keystore**.
+  5. Incomplete backup blocking (`allowBackup="false"` alone misses Android 12+ D2D transfers) → added mandatory `android:dataExtractionRules` (`cloud-backup` + `device-transfer` excluded).
+  6. API key transport hygiene → locked `x-goog-api-key` HTTP header (never `?key=` URL query).
+  7. In-app GitHub Release updater security → added anti-downgrade `versionCode`, `SHA256SUMS.txt` check, signing certificate verification, and `ETag` polling.
+  8. Audio spec drift (`PLAN.md` §6 still said raw PCM + Files API vs Chunk 0's Opus ~24kbps) → aligned to 16kHz PCM segment capture → 24kbps Ogg/Opus encode (~1.8 MB/10 min, inline <20 MB).
+  9. Bluetooth legacy SCO → updated to Android 12–16 `AudioManager.setCommunicationDevice()`.
+  10. Quota meter reset window → aligned to **midnight Pacific Time (PT)**.
+  11. Stale/missing SADS records → created `docs/INDEX.md`, `docs/PROJECT.md`, `docs/CONTRACT.md`, `docs/DECISIONS.md`, `docs/LOG.md`; corrected stale SHA (`130b8efc` → HEAD) and contradictory Chunk 0 note in `docs/BUILD-STATE.md`; synced `HANDOFF.md` and `README.md`.
+- **Official Docs Verified (2026-12-28):**
+  - Android `EncryptedSharedPreferences` deprecation (`security-crypto 1.1.0-alpha07+`) → Jetpack DataStore + Google Tink `StreamingAead`.
+  - Android 15/16 Foreground Service rules: `FOREGROUND_SERVICE_MICROPHONE` requires `RECORD_AUDIO` + active visible `SYSTEM_ALERT_WINDOW` for background starts; `specialUse` manifest rules.
+  - Android 13–16 Sideloaded Restricted Settings manual unlock flow (`Settings → Apps → App Info → ⋮ → Allow restricted settings`).
+  - Android 12–16 `AudioManager.setCommunicationDevice()` + `MODE_IN_COMMUNICATION` replacing deprecated `startBluetoothSco()`.
+  - Jetpack Compose Material 3 Expressive (`material3:1.5.0+` via Compose BOM, `MaterialExpressiveTheme`, `MotionScheme.expressive()`).
+  - Gemini API: `x-goog-api-key` header, 20 MB inline payload limit, free-tier RPD reset at midnight Pacific Time (PT), `gemini-transcribe-1` `transcription_config` (`smart`/`verbatim` + `custom_vocabulary` up to 1,000 terms, best ~100).
+- **Untested / Pending:** No app code or Android SDK download performed yet; awaiting owner sign-off on `D-01`, `D-09`, `D-10`, `D-11`, `D-12` before locking `docs/CONTRACT.md` and building the Chunk 1 Component Preview.
+- **Next Step:** Owner reviews PRD v2 + Contract Lock draft + 5 short items in Decision Inbox → lock `CONTRACT.md` → download Android 16 SDK → build Component Preview for OnePlus 11R.

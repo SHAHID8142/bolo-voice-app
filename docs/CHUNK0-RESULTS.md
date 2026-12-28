@@ -25,5 +25,19 @@ Samples: 3 recordings, 55-59s each (Bangla / English / Banglish mixed).
 ## Verdict
 Primary model proven on the owner's real voice: ~2.5s for a minute
 of speech, Bangla/English/mixed all correct. Chunk 0 gate = owner
-approval of transcription quality. Open items for Chunk 2: custom
-vocabulary config for names, flash fallback speed re-test.
+approval of transcription quality (approved 2026-12-27). Open items
+for Chunk 2: custom vocabulary config for names, Stage 2 text-only
+Flash latency with `thinkingBudget: 0`, and audio-fallback re-test.
+
+## 2026-12-28 Post-Audit Note (Extracted directly from `docs/chunk0/r1-transcribe.json`)
+Inspecting the raw Stage 1 transcript in `r1-transcribe.json` revealed
+two additional orthography defects beyond phonetic proper nouns:
+1. Non-Promito Bangla spelling (`প্রচন্ড` instead of Promito `প্রচণ্ড`).
+2. ASCII periods (`.`) mixed into Bangla prose instead of Bangla dari (`।`)
+   (e.g., `"কাজ শুরু করলাম আজকেই. ... এতদিন. ... করতেছে."`).
+
+This evidence directly supports the 2-stage pipeline in `docs/PLAN.md` v2:
+Stage 1 `gemini-transcribe-1` (~2.5s STT + `custom_vocabulary`) followed
+by fast Stage 2 text-only Gemini Flash (`thinkingBudget: 0`) for strict
+Promito Bangla spelling and Manual Modes (Raw, Polish, Prompt, Article,
+Email/Message, Summary, Dev Feedback, Social Post, Custom).
