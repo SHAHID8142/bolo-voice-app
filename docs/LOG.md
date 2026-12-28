@@ -241,3 +241,19 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Live end-to-end 200 OK transcription/translation with a real Google AI Studio API key awaits owner verification on OnePlus 11R (zero real keys exist in repo/test environment).
   - Custom 3-slot Quick Ball mode re-pinning remains on the default pinned trio (`Raw`, `Polish`, `Prompt`) in this slice (manual & custom modes work via Modes/Control Bar).
 - **Next Step:** Stop at Chunk 2 Gate; await owner testing & **Approve** before pushing, tagging, and starting **Chunk 3 (Accessibility Auto-Paste at Cursor)**.
+
+---
+
+## 2026-12-28 16:14 +06:00 — Autopsy & Fix: Dimmed Idle Orb Rectangular Box Clipping (`graphicsLayer` Modifier Order)
+- **Agent / Model:** Antigravity
+- **Trigger:** Owner reported on physical OnePlus 11R (Android 16) that while active orb shadows were clean, a rectangular box/container became visible as soon as the idle orb dimmed to low transparency after 3.5s.
+- **Reproduced Before Fix:** Captured `emulator-5554` after 5.5s idle over Phone (`repro-dimmed-true`) and scanned raw PNG pixels — shadow extended to `orb_bot` (`1078`) and dropped instantaneously to background color at `below_1px` (`y=1082`), visibly framing a 58dp × 58dp square box.
+- **Root Cause:** In `FloatingVoiceOrb.kt`, `.graphicsLayer { alpha = restAlpha }` sat **after** caller `modifier` (`Modifier.padding(...)`). At `alpha == 1f`, Compose skipped offscreen `SaveLayer` allocation so `dropShadow` painted into the outer bleed padding; when `dimmed = true` (`alpha = 0.78f`), Compose allocated an offscreen `SaveLayer` shrunk to the unpadded 58dp × 58dp inner box, hard-clipping all circular shadow pixels outside it. Also noticed returning from `SEGMENTS_READY` to `IDLE` in `OverlayKeepAliveService.kt` missed re-scheduling `scheduleIdleDim()`.
+- **Fix Applied:**
+  1. `FloatingVoiceOrb.kt`: Wrapped dimmed `IDLE` `Box` with an **outer** `Box(Modifier.graphicsLayer { alpha = restAlpha })` strictly outside `modifier` bleed padding.
+  2. `OverlayKeepAliveService.kt` & `BoloExpressive.kt` & `OverlayWindowHosts.kt`: Set `clipChildren = false` / `clipToPadding = false` on overlay hosts/`ComposeView`, widened bleed padding to `start = 22.dp, end = 20.dp, top = 18.dp, bottom = 28.dp`, tuned `ambientRadius = 10.dp, drop = 4.dp` (fitting 2× blur tail inside bleed padding with zero edge contact), and triggered `scheduleIdleDim()` when `needsBar` transitions back to `false`.
+  3. Updated `AGENTS.md` Do-Not-Repeat rule #3 with the `graphicsLayer` modifier-order rule (kept 3 bullets ≤ 10).
+- **Verified After Fix:**
+  - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`: PASS (`17/17` tests PASS, `0` lint/Kotlin errors, R8 `2.8 MB`).
+  - Live `emulator-5554` 5.5s dimmed captures in both Light (`docs/previews/chunk2/after-dimmed-light.png`) and Dark (`docs/previews/chunk2/after-dimmed-dark.png`) modes verified visually and via raw RGB pixel scan (`orb_bot (214,208,208)` → `below_3 (223,217,215)` → `below_15 (246,240,238)` → `below_30 (253,246,244)` → `below_50 (255,248,246)`).
+  - Compose Preview re-rendered (`8/8 completed`, `ERROR: None`).

@@ -59,8 +59,8 @@ fun Modifier.boloFloatingShadow(
         elevated -> 0.22f
         else -> 0.18f
     }
-    val ambientRadius = if (elevated) 14.dp else 11.dp
-    val ambientDrop = if (elevated) 6.dp else 4.5.dp
+    val ambientRadius = if (elevated) 13.dp else 10.dp
+    val ambientDrop = if (elevated) 5.5.dp else 4.dp
     return this
         .dropShadow(
             shape = shape,

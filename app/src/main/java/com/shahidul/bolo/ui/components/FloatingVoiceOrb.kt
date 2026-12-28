@@ -162,23 +162,32 @@ fun FloatingVoiceOrb(
                 animationSpec = BoloMotion.calmSpring(),
                 label = "orbRestAlpha",
             )
+            // Apply dimmed alpha OUTSIDE caller bleed padding so HWUI/Skia allocates any offscreen
+            // SaveLayer around the full shadow bleed rather than clipping to the 58dp circle box.
             Box(
-                modifier = modifier
-                    .graphicsLayer { alpha = restAlpha }
-                    .size(58.dp)
-                    .boloFloatingShadow(shape = CircleShape, isDark = isDark)
-                    .clip(CircleShape)
-                    .background(orbBrush)
-                    .border(1.dp, rimColor, CircleShape)
-                    .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
-                contentAlignment = Alignment.Center,
+                modifier = if (restAlpha < 0.999f) {
+                    Modifier.graphicsLayer { alpha = restAlpha }
+                } else {
+                    Modifier
+                },
             ) {
-                BoloStudioEmblem(
-                    barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
-                    sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
-                    showSparkHalo = true,
-                    modifier = Modifier.size(30.dp),
-                )
+                Box(
+                    modifier = modifier
+                        .size(58.dp)
+                        .boloFloatingShadow(shape = CircleShape, isDark = isDark)
+                        .clip(CircleShape)
+                        .background(orbBrush)
+                        .border(1.dp, rimColor, CircleShape)
+                        .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BoloStudioEmblem(
+                        barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
+                        sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
+                        showSparkHalo = true,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
             }
         }
 

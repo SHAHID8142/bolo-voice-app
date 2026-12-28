@@ -122,6 +122,8 @@ class OverlayKeepAliveService : Service() {
         orbParams = params
 
         val composeView = ComposeView(this).apply {
+            clipChildren = false
+            clipToPadding = false
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
@@ -133,8 +135,8 @@ class OverlayKeepAliveService : Service() {
                     session.isWarningActive && session.isRecording -> OrbUiState.LIMIT_WARNING
                     session.phase == DictationPhase.RECORDING_LOCKED -> OrbUiState.SLIDE_LOCK_ACTIVE
                     session.phase == DictationPhase.RECORDING_HELD -> OrbUiState.RECORDING_HELD
-                    session.phase == DictationPhase.SEGMENTS_READY ||
-                        session.phase == DictationPhase.LIMIT_REACHED -> OrbUiState.SEGMENTS_READY
+                    session.phase == DictationPhase.SEGMENTS_READY || session.phase == DictationPhase.LIMIT_REACHED ->
+                        OrbUiState.SEGMENTS_READY
                     else -> OrbUiState.IDLE
                 }
                 BoloTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
@@ -145,8 +147,8 @@ class OverlayKeepAliveService : Service() {
                         dockedRight = settings.dockedRight,
                         liveWaveBars = session.liveWaveBars,
                         dimmed = dimmed,
-                        // Generous unclipped shadow bleed inside WRAP_CONTENT WindowManager overlay
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 22.dp),
+                        // 20-28dp bleed keeps outer dimmed graphicsLayer unclipped around dropShadow
+                        modifier = Modifier.padding(start = 22.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
                     )
                 }
             }
@@ -163,31 +165,12 @@ class OverlayKeepAliveService : Service() {
                     toggleQuickBallMenu()
                 }
             },
-            onDragMove = { dx, dy ->
-                wakeOrbAndScheduleDim()
-                isDraggingOrb = true
-                dismissQuickBallMenu()
-                moveOrbBy(dx, dy)
-            },
-            onDragRelease = {
-                isDraggingOrb = false
-                snapAndSaveOrbEdge()
-                scheduleIdleDim()
-            },
-            onHoldStart = {
-                wakeOrbAndScheduleDim()
-                dismissQuickBallMenu()
-                if (!MicRecordingService.startRecording(this, locked = false)) showMicRequiredToast()
-            },
-            onSlideCueChange = { cancelArmed, lockArmed ->
-                serviceScope.launch {
-                    BoloSessionHolder.stateMachine.setSlideCues(cancelArmed, lockArmed)
-                }
-            },
+            onDragMove = { dx, dy -> wakeOrbAndScheduleDim(); isDraggingOrb = true; dismissQuickBallMenu(); moveOrbBy(dx, dy) },
+            onDragRelease = { isDraggingOrb = false; snapAndSaveOrbEdge(); scheduleIdleDim() },
+            onHoldStart = { wakeOrbAndScheduleDim(); dismissQuickBallMenu(); if (!MicRecordingService.startRecording(this, locked = false)) showMicRequiredToast() },
+            onSlideCueChange = { cancelArmed, lockArmed -> serviceScope.launch { BoloSessionHolder.stateMachine.setSlideCues(cancelArmed, lockArmed) } },
             onSlideLockCommit = { MicRecordingService.lockHandsFree(this) },
-            onHoldRelease = { cancelled ->
-                if (cancelled) MicRecordingService.cancel(this) else MicRecordingService.stopAndSave(this)
-            },
+            onHoldRelease = { cancelled -> if (cancelled) MicRecordingService.cancel(this) else MicRecordingService.stopAndSave(this) },
         )
 
         // Wrap ComposeView so parent FrameLayout deterministically intercepts all touch events
@@ -230,7 +213,13 @@ class OverlayKeepAliveService : Service() {
                 }
                 .distinctUntilChanged()
                 .collect { needsBar ->
-                    if (needsBar) showControlBar() else dismissControlBar()
+                    if (needsBar) {
+                        wakeOrbAndScheduleDim()
+                        showControlBar()
+                    } else {
+                        dismissControlBar()
+                        scheduleIdleDim()
+                    }
                 }
         }
     }

@@ -17,6 +17,10 @@ internal class OrbTouchHost(
     context: Context,
     private val touchController: OrbTouchController,
 ) : FrameLayout(context) {
+    init {
+        clipChildren = false
+        clipToPadding = false
+    }
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -37,6 +41,10 @@ internal class OutsideDismissHost(
     context: Context,
     private val onOutsideTouch: () -> Unit,
 ) : FrameLayout(context) {
+    init {
+        clipChildren = false
+        clipToPadding = false
+    }
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
             onOutsideTouch()
