@@ -105,3 +105,9 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Compose Preview sidecar: `RENDER_STATUS: completed ERROR: null COUNT: 8`.
   - Live focus confirmed: `Window{c425e54 u0 com.shahidul.bolo.debug/com.shahidul.bolo.MainActivity}`.
 - **Next Step:** Owner views live emulator / 8 PNGs, approves Direction A Preview, and confirms whether to pull GitHub Actions signed release + In-App Updater forward as Chunk 1A.
+
+---
+
+## 2026-12-28 13:26 +06:00 — Component Preview Gate Approved & Closed
+- **Owner Approval:** `"Approve"` (2026-12-28) — Direction A ("Expressive Acoustic Studio") approved after inspecting 8 Light/Dark PNGs and live `muqime_pixel` Android 16 emulator render.
+- **Gate Closure:** Advancing from `Preview` → `Chunk 1` (Floating Voice Orb, S1–S15 gestures, 16kHz segment recording, Bluetooth router, Quick Settings tile, interactive Chunk 1 onboarding). Pushing approved Preview commits (`7510981`, `91201fe`) + gate closure to `origin/main` and tagging pre-Chunk-1 checkpoint.

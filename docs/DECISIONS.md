@@ -92,6 +92,6 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 
 ### D-15 — Visual Direction A: "Expressive Acoustic Studio"
 - **Date Decided:** 2026-12-28 (owner reply: `"A"`)
-- **Status:** **Approved Direction** (final Preview approval + updater pull-forward pending)
+- **Status:** **Approved & LOCKED** (owner reply `"Approve"`, 2026-12-28)
 - **Decision:** Upgrade Bolo's visual system to Direction A ("Expressive Acoustic Studio"): warm mineral neutral grounds (`#F5F4F0` Light / `#0E1010` Dark), deep slate ink primary, **Acoustic Vermilion** (`#D9381E` Light / `#FF7B66` Dark) strictly for live recording & 14-bar tapered waveform, borderless tonal surface ladder, Android 16 **Connected Segmented Pills** (raised `#2E3535` thumb on `#131616` track in Dark mode), and **Expressive Grouped Slabs** (`24.dp` outer / `6.dp` inner seams, `3.dp` gap, zero horizontal dividers).
 - **Evidence:** Before/After unslop score dropped **`10 → 0`** (S1 = 0, S2 = 0, S3 = 0); 8 renders + live `muqime_pixel` emulator screenshot in `docs/previews/chunk1/`.
