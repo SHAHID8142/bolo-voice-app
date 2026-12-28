@@ -49,3 +49,17 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Gemini API: `x-goog-api-key` header, 20 MB inline payload limit, free-tier RPD reset at midnight Pacific Time (PT), `gemini-transcribe-1` `transcription_config` (`smart`/`verbatim` + `custom_vocabulary` up to 1,000 terms, best ~100).
 - **Untested / Pending:** No app code or Android SDK download performed yet; awaiting owner sign-off on `D-01`, `D-09`, `D-10`, `D-11`, `D-12` before locking `docs/CONTRACT.md` and building the Chunk 1 Component Preview.
 - **Next Step:** Owner reviews PRD v2 + Contract Lock draft + 5 short items in Decision Inbox → lock `CONTRACT.md` → download Android 16 SDK → build Component Preview for OnePlus 11R.
+
+---
+
+## 2026-12-28 12:12 +06:00 — Contract Lock v1.0, English-Only UI Pivot & S1–S15 State Audit
+- **Agent / Model:** Antigravity (Gemini)
+- **Task / Phase:** Lock `docs/CONTRACT.md` v1.0, propagate owner decisions (`D-01`, `D-09`, `D-10`, `D-11`/`D-13`, `D-12`), commit & push docs before installing API 36 SDK and building Component Preview.
+- **Owner Decisions Recorded (2026-12-28):**
+  - `D-01`: App name **Bolo** (`com.shahidul.bolo`) — LOCKED.
+  - `D-09`: Remove double-tap (0ms instant tap menu), add dynamic inward slide-to-cancel + tap-to-toggle, document exhaustive **S1–S15** edge-case fixes in `docs/CONTRACT.md` §3.2 — LOCKED.
+  - `D-10`: 10-min recording cap (warn at 9:00, auto-stop at 10:00 keeping segments) — LOCKED.
+  - `D-11` / `D-13`: **100% English UI** (no dual-language or Bengali UI strings; Latin tabular digits `0:42 • 3`), **Adaptive System / Light / Dark + Dynamic Color**; Promito Bangla applied strictly to dictated Bangla output — LOCKED.
+  - `D-12`: Lock `docs/CONTRACT.md` v1.0, push docs to `origin/main`, install Android 16 (API 36) SDK + `build-tools`, build & render Component Preview — LOCKED.
+- **Next Step:** Commit & push locked docs → tag `sads-checkpoint-contract-lock-20261228-*` → install API 36 SDK → build & render real Jetpack Compose Component Preview (sidecar + debug Preview APK) and stop at Preview Approval Gate.
+- **D-14 Folded In (2026-12-28 12:54 +06:00):** Owner approved keeping all important suggestions — `Output Language (Auto | English | Bangla)` one-shot transcribe+translate+polish, in-app `Tone (Casual | Neutral | Formal)`, `Edit / Reply Clipboard`, `Original/Final` toggle + 1-tap Re-roll, and Chunk 4 `Voice Snippets`.

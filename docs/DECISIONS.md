@@ -32,10 +32,10 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 - **Decision:** Adopt `gemini-transcribe-1` as Stage 1 primary STT (verified 2.37–2.66s on owner's Bangla/English/Banglish voice). Compress audio to **16kHz mono Ogg/Opus (~24kbps)** before send (~176 KB/min; 10 min ≈ 1.8 MB < 20 MB inline limit). Verify native `custom_vocabulary` config and Stage 2 Flash latency in Chunk 2.
 - **Evidence:** [`docs/CHUNK0-RESULTS.md`](CHUNK0-RESULTS.md), `docs/chunk0/r{1,2,3}-transcribe.json`.
 
-### D-06 — Promito Bangla Spelling Standard (প্রমিত বাংলা বানান)
-- **Date:** 2026-12-28
+### D-06 — Promito Bangla Spelling Standard (Dictation Output)
+- **Date:** 2026-12-28 *(UI scope superseded by `D-13`: English-only UI)*
 - **Status:** **Approved (Owner Directive)**
-- **Decision:** Enforce **বাংলা একাডেমি প্রমিত বানানরীতি** across all Bangla transcription outputs (keeping natural *চলিত* style and exact English/custom brand spelling like `MUQIME`, `SADS`) and across 100% of Bangla UI text in the app, including proper Bangla dari (`।`) instead of ASCII `.`.
+- **Decision:** Enforce **বাংলা একাডেমি প্রমিত বানানরীতি** across all **Bangla transcription outputs** (keeping natural *চলিত* style and exact English/custom brand spelling like `MUQIME`, `SADS`), including proper Bangla dari (`।`) instead of ASCII `.`. *(Note: app UI strings are 100% English per `D-13`.)*
 - **Evidence:** Chunk 0 `r1-transcribe.json` showed `gemini-transcribe-1` outputting `প্রচন্ড` instead of `প্রচণ্ড` and ASCII `.` inside Bangla prose, confirming Stage 2 normalization is required.
 
 ### D-07 — Unified Output Modes + Manual In-App Modes + 2-Stage Pipeline
@@ -54,36 +54,38 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 
 ---
 
-## Pending Owner Decisions (Open in `BUILD-STATE.md` Decision Inbox)
-
 ### D-01 — App Name & Immutable Package ID
-- **Date Opened:** 2026-12-27 (re-surfaced 2026-12-28)
-- **Status:** **Pending Owner Confirmation**
-- **Proposal:** Finalize name **"বলো (Bolo)"** and Android package ID `com.shahidul.bolo`.
-- **Blocks:** Chunk 1 project scaffolding & signing setup (cannot change package ID after release without uninstalling).
+- **Date Decided:** 2026-12-28 (owner reply: "1. yes")
+- **Status:** **Approved & LOCKED**
+- **Decision:** Finalize app name **"Bolo"** (brand: বলো / Bolo) and immutable Android package ID `com.shahidul.bolo` (debug builds use `com.shahidul.bolo.debug`).
 
-### D-09 — Floating Button Gesture Conflict Resolution
-- **Date Opened:** 2026-12-28 (Devil's Advocate)
-- **Status:** **Pending Owner Confirmation**
-- **Proposal:** Remove **double-tap** from the floating button so single-tap opens Quick Ball with 0ms lag (Quick mode stays top item in menu); add **slide-inward-to-cancel** while holding (`voice-recording` rule 2) and **tap-to-toggle** hands-free start in menu (`voice-recording` rule 5).
-- **Alternative:** Keep double-tap on the ball and accept ~250ms delay on every single-tap menu open.
-- **Blocks:** Chunk 1 gesture state machine & Component Preview interaction cues.
+### D-09 — Floating Button Gesture Conflict Resolution & S1–S15 State Audit
+- **Date Decided:** 2026-12-28 (owner reply: "2. yes check the states and imagine all possible problems and fixes.")
+- **Status:** **Approved & LOCKED**
+- **Decision:** Remove **double-tap** from the floating button for 0ms instant tap menu; add **dynamic inward slide-to-cancel** and **accessible tap-to-toggle** in menu; lock exhaustive **S1–S15** edge-case fixes in [`docs/CONTRACT.md` §3.2](CONTRACT.md).
 
 ### D-10 — 10-Minute Maximum Recording Session Limit
-- **Date Opened:** 2026-12-27
-- **Status:** **Pending Owner Confirmation**
-- **Proposal:** Cap single recording session at 10 minutes (warning at 9:00, auto-stop at 10:00 keeping all segments ready to send). At 24kbps Opus, 10 min ≈ 1.8 MB (comfortably inline).
-- **Blocks:** Chunk 1 timer & warning UI.
+- **Date Decided:** 2026-12-28 (owner reply: "3. yes")
+- **Status:** **Approved & LOCKED**
+- **Decision:** Cap single recording session at 10 minutes (soft amber warning + double haptic at 9:00, clean auto-stop at 10:00 keeping all segments ready to send).
 
-### D-11 — UI Numeral System (Bangla vs Latin Digits)
-- **Date Opened:** 2026-12-28 (`bangla-typography` rule 4)
-- **Status:** **Pending Owner Confirmation**
-- **Proposal:** Use **Bangla digits** (`০:৪২ • ৩টি অংশ`) consistently for UI timers, segment counts, and quota displays (never mix `০` and `0` in one number).
-- **Alternative:** Latin digits (`0:42 • 3টি অংশ`).
-- **Blocks:** Chunk 1 Component Preview typography strings.
+### D-11 — UI Numeral System (Superseded by D-13 for English-Only UI)
+- **Date Decided:** 2026-12-28 (owner reply: "4. yes but the APP interface need to be in english not dual language or bengali neeeded for UI")
+- **Status:** **Superseded by `D-13`**
+- **Note:** Consistent single numeral system rule kept; because app UI is English-only, UI timers/counts use **Latin tabular digits** (`0:42 • 3`), never mixing `০` and `0`.
 
-### D-12 — Contract Lock & Android 16 SDK Setup for Component Preview
-- **Date Opened:** 2026-12-28
-- **Status:** **Pending Owner Confirmation**
-- **Proposal:** Lock [`docs/CONTRACT.md`](CONTRACT.md) (`v0.1`) and download Android 16 (API 36) SDK platform + `build-tools` on this Mac to render real Compose Component Previews + build a clickable Preview APK for OnePlus 11R.
-- **Blocks:** Pre-Chunk 1 Component Preview build.
+### D-12 — Contract Lock v1.0, Docs Push & Android 16 SDK Setup
+- **Date Decided:** 2026-12-28 (owner reply: "5. yes")
+- **Status:** **Approved & LOCKED**
+- **Decision:** Lock [`docs/CONTRACT.md`](CONTRACT.md) `v1.0`, push locked docs to `origin/main`, install Android 16 (API 36) SDK + `build-tools`, and build/render the real Jetpack Compose Component Preview (sidecar + debug Preview APK for OnePlus 11R).
+
+### D-13 — English-Only App UI & Adaptive Theme System
+- **Date Decided:** 2026-12-28 (owner reply: "4. yes but the APP interface need to be in english not dual language or bengali neeeded for UI and make the UI adoptible like dark, light, and systeem themes.")
+- **Status:** **Approved & LOCKED**
+- **Decision:** All app UI chrome, labels, menus, onboarding, toasts, and errors are **100% English** with Latin tabular digits (`0:42 • 3`). No dual-language or Bengali UI strings. Dictation/transcription output remains Bangla + English auto-detect with strict **Promito Bangla** spelling (`D-06`), rendered in transcript cards with matra-safe `Noto Sans Bengali` fallback. Theme supports **System** (default), **Light**, and **Dark** plus Android 12+ **Dynamic Color** toggle with refined static fallback palettes.
+- `D-14` — **One-Shot Translate + Polish & Power Writing Additions (2026-12-28, Approved & LOCKED):** Owner approved keeping all important suggestions:
+  1. Orthogonal **`Output Language` selector (`Auto | English | Bangla`)** in Quick Ball + App Studio — transcribes, translates, and polishes in the existing Stage 2 Flash call (0 extra API calls).
+  2. In-app **`Tone` selector (`Casual | Neutral | Formal`)** (kept off Quick Ball for overlay simplicity).
+  3. **`Edit / Reply Clipboard`** voice-edit workflow (Chunk 2, zero extra permissions).
+  4. **`Original / Final` toggle & 1-tap Re-roll** across Mode/Language/Tone (Chunk 2/4).
+  5. **Voice Snippets** deferred cleanly to Chunk 4 Settings.

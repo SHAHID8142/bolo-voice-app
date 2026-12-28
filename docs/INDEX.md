@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Roadmap` → **Contract Lock & Component Preview** gate (Chunk 0 approved; no app code yet)
+- **Current Phase:** `Preview` — Component Preview (Contract Lock v1.0 approved; Chunk 0 approved)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -37,14 +37,15 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 - `D-02`: Native Kotlin + Jetpack Compose + Material 3 Expressive (Android 16), zero emoji, Material Symbols only.
 - `D-03`: Public GitHub repo (`SHAHID8142/bolo-voice-app`), signed APKs via GitHub Actions Releases, verified daily in-app update check.
 - `D-04`: Local-only 30+ day history, zero cloud backup + zero device transfer (`allowBackup="false"` + `dataExtractionRules`), BYO Gemini API key (Tink + Keystore encrypted).
-- `D-06`: Promito Bangla (বাংলা একাডেমি প্রমিত বানানরীতি) mandatory for Bangla output & app UI.
-- `D-07`: Unified modes: Quick Ball (Raw / Polish / Prompt + More) + Manual In-App Modes (Article, Message/Email, Summary/Bullets, Dev Feedback, Social Post, Custom) via 2-stage pipeline.
+- `D-01`: App name **Bolo** (brand: বলো / Bolo), `applicationId = com.shahidul.bolo` (**LOCKED**).
+- `D-06`: Promito Bangla (বাংলা একাডেমি প্রমিত বানানরীতি) mandatory for **Bangla dictation output** *(UI switched to 100% English per `D-13`)*.
+- `D-07`: Unified modes: Quick Ball (Raw / Polish / Prompt + More) + Manual In-App Modes (Article, Message & Email, Summary & Bullets, Dev Feedback, Social Post, Custom) via 2-stage pipeline.
 - `D-08`: Clean, unique, latest Android 16 native UI/UX (calm expressive craft, Component Preview gate before Chunk 1).
+- `D-09` / `D-10`: Instant 0ms tap menu (no double-tap), slide-inward-to-cancel, tap-to-toggle, S1–S15 state audit, 10-min cap (warn at 9:00) (**LOCKED**).
+- `D-11` / `D-13`: **100% English UI**, Latin tabular digits (`0:42 • 3`), **Adaptive System / Light / Dark + Dynamic Color** (**LOCKED**).
+- `D-12`: `docs/CONTRACT.md` v1.0 locked + Android 16 (API 36) SDK install authorized (**LOCKED**).
+- `D-14`: One-shot Transcribe + Translate + Polish (`Output Language: Auto | EN | BN`), in-app `Tone`, `Edit Clipboard`, `Original/Final` + 1-tap Re-roll, Chunk 4 Voice Snippets (**LOCKED**).
 
-## Pending Owner Decisions (See `BUILD-STATE.md` Decision Inbox)
+## Pending Owner Decisions
 
-- `D-01`: Confirm final name **"বলো (Bolo)"** and package ID `com.shahidul.bolo`.
-- `D-09`: Confirm gesture cleanup (remove double-tap for 0ms tap menu + add slide-to-cancel & tap-to-toggle).
-- `D-10`: Confirm 10-minute recording session limit (warn at 9:00).
-- `D-11`: Confirm Bangla digits (`০:৪২ • ৩টি অংশ`) vs Latin digits for UI timers/counts.
-- `D-12`: Approve Contract Lock (`docs/CONTRACT.md`) + Android 16 SDK download for real Compose Component Preview.
+- Component Preview Approval (after Compose Preview render + OnePlus 11R Preview APK check) before Chunk 1 overlay/recording code.

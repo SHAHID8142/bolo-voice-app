@@ -1,12 +1,12 @@
 # বলো (Bolo) — Product Requirements Document (PRD) & Roadmap
 
 **Tagline:** বলো, লেখা হয়ে যাবে। ("Say it, it becomes writing.")  
-**Version:** 2.0 (Cleaned & hardened PRD; replaces v1 draft of 2026-12-27)  
+**Version:** 2.1 (Contract Locked — English-only UI, Adaptive Themes, 15-case state audit)  
 **Last Updated:** 2026-12-28  
-**Status:** Chunk 0 verified & approved (`2026-12-27`). Currently at **Contract Lock + Component Preview** gate before Chunk 1 code.  
+**Status:** Chunk 0 approved (`2026-12-27`); **`docs/CONTRACT.md` v1.0 LOCKED (`2026-12-28`)**. Currently at **Component Preview** gate before Chunk 1 code.  
 **Owner:** Shahidul Islam  
 **Target Device:** OnePlus 11R, Android 16 (OxygenOS)  
-**Product Name:** বলো (Bolo) — *proposed; final owner confirmation open (`D-01`)*
+**Product Name:** **Bolo** (brand: বলো / Bolo; package ID `com.shahidul.bolo` — *LOCKED, `D-01`*)
 
 > **Source of Truth:** This document (`docs/PLAN.md`) is the canonical product specification and roadmap. Technical/data/security contracts live in [`docs/CONTRACT.md`](CONTRACT.md), current chunk status in [`docs/BUILD-STATE.md`](BUILD-STATE.md), decision history in [`docs/DECISIONS.md`](DECISIONS.md), and session evidence in [`docs/LOG.md`](LOG.md). See [`docs/INDEX.md`](INDEX.md) for the full map.
 
@@ -70,26 +70,26 @@ Each gesture has a distinct trigger window to prevent accidental recording, acci
 
 | Gesture | Action | Safeguard |
 |---|---|---|
-| **Tap** | Opens Quick Ball menu immediately (0ms delay) | Instant response *(see `D-09`: removing double-tap avoids 250ms tap-lag)* |
-| **Press & hold (≥200ms)** | Starts recording a segment immediately | Light haptic pulse + live waveform + timer within 100ms |
+| **Tap** | Opens Quick Ball menu immediately (0ms delay) | Instant response *(LOCKED `D-09`: double-tap removed to avoid 250ms tap-lag)* |
+| **Press & hold (≥180ms)** | Starts recording a segment immediately | Light haptic pulse + live waveform + timer within 100ms; coords locked |
 | **Slide up while holding** | Locks hands-free recording | Clear lock target + haptic confirmation; release keeps recording |
-| **Slide inward while holding** | Cancels the current segment | Clear cancel target; releasing discards segment without saving |
-| **Immediate drag** | Moves the floating button | Snaps to nearest edge on release; optional "lock position" toggle |
+| **Slide inward while holding** | Cancels the current segment | Dynamic direction toward screen center + 50%/100% haptic ticks |
+| **Immediate drag** | Moves the floating button | Snaps to nearest edge on release; safe-inset clamped |
 | **Tap-to-toggle (Accessible)** | Hands-free start/stop from Quick Ball menu or in-app | Required alternative for users/moments when holding is impractical |
 | **Accidental tap (<300ms) / silence** | Ignored automatically | Never saves empty segments, never spends API quota, never pastes noise |
 
-*Open decision (`D-09`): Double-tap for Quick mode is proposed to be removed so single-tap opens the Quick Ball menu with zero delay (Quick mode remains the top tap item in the menu).*
+*See [`docs/CONTRACT.md` §3.2](CONTRACT.md) for the complete **S1–S15** edge-case & failure matrix (drag vs hold, predictive-back exclusion, multi-touch/cancel, IME reflow, incoming calls, Bluetooth disconnect, OxygenOS kills, permission revocation).*
 
 ### 2.3 Speaking in Segments (Primary Flow)
 1. **Hold & speak:** Floating pill expands calmly showing live audio waveform, elapsed timer, lock-up cue, and slide-cancel cue.
-2. **Release:** Segment is saved to local disk (not sent yet). The floating button displays a compact badge with total duration and segment count (e.g., `০:৪২ • ৩টি অংশ`).
+2. **Release:** Segment is saved to local disk (not sent yet). The floating button displays a compact badge with total duration and segment count (e.g., `0:42 • 3`).
 3. **Accumulate or undo:** Hold again to append more segments. Tap **Undo** to delete the last segment in one tap.
 4. **Hands-free lock:** Slide up while holding to keep recording hands-free; tap stop when done with that segment.
 5. **Send once:** Tap **Send** — all segments are joined, compressed, and sent in a single request to preserve full spoken context and quota.
-6. **Delivery:** Resulting text pastes directly at the active cursor via Accessibility Service (Chunk 3). If pasting is unavailable or blocked, text stays on the clipboard with a brief Bangla toast ("ক্লিপবোর্ডে কপি করা হয়েছে, পেস্ট করুন").
+6. **Delivery:** Resulting text pastes directly at the active cursor via Accessibility Service (Chunk 3). If pasting is unavailable or blocked, text stays on the clipboard with a brief English toast ("Copied to clipboard — paste it").
 
 ### 2.4 Quick Mode
-For short one-liners: tap **দ্রুত বলো** in the Quick Ball menu — speak, stop/release, and it transcribes and delivers immediately without a segment queue.
+For short one-liners: tap **Quick Dictate** in the Quick Ball menu — speak, stop/release, and it transcribes and delivers immediately without a segment queue.
 
 ### 2.5 Manual In-App Mode Workspace
 Opening the Bolo app directly gives full manual control:
@@ -100,16 +100,17 @@ Opening the Bolo app directly gives full manual control:
 - **Re-process History:** Any saved entry in 30-day history can be re-formatted into a different mode with one tap (e.g., convert a Raw or Polish dictation into an Article or Email without re-speaking).
 
 ### 2.6 Session Duration Limit
-- Maximum **10 minutes** per recording session *(proposed; owner confirmation open in `D-10`)*.
+- Maximum **10 minutes** per recording session *(LOCKED, `D-10`)*.
 - Gentle visual/haptic warning at **9:00**.
 - Clean auto-stop at **10:00**; all segments remain safely stored and ready to send (speech is never lost).
 
 ---
 
-## 3. Language Standards (Promito Bangla) & Output Modes
+## 3. Language Standards (Promito Bangla Output, English-Only UI) & Modes
 
-### 3.1 Promito Bangla Standard (Owner Directive, 2026-12-28)
-- **Strict Orthography:** All Bangla transcription output and **100% of Bangla UI strings inside the app** follow **বাংলা একাডেমি প্রমিত বানানরীতি** (Promito Bangla standard):
+### 3.1 Language Split (Owner Directives, 2026-12-28)
+- **App Interface (UI):** **100% English only** (`D-13`, LOCKED) — no dual-language UI and no Bengali UI strings. Uses Latin digits (`0:42 • 3 segments`) with tabular numerals (`tnum`).
+- **Dictated Output (Promito Bangla Standard):** All **Bangla transcription output** strictly follows **বাংলা একাডেমি প্রমিত বানানরীতি** (Promito Bangla standard):
   - Standard spellings (`প্রচণ্ড` not `প্রচন্ড`, `তৈরি` not `তৈরী`, `কী/কি` grammatical distinction, standard `ই-কার` / `উ-কার`, proper `ণত্ব-ষত্ব`).
   - Proper Bangla punctuation: use Bangla dari (`।`) at sentence ends in Bangla text — never ASCII `.` inside Bangla prose (fixing a defect observed in Chunk 0 `r1-transcribe.json`).
   - Colloquial spoken Bangla (*চলিত রীতি*) stays natural — Promito Bangla enforces **correct standard spelling**, not stiff archaic *সাধু ভাষা*.
@@ -118,20 +119,25 @@ Opening the Bolo app directly gives full manual control:
 ### 3.2 Unified Output Modes (Owner Directives, 2026-12-27 & 2026-12-28)
 Replaces the earlier conflicting "Smart/Verbatim" vs "Polish toggle" split with one unified, transparent mode system:
 
-| Mode | Bangla Label | Where Available | Behaviour | Pipeline |
-|---|---|---|---|---|
-| **Raw** | হুবহু | Quick Ball (pinned) + App | Preserves your exact words and sentence order; removes only filler/pause words (`উম্ম`, `মানে মানে`) and fixes Promito Bangla spelling & `।` punctuation. | Stage 1 + light Stage 2 spelling pass *(optional Settings toggle: "তাৎক্ষণিক হুবহু / 1-Step" skips Stage 2 for raw ~2.5s STT)* |
-| **Polish** *(Default)* | পরিষ্কার লেখা | Quick Ball (pinned) + App | Organizes messy speech into clear, natural, well-punctuated Promito Bangla/English paragraphs while preserving exact meaning and voice. | Stage 1 + Stage 2 |
-| **Prompt** | প্রম্পট | Quick Ball (pinned) + App | Converts spoken thoughts into a structured, actionable AI / coding-agent prompt; strips spoken framing ("এটি একটি প্রম্পট..."). | Stage 1 + Stage 2 |
-| **Article** | প্রবন্ধ / আর্টিকেল | App Manual Modes *(pinnable)* | Formats long speech into a structured article/blog post in Promito Bangla or English (headline, intro, logical subheadings, clean paragraphs). Never invents facts beyond what was spoken. | Stage 1 + Stage 2 |
-| **Message / Email** | মেসেজ ও ইমেইল | App Manual Modes *(pinnable)* | Shapes speech into a clear, polite work message or email (optional subject, greeting, crisp body, sign-off). | Stage 1 + Stage 2 |
-| **Summary & Bullets** | সারসংক্ষেপ ও পয়েন্ট | App Manual Modes *(pinnable)* | Distills long or rambling speech into concise bullet points and clear action items. | Stage 1 + Stage 2 |
-| **Dev Feedback** | ডেভ ফিডব্যাক | App Manual Modes *(pinnable)* | Structures app/UI feedback into: *সমস্যা / যা দেখা গেছে / প্রত্যাশিত ফলাফল* — preserving exact technical/brand names (`SADS`, `MUQIME`). | Stage 1 + Stage 2 |
-| **Social Post** | সোশ্যাল পোস্ট | App Manual Modes *(pinnable)* | Produces a clean, human LinkedIn/Facebook post — calm voice, scannable line breaks, zero clickbait, zero emoji spam. | Stage 1 + Stage 2 |
-| **Custom Modes** | নিজের মোড | App Settings + Manual Modes *(pinnable)* | Owner creates, edits, or deletes custom modes (name + short instruction) and can pin any favorite into the 3 Quick Ball slots. | Stage 1 + Stage 2 |
+| Mode | Where Available | Behaviour | Pipeline |
+|---|---|---|---|
+| **Raw** | Quick Ball (pinned) + App | Preserves your exact words and sentence order; removes only filler/pause words (`umm`, `উম্ম`, `মানে মানে`) and fixes Promito Bangla spelling & `।` punctuation. | Stage 1 + light Stage 2 spelling pass *(optional Settings toggle: "Instant Raw (1-step)" skips Stage 2 for raw ~2.5s STT)* |
+| **Polish** *(Default)* | Quick Ball (pinned) + App | Organizes messy speech into clear, natural, well-punctuated Promito Bangla/English paragraphs while preserving exact meaning and voice. | Stage 1 + Stage 2 |
+| **Prompt** | Quick Ball (pinned) + App | Converts spoken thoughts into a structured, actionable AI / coding-agent prompt; strips spoken framing (e.g., "this is a prompt..."). | Stage 1 + Stage 2 |
+| **Article** | App Manual Modes *(pinnable)* | Formats long speech into a structured article/blog post in Promito Bangla or English (headline, intro, logical subheadings, clean paragraphs). Never invents facts beyond what was spoken. | Stage 1 + Stage 2 |
+| **Message & Email** | App Manual Modes *(pinnable)* | Shapes speech into a clear, polite work message or email (optional subject, greeting, crisp body, sign-off). | Stage 1 + Stage 2 |
+| **Summary & Bullets** | App Manual Modes *(pinnable)* | Distills long or rambling speech into concise bullet points and clear action items. | Stage 1 + Stage 2 |
+| **Dev Feedback** | App Manual Modes *(pinnable)* | Structures app/UI feedback into Problem / Observed / Expected — preserving exact technical/brand names (`SADS`, `MUQIME`). | Stage 1 + Stage 2 |
+| **Social Post** | App Manual Modes *(pinnable)* | Produces a clean, human LinkedIn/Facebook post — calm voice, scannable line breaks, zero clickbait, zero emoji spam. | Stage 1 + Stage 2 |
+| **Custom Modes** | App Settings + Manual Modes *(pinnable)* | Owner creates, edits, or deletes custom modes (name + short instruction) and can pin any favorite into the 3 Quick Ball slots. | Stage 1 + Stage 2 |
 
-- **Quick Ball Discipline (`≤4` slots):** The floating Quick Ball menu shows **3 user-pinned modes** (default: Raw, Polish, Prompt) plus **অন্যান্য মোড…** (opens full manual mode picker) so one-handed overlay selection stays uncluttered.
-- **Spoken Instruction Override:** When **Polish** is active (and "কথার শুরুতে নির্দেশনা বুঝে নাও" is enabled in Settings), starting speech with an explicit instruction (e.g., *"এটি একটি প্রম্পট, সুন্দর করে সাজিয়ে দাও"* or *"এটি একটি আর্টিকেল হিসেবে লিখে দাও"*) applies that instruction and excludes the instruction phrase from the output. Manual mode selection always wins cleanly without guessing.
+- **Quick Ball Discipline (`≤4` mode slots):** The floating Quick Ball menu shows **3 user-pinned modes** (default: `Raw`, `Polish`, `Prompt`), **More…** (opens full manual mode picker), and a compact **`Output Language` pill (`Auto` | `EN` | `BN`)** so one-handed overlay selection stays uncluttered.
+- **One-Shot Transcribe + Translate + Polish (`D-14`):** Choosing `Output Language = English` or `Bangla` performs transcription, translation, and selected-mode polish inside the **single Stage 2 Flash call** (zero extra API calls). Speak Bangla → get a polished English Email, Prompt, or Article in one tap; speak English → get Promito Bangla.
+- **Tone Selector (`D-14`, In-App Only):** `Casual` | `Neutral` | `Formal` inside the Manual Mode Studio (kept off Quick Ball to stay fast).
+- **Edit / Reply Clipboard (`D-14`):** Speak a short voice command (e.g., *"reply politely in English that I'll send it tomorrow"* or *"make this shorter"*) over whatever text is currently on your clipboard — Bolo combines clipboard text + voice instruction into a polished reply/edit (Chunk 2, zero extra permissions).
+- **Original / Final Toggle & 1-Tap Re-Roll (`D-14`):** Every dictation saves both Stage 1 `raw_transcript` and Stage 2 `final_text`. Toggle `Original / Final` anytime and re-roll into a different Mode, Output Language, or Tone without re-speaking.
+- **Voice Snippets (Chunk 4 Settings):** Optional personal text macros (e.g., email, sign-off, links) deferred to Chunk 4 so Chunks 1–2 stay lean.
+- **Spoken Instruction Override:** When **Polish** is active (and "Detect spoken instructions" is enabled in Settings), starting speech with an explicit instruction (e.g., *"this is a prompt, rewrite it nicely"* or *"এটি একটি আর্টিকেল হিসেবে লিখে দাও"*) applies that instruction and excludes the instruction phrase from the output. Manual mode selection always wins cleanly without guessing.
 - **Custom Vocabulary:** Settings holds up to **1,000 custom terms** (with a clear UI note that the first ~100 priority terms get strongest speech biasing in `gemini-transcribe-1`). Terms are passed via `transcription_config.custom_vocabulary` in Stage 1 AND reinforced in Stage 2's system prompt.
 
 ---
@@ -146,7 +152,7 @@ Chunk 0 (`docs/CHUNK0-RESULTS.md`) proved two critical facts on Shahidul's real 
 Therefore Bolo uses a **2-stage pipeline**:
 - **Stage 1 (Audio → Draft Transcript):** `gemini-transcribe-1` via Gemini REST API using **compressed 16kHz mono Ogg/Opus (~24kbps)** audio (`~176 KB/min`, so a full 10-minute session is `~1.8 MB` — well under Gemini's **20 MB inline limit**, eliminating Files API complexity for ≤10-minute recordings). Configured with `transcription_config` (`smart`/`verbatim` + `custom_vocabulary`).
 - **Stage 2 (Text → Promito Bangla + Mode Output):** Sends **only the Stage 1 text** (~200–2,000 tokens, never audio) to the configured Flash model (default `gemini-3.8-flash`, editable in Settings) with **`thinkingBudget: 0`** (disabling expensive thinking loops) and tight Mode + Promito Bangla rules. Expected latency: ~1–2s.
-- **Graceful Stage 2 Failure:** If Stage 2 fails (503/timeout/429 across keys), Bolo **immediately delivers Stage 1's clean transcript** (never blocks or loses speech), marks the history item as *Stage 2 স্কিপ হয়েছে*, shows a clear Bangla notice, and offers a 1-tap **"আবার প্রসেস করুন"** button in History.
+- **Graceful Stage 2 Failure:** If Stage 2 fails (503/timeout/429 across keys), Bolo **immediately delivers Stage 1's clean transcript** (never blocks or loses speech), marks the history item as *Stage 1 fallback*, shows a clear English notice, and offers a 1-tap **"Re-process"** button in History.
 
 ### 4.2 Automatic Fallback Chain (Stage 1 Audio)
 Triggers **only** on real API quota/auth failures (`429`, `403`, or persistent `5xx`) — **never** on offline/network errors (offline keeps audio on disk and retries automatically when connected):
@@ -160,14 +166,14 @@ Triggers **only** on real API quota/auth failures (`429`, `403`, or persistent `
 - **Modern encryption at rest:** Stored in **Jetpack Proto DataStore encrypted with Google Tink (`StreamingAead`) backed by Android Keystore** (explicitly avoiding deprecated `androidx.security:security-crypto` / `EncryptedSharedPreferences`).
 - **Header-only auth:** Keys are transmitted exclusively in the HTTP header **`x-goog-api-key`** — never in URL query parameters (`?key=`), preventing accidental leakage into exception stack traces or network logs.
 - **Quota Meter:** Tracks local daily requests per key and per model (separating Stage 1 Transcribe and Stage 2 Flash quotas), resetting daily at **midnight Pacific Time (PT)** to match Google AI Studio's free-tier RPD reset schedule.
-- **Free-Tier Privacy Warning:** Onboarding and Key Settings clearly state in Bangla that Google may use free-tier submissions to improve products — do not speak passwords, secrets, or sensitive personal information.
+- **Free-Tier Privacy Warning:** Onboarding and Key Settings clearly state in English that Google may use free-tier submissions to improve products — do not speak passwords, secrets, or sensitive personal information.
 - **Future-proof Model Names:** Both Stage 1 and Stage 2 model IDs are editable in Settings so model upgrades never require an app rebuild.
 
 ---
 
 ## 5. History, Local Storage & Privacy
 
-- **Retention:** Every dictation is saved locally in Room SQLite for **at least 30 days** (Settings: `30 / 60 / 90 days / কখনো মুছবে না`). **Pinned entries never auto-delete.**
+- **Retention:** Every dictation is saved locally in Room SQLite for **at least 30 days** (Settings: `30 / 60 / 90 days / Never delete`). **Pinned entries never auto-delete.**
 - **Stored metadata per entry:** timestamp, target app name, output mode used, Stage 1 raw transcript, final formatted text, Stage 1 & Stage 2 model/key names (showing if fallback ran), pinned status.
 - **History Actions:** full-text search, filter by mode/pinned, 1-tap copy, share, pin/unpin, **re-process in another Mode**, delete single entry.
 - **Strict Zero-Cloud / Zero-Transfer Exclusion:**
@@ -187,8 +193,8 @@ Triggers **only** on real API quota/auth failures (`429`, `403`, or persistent `
 - **Networking:** Direct Gemini REST calls over OkHttp (or lightweight HTTP client) — no heavy third-party AI wrapper SDK.
 - **Storage & Jobs:** Room (history + pending segment metadata), Jetpack DataStore + Google Tink (settings + encrypted API keys), WorkManager (offline send retry + daily GitHub Release check).
 
-### 6.2 Phased Bangla Onboarding & Permissions
-Requested **only when needed**, explained in plain Promito Bangla, with graceful degradation if denied:
+### 6.2 Phased English Onboarding & Permissions
+Requested **only when needed**, explained in plain English, with graceful degradation if denied:
 
 | Step | Chunk | Permission / Setup | If Denied / Skipped |
 |---|---|---|---|
@@ -201,7 +207,7 @@ Requested **only when needed**, explained in plain Promito Bangla, with graceful
 | 7 | Chunk 3 | **Accessibility Service + Android 13–16 Restricted Settings Guide** | App works fully via clipboard fallback (no auto-paste at cursor) |
 | 8 | Chunk 4 | **Install Unknown Apps (`REQUEST_INSTALL_PACKAGES`)** | Requested only when owner initiates an in-app GitHub Release update |
 
-> **Android 13–16 Sideloaded Restricted Settings Walkthrough (Chunk 3):** Because Bolo is sideloaded from GitHub Releases (not Google Play), Android blocks Accessibility Service with *"Restricted setting — For your security, this setting is currently unavailable."* Onboarding must guide the owner through the exact 4-step system flow in Bangla: (1) Tap Accessibility once to trigger Android's restriction log → (2) Open App Info → (3) Tap `⋮` → **"Allow restricted settings"** → (4) Return to Accessibility and toggle Bolo on.
+> **Android 13–16 Sideloaded Restricted Settings Walkthrough (Chunk 3):** Because Bolo is sideloaded from GitHub Releases (not Google Play), Android blocks Accessibility Service with *"Restricted setting — For your security, this setting is currently unavailable."* Onboarding must guide the owner through the exact 4-step system flow in plain English: (1) Tap Accessibility once to trigger Android's restriction log → (2) Open App Info → (3) Tap `⋮` → **"Allow restricted settings"** → (4) Return to Accessibility and toggle Bolo on.
 
 ### 6.3 Foreground Services & OxygenOS Survivability
 - **Microphone FGS (`FOREGROUND_SERVICE_MICROPHONE`):** Runs **only during active recording**. Per Android 15/16 rules, starting from the background is permitted only when `RECORD_AUDIO` is granted AND a visible `SYSTEM_ALERT_WINDOW` overlay window is currently on screen.
@@ -215,7 +221,7 @@ Requested **only when needed**, explained in plain Promito Bangla, with graceful
 ### 6.5 Cursor-Safe Auto-Paste (Chunk 3)
 - Accessibility Service locates the focused editable node and executes **`ACTION_PASTE`** (inserts at the cursor position without erasing existing text in WhatsApp, Muse, or browsers — never blind `ACTION_SET_TEXT` overwrite).
 - **Hard Security Floor:** Explicitly checks `node.isPassword` and password input types (`TYPE_TEXT_VARIATION_PASSWORD`, `WEB_PASSWORD`, `VISIBLE_PASSWORD`, `NUMBER_PASSWORD`) — **never** pastes into password or OTP fields.
-- If target field rejects paste (or Accessibility was auto-disabled after an OS update), text remains safely on the clipboard and Bolo alerts the user in Bangla with a quick settings shortcut if Accessibility went off.
+- If target field rejects paste (or Accessibility was auto-disabled after an OS update), text remains safely on the clipboard and Bolo alerts the user in plain English with a quick settings shortcut if Accessibility went off.
 
 ---
 
@@ -228,7 +234,7 @@ Requested **only when needed**, explained in plain Promito Bangla, with graceful
   - **Tactile Floating Voice Orb → Morphing Recording Capsule:** At rest, a restrained semi-transparent edge-snapped orb with zero decorative clutter; on press-and-hold, it morphs smoothly into a crisp recording capsule showing a live amplitude waveform, segment pill counter, and clear directional slide-up lock / slide-in cancel cues.
   - **Editorial In-App Manual Mode Studio:** Generous breathing room, single-surface hierarchy (no card-inside-card nesting), distinct Material Symbols iconography per mode, and a calm distraction-free dictation & history timeline where Promito Bangla typography carries the screen.
 - **Touch & Accessibility Floor:** Minimum **48dp × 48dp** touch targets everywhere (floating button, Quick Ball items, undo/send controls, list actions), WCAG AA contrast (≥4.5:1 body text), TalkBack content descriptions on every control, reduced-motion respect (`ANIMATOR_DURATION_SCALE`).
-- **Bangla Typography (`bangla-typography`):** System `Noto Sans Bengali` (native on OxygenOS/Android 16) paired with system Latin font, matra-safe line heights (body `1.7–1.8×`, headings `≥1.4×`), letter-spacing `0sp` on Bangla, no fake italics, strict **Promito Bangla spelling** on every label, tested with real conjuncts (`ক্ষ, ত্র, জ্ঞ, ষ্ট, ঙ্ক, প্রচণ্ড`) and longest real Bangla labels before every gate. Consistent numeral system per surface *(proposed: Bangla digits `০–৯` for timers/counts — `D-11`)*.
+- **Bangla Transcript Typography (`bangla-typography`):** App UI is **100% English** (`D-13`, Latin tabular digits `0:42 • 3`). Dictated Bangla/Banglish transcript cards render with native system `Noto Sans Bengali`, matra-safe line heights (body `1.7–1.8×`), letter-spacing `0sp`, no fake italics, and strict **Promito Bangla spelling**, tested with real conjuncts (`ক্ষ, ত্র, জ্ঞ, ষ্ট, ঙ্ক, প্রচণ্ড`) before every gate.
 - **Icons (Single Library Rule):** **Material Symbols** only (consistent weight & optical style across the entire app). **Zero emoji anywhere** — UI, buttons, notifications, empty states, toasts.
 - **Component Preview Gate:** Real Jetpack Compose components rendered in Light, Dark, and Dynamic Color must be approved by the owner before Chunk 1 implementation and reused verbatim across every chunk.
 
@@ -239,7 +245,7 @@ Requested **only when needed**, explained in plain Promito Bangla, with graceful
 - **Repository:** Public GitHub repo (`SHAHID8142/bolo-voice-app`) — **Owner Decision (2026-12-27)**. Safe because zero API keys or secrets live in the repo or APK.
 - **CI Release Pipeline (GitHub Actions):** Pushing a version tag (`vX.Y.Z`) builds a signed release APK using the release keystore stored solely in GitHub Actions Secrets, and publishes `bolo-vX.Y.Z.apk` + `SHA256SUMS.txt` on GitHub Releases.
 - **In-App Auto-Updater:**
-  - Checks GitHub Releases automatically once every 24 hours via WorkManager (using `ETag` / `If-None-Match` conditional headers to stay far below GitHub's 60 req/hr unauthenticated IP cap) + manual **"আপডেট খুঁজুন"** button in Settings.
+  - Checks GitHub Releases automatically once every 24 hours via WorkManager (using `ETag` / `If-None-Match` conditional headers to stay far below GitHub's 60 req/hr unauthenticated IP cap) + manual **"Check for updates"** button in Settings.
   - **Mandatory Integrity Gate before Install Prompt:**
     1. Rejects any release whose `versionCode` is `≤` currently installed `versionCode` (anti-downgrade).
     2. Verifies downloaded APK's **SHA-256 hash** against `SHA256SUMS.txt` from the same release.
@@ -252,17 +258,17 @@ Requested **only when needed**, explained in plain Promito Bangla, with graceful
 
 | Situation | Guaranteed Behaviour |
 |---|---|
-| No internet / flaky network | Audio segments stay queued on disk; WorkManager sends automatically when network returns; Bangla status notice; never rotates API keys |
+| No internet / flaky network | Audio segments stay queued on disk; WorkManager sends automatically when network returns; English status notice; never rotates API keys |
 | Quota exhausted (`429`) | Advances automatically to next step of fallback chain; logs exact step in History |
-| API key invalid / revoked (`403`) | Tries backup key; if all fail, shows clear Promito Bangla error + direct button to Key Settings |
+| API key invalid / revoked (`403`) | Tries backup key; if all fail, shows clear English error + direct button to Key Settings |
 | Stage 2 Flash busy (`503` / timeout) | Delivers Stage 1 transcript immediately (zero data loss); flags entry for 1-tap re-process in History |
 | Accidental tap (<300ms) or silence | Discarded silently; zero API call; zero paste |
 | Incoming phone call / audio focus loss | Recording stops cleanly; all captured segments remain safely saved on disk |
 | Bluetooth headset disconnects mid-segment | Falls back cleanly to phone mic or closes segment safely without losing audio |
 | App killed or phone rebooted | Unfinished segments and offline queue recover automatically on restart |
-| Target box blocks paste | Text stays on clipboard + short Bangla toast ("ক্লিপবোর্ডে আছে, পেস্ট করুন") |
+| Target box blocks paste | Text stays on clipboard + short English toast ("Copied to clipboard — paste it") |
 | Focused field is password / OTP | Auto-paste strictly refused; clipboard fallback also warns / avoids silent password injection |
-| Accessibility auto-disabled after OS update | App detects disabled service on next paste attempt and shows 1-tap Bangla guide to re-enable |
+| Accessibility auto-disabled after OS update | App detects disabled service on next paste attempt and shows 1-tap English guide to re-enable |
 | Update APK checksum or signature mismatch | Downloaded APK deleted immediately; install blocked; clear security warning shown |
 
 ---
@@ -276,25 +282,27 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
   - Carry-overs logged for Chunk 2: verify native `custom_vocabulary` config (`MUQIME`, `SADS`, `ChatGPT`) and measure Stage 2 text-only Flash latency with `thinkingBudget: 0`.
   - Evidence: [`docs/CHUNK0-RESULTS.md`](CHUNK0-RESULTS.md).
 
-- **[ ] Pre-Chunk 1 Gate — Contract Lock & Component Preview (CURRENT PHASE)**
-  - Lock [`docs/CONTRACT.md`](CONTRACT.md) (package ID, data/Tink schema, 2-stage API contract, audio format, FGS/updater security) + settle open decisions (`D-01`, `D-09`, `D-10`, `D-11`).
-  - Render real Jetpack Compose Material 3 Expressive components (Floating Ball 5 states, Quick Ball menu, Recording/Segment pill, Permission onboarding cards) in Light/Dark/Dynamic Color with real Promito Bangla text + installable Preview APK on OnePlus 11R.
-  - *Gate:* Owner approves visual craft, Bangla typography, and Contract Lock.
+- **[x] Pre-Chunk 1 Contract Lock (DONE, 2026-12-28)**
+  - [`docs/CONTRACT.md`](CONTRACT.md) `v1.0` locked by owner (`D-01`, `D-09`, `D-10`, `D-11`, `D-12`, `D-13`) including the exhaustive S1–S15 state-machine failure matrix.
+
+- **[ ] Component Preview Gate (CURRENT PHASE)**
+  - Render real Jetpack Compose Material 3 Expressive components (Floating Orb 6 states, Quick Ball menu, Recording Control Bar, Manual Modes Studio + Promito Bangla Transcript Preview, Onboarding cards) in **System / Light / Dark + Dynamic Color** with **100% English UI** + installable Preview Debug APK on OnePlus 11R.
+  - *Gate:* Owner approves visual craft, adaptive themes, and Bangla transcript rendering.
 
 - **[ ] Chunk 1 — Floating Button, Segment Recording & Onboarding**
   - Overlay button (instant tap menu, hold-to-record, drag + edge-snap, slide-up hands-free lock, slide-in cancel, tap-to-toggle), 16kHz PCM segment recording + crash recovery + 1-tap undo + 9/10-min limit, Bluetooth `setCommunicationDevice()` routing, audio focus & call safety, Quick Settings tile, OxygenOS Auto-launch/battery onboarding.
   - *Gate:* Works smoothly over other apps on OnePlus 11R; zero lost segments; survives background idle test.
 
-- **[ ] Chunk 2 — Two-Stage Gemini Pipeline, Promito Bangla, Manual Modes & Clipboard**
-  - Key settings (multiple keys, Tink + Keystore encryption, live Test button, `x-goog-api-key` header, free-tier privacy notice), Ogg/Opus ~24kbps encoding, Stage 1 `gemini-transcribe-1` (`custom_vocabulary` verified!), Stage 2 Flash (`thinkingBudget: 0`, strict Promito Bangla + all built-in Manual Modes: Raw, Polish, Prompt, Article, Message/Email, Summary, Dev Feedback, Social Post + Custom Modes), spoken-instruction override, Quick Ball mode pinning, fallback chain, PT-reset quota meter, clipboard output.
-  - *Gate:* Speak Bangla/English/Banglish in Raw, Polish, Prompt, and Article modes; exact Promito Bangla spelling + exact `MUQIME`/`SADS` spelling lands on clipboard.
+- **[ ] Chunk 2 — Two-Stage Gemini Pipeline, Promito Bangla, Translate+Polish, Manual Modes & Clipboard**
+  - Key settings (multiple keys, Tink + Keystore encryption, live Test button, `x-goog-api-key` header, free-tier privacy notice), Ogg/Opus ~24kbps encoding, Stage 1 `gemini-transcribe-1` (`custom_vocabulary` verified!), Stage 2 Flash (`thinkingBudget: 0`, strict Promito Bangla + **`Output Language: Auto | English | Bangla` one-shot translate+polish** + **`Tone: Casual | Neutral | Formal`** + all built-in Manual Modes + Custom Modes + **`Edit / Reply Clipboard`** + **`Original/Final` toggle & 1-tap Re-roll**), spoken-instruction override, Quick Ball mode pinning, fallback chain, PT-reset quota meter, clipboard output.
+  - *Gate:* Speak Bangla/English/Banglish in Raw, Polish, Prompt, Article, and Translate→English modes; exact Promito Bangla spelling + exact `MUQIME`/`SADS` spelling lands on clipboard.
 
 - **[ ] Chunk 3 — Accessibility Auto-Paste at Cursor**
   - Accessibility Service with cursor-preserving `ACTION_PASTE`, password-field hard block, Android 13–16 sideloaded Restricted Settings Bangla walkthrough, OS-update disable detector, clipboard fallback toast.
   - *Gate:* Speak over WhatsApp and Muse; text inserts cleanly at cursor without overwriting earlier text; password field strictly blocked.
 
-- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Polish & GitHub Releases Auto-Updater**
-  - Room 30-day history (search, filter, pin, copy, share, re-process in another mode), retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, System/Light/Dark theme, WorkManager offline queue, GitHub Actions signed release workflow + verified in-app auto-updater (SHA-256 + cert check).
+- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets, Polish & GitHub Releases Auto-Updater**
+  - Room 30-day history (search, filter, pin, copy, share, `Original/Final` toggle, re-process in another Mode/Language/Tone), optional **Voice Snippets**, retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, System/Light/Dark theme, WorkManager offline queue, GitHub Actions signed release workflow + verified in-app auto-updater (SHA-256 + cert check).
   - *Gate:* One-week real daily use on OnePlus 11R — floating button never disappears, zero lost recordings, zero cloud backup, in-app update verified end-to-end.
 
 - **[ ] Chunk 5 — Ship**
@@ -304,11 +312,13 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
 
 ## 11. Risks & Open Decisions
 
-### Open Decisions (See [`docs/BUILD-STATE.md`](BUILD-STATE.md) Decision Inbox & [`docs/DECISIONS.md`](DECISIONS.md))
-- `D-01` — Confirm final app name **"বলো (Bolo)"** and Android package ID (`com.shahidul.bolo`).
-- `D-09` — Confirm removing double-tap from the floating ball (for 0ms tap menu) + adding slide-to-cancel & tap-to-toggle.
-- `D-10` — Confirm 10-minute session cap (warning at 9:00, auto-stop at 10:00).
-- `D-11` — Confirm Bangla digits (`০:৪২ • ৩টি অংশ`) vs Latin digits (`0:42 • 3টি অংশ`) for UI timers and counts.
+### Locked Owner Decisions (See [`docs/DECISIONS.md`](DECISIONS.md))
+- `D-01` — **LOCKED:** App name **"Bolo"** (brand: বলো / Bolo), `applicationId = com.shahidul.bolo`.
+- `D-09` — **LOCKED:** Double-tap removed (0ms tap menu), slide-inward-to-cancel & tap-to-toggle added, S1–S15 failure matrix in `CONTRACT.md`.
+- `D-10` — **LOCKED:** 10-minute session cap (warn at 9:00, auto-stop at 10:00).
+- `D-11` / `D-13` — **LOCKED:** **100% English UI** with Latin tabular digits (`0:42 • 3`); **Adaptive System / Light / Dark + Dynamic Color**; Promito Bangla applied strictly to dictated Bangla output.
+- `D-12` — **LOCKED:** `docs/CONTRACT.md` `v1.0` locked + Android 16 (API 36) SDK install authorized for Component Preview.
+- `D-14` — **LOCKED:** One-shot Transcribe + Translate + Polish (`Output Language: Auto | English | Bangla`), in-app `Tone` (`Casual | Neutral | Formal`), `Edit / Reply Clipboard`, `Original / Final` toggle + 1-tap Re-roll (Voice Snippets in Chunk 4).
 
 ### Tracked Technical Risks
 1. **OxygenOS aggressive background killing** — Mitigated via lightweight `specialUse` overlay service, Quick Settings tile, guided OxygenOS Auto-launch/battery setup in Chunk 1, and 1-week burn-in in Chunk 4.

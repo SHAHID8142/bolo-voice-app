@@ -29,19 +29,19 @@ Typing Bangla on a phone is slow, and typing long development feedback or articl
 
 ### Output Modes
 
-Quick Ball keeps **3 pinned modes** (default: Raw, Polish, Prompt) plus **More Modes** for fast one-handed access. All modes are accessible manually inside the Bolo app and can be pinned to Quick Ball or applied to past history entries:
+Quick Ball keeps **3 pinned modes** (default: Raw, Polish, Prompt), **More…**, and a compact **`Output Language` pill (`Auto` | `EN` | `BN`)** for one-shot **transcribe + translate + polish** in one API call (e.g., speak Bangla → get polished English Email, Prompt, or Article). Inside the app, you also get **`Tone` (`Casual` | `Neutral` | `Formal`)**, **`Edit / Reply Clipboard`**, and an **`Original / Final` toggle with 1-tap Re-roll**:
 
-| Mode | Bangla | What comes back |
-|---|---|---|
-| **Raw** | হুবহু | Your exact words and structure with only filler/pause words removed and Promito Bangla spelling applied *(optional 1-step instant verbatim toggle in Settings)* |
-| **Polish** *(Default)* | পরিষ্কার লেখা | Disorganised speech organised into crisp, well-punctuated Promito Bangla / English paragraphs, meaning unchanged |
-| **Prompt** | প্রম্পট | Spoken thoughts turned into a structured, actionable AI / coding prompt (spoken framing instructions stripped) |
-| **Article** | প্রবন্ধ / আর্টিকেল | Long-form structured article/blog post with title, intro, and logical subheadings — zero invented facts |
-| **Message / Email** | মেসেজ ও ইমেইল | Polite, clear work message or email with greeting, concise body, and sign-off |
-| **Summary & Bullets** | সারসংক্ষেপ ও পয়েন্ট | Concise bullet points and action items from rambling notes |
-| **Dev Feedback** | ডেভ ফিডব্যাক | Structured problem / observed / expected notes preserving exact technical & brand terms |
-| **Social Post** | সোশ্যাল পোস্ট | Clean, human LinkedIn/Facebook post without clickbait or emoji spam |
-| **Custom Modes** | নিজের মোড | User-defined manual modes with custom instructions, pinnable to Quick Ball |
+| Mode | What comes back |
+|---|---|
+| **Raw** | Your exact words and structure with only filler/pause words removed and Promito Bangla spelling applied *(optional 1-step instant verbatim toggle in Settings)* |
+| **Polish** *(Default)* | Disorganised speech organised into crisp, well-punctuated Promito Bangla / English paragraphs, meaning unchanged |
+| **Prompt** | Spoken thoughts turned into a structured, actionable AI / coding prompt (spoken framing instructions stripped) |
+| **Article** | Long-form structured article/blog post with title, intro, and logical subheadings — zero invented facts |
+| **Message & Email** | Polite, clear work message or email with greeting, concise body, and sign-off |
+| **Summary & Bullets** | Concise bullet points and action items from rambling notes |
+| **Dev Feedback** | Structured problem / observed / expected notes preserving exact technical & brand terms |
+| **Social Post** | Clean, human LinkedIn/Facebook post without clickbait or emoji spam |
+| **Custom Modes** | User-defined manual modes with custom instructions, pinnable to Quick Ball |
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ flowchart LR
 
 ## Under the hood
 
-- **Latest Native Android 16 Craft:** Kotlin + Jetpack Compose + **Material 3 Expressive** (`targetSdk 36`, `MaterialExpressiveTheme`, calm calibrated spring motion, edge-to-edge, predictive back, Dynamic Color, native haptics, 48dp touch targets). Single icon library (**Material Symbols**) and **zero emoji** anywhere in the app.
+- **Latest Native Android 16 Craft:** Kotlin + Jetpack Compose + **Material 3 Expressive** (`targetSdk 36`, **100% English UI**, adaptive **System / Light / Dark + Dynamic Color** themes, calm calibrated spring motion, edge-to-edge, predictive back, native haptics, 48dp touch targets). Single icon library (**Material Symbols**) and **zero emoji** anywhere in the app.
 - **Two-Stage Free-Tier AI Pipeline:** Stage 1 (`gemini-transcribe-1`) handles fast (~2.5s) audio STT with custom vocabulary; Stage 2 (text-only Gemini Flash with thinking disabled) enforces Promito Bangla orthography and the chosen Mode, degrading gracefully to Stage 1's transcript if Flash is busy.
 - **Offline & Crash Safe:** Segments save directly to local storage as you speak; offline dictations queue safely and send automatically when connectivity returns; incoming calls or app kills never lose audio.
 - **Verified In-App Updates:** Signed release APKs are built via GitHub Actions on version tags (`SHA256SUMS.txt` + signing-certificate verification + anti-downgrade check); the owner always taps Android's system install confirmation manually.
