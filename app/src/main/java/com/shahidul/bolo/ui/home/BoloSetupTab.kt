@@ -67,6 +67,7 @@ internal fun SetupTabContent(
     onSaveModels: (stage1: String, stage2: String) -> Unit,
     onToggleInstantRaw: (Boolean) -> Unit,
     onToggleSpokenInstructions: (Boolean) -> Unit,
+    onSelectRetentionDays: (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -131,6 +132,45 @@ internal fun SetupTabContent(
             onDownloadUpdate = onDownloadUpdate,
             onInstallUpdate = onInstallUpdate,
         )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+        Text(
+            text = "Local history & privacy",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(BoloRadius.SlabOuter),
+            color = slabBg,
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+            ) {
+                Text(
+                    text = "History retention period",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    text = "Saved locally in Room SQLite on this phone only. Excluded from cloud backup. Pinned items never auto-delete.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                val retentionOptions = listOf(30 to "30d", 60 to "60d", 90 to "90d", 0 to "Forever")
+                ConnectedSegmentedPill(
+                    items = retentionOptions.map { it.second },
+                    selectedIndex = retentionOptions.indexOfFirst { it.first == settings.retentionDays }
+                        .coerceAtLeast(0),
+                    onSelect = { idx -> onSelectRetentionDays(retentionOptions[idx].first) },
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {

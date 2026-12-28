@@ -205,7 +205,7 @@ class OverlayKeepAliveService : Service() {
 
     private fun observeSessionForControlBar() {
         serviceScope.launch {
-            BoloSessionHolder.stateMachine.state
+            val needsBarFlow = BoloSessionHolder.stateMachine.state
                 .map { session ->
                     session.phase == DictationPhase.RECORDING_LOCKED ||
                         session.phase == DictationPhase.SEGMENTS_READY ||
@@ -213,8 +213,13 @@ class OverlayKeepAliveService : Service() {
                         session.phase == DictationPhase.PREPARING_SEND
                 }
                 .distinctUntilChanged()
-                .collect { needsBar ->
-                    if (needsBar) {
+
+            combine(needsBarFlow, BoloSessionHolder.appInForeground) { needsBar, inApp ->
+                needsBar && !inApp
+            }
+                .distinctUntilChanged()
+                .collect { showBar ->
+                    if (showBar) {
                         wakeOrbAndScheduleDim()
                         showControlBar()
                     } else {
@@ -226,21 +231,16 @@ class OverlayKeepAliveService : Service() {
     }
 
     /**
-     * Auto-hides the floating orb while Bolo's own app UI is active and idle so it never blocks
-     * Setup/Modes/Dictate buttons; reappears instantaneously when switching to another app.
+     * Strictly hides the floating orb, Quick Ball, and control bar whenever Bolo's own UI is active
+     * in the foreground (D-19) — even while recording in-app — so overlays never overlap Home controls.
      */
     private fun observeForegroundVisibility() {
         serviceScope.launch {
-            val activeSessionFlow = BoloSessionHolder.stateMachine.state
-                .map { it.isRecording || it.segmentCount > 0 }
-                .distinctUntilChanged()
-            combine(BoloSessionHolder.appInForeground, activeSessionFlow) { inApp, hasActiveSession ->
-                inApp && !hasActiveSession
-            }
-                .distinctUntilChanged()
-                .collect { shouldHideForOwnApp ->
-                    if (shouldHideForOwnApp) {
+            BoloSessionHolder.appInForeground
+                .collect { inApp ->
+                    if (inApp) {
                         dismissQuickBallMenu()
+                        dismissControlBar()
                         orbHost?.visibility = View.GONE
                     } else {
                         orbHost?.visibility = View.VISIBLE
@@ -334,7 +334,7 @@ class OverlayKeepAliveService : Service() {
                 }
             }
             "more_modes" -> launchMainActivity(MainActivity.TAB_MODES)
-            "history" -> launchMainActivity(MainActivity.TAB_HOME)
+            "history" -> launchMainActivity(MainActivity.TAB_HISTORY)
             "settings" -> launchMainActivity(MainActivity.TAB_SETUP)
             "hide" -> {
                 BoloSessionHolder.prefs.setOverlayDesired(false)
@@ -394,14 +394,14 @@ class OverlayKeepAliveService : Service() {
             return
         }
         serviceScope.launch {
-            val res = BoloSessionHolder.stateMachine.sendWithPipeline(
-                BoloSessionHolder.pipeline,
-                BoloSessionHolder.prefs.settings.value,
-            )
-            val msg = DeliveryMessageFormatter.formatToast(
-                res,
-                BoloSessionHolder.stateMachine.state.value.errorNotice,
-            )
+            val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
+            val state = BoloSessionHolder.stateMachine.state.value
+            val notice = state.statusNotice
+            val msg = if (res == null && notice != null && notice.contains("History queue")) {
+                notice
+            } else {
+                DeliveryMessageFormatter.formatToast(res, state.errorNotice)
+            }
             showToast(msg)
         }
     }

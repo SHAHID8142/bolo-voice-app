@@ -185,14 +185,14 @@ class MicRecordingService : Service() {
                 interruptionNotice = interruptionNotice,
             )
             if (shouldAutoSendQuick) {
-                val res = BoloSessionHolder.stateMachine.sendWithPipeline(
-                    BoloSessionHolder.pipeline,
-                    BoloSessionHolder.prefs.settings.value,
-                )
-                val msg = DeliveryMessageFormatter.formatToast(
-                    res,
-                    BoloSessionHolder.stateMachine.state.value.errorNotice,
-                )
+                val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
+                val st = BoloSessionHolder.stateMachine.state.value
+                val notice = st.statusNotice
+                val msg = if (res == null && notice != null && notice.contains("History queue")) {
+                    notice
+                } else {
+                    DeliveryMessageFormatter.formatToast(res, st.errorNotice)
+                }
                 Toast.makeText(this@MicRecordingService, msg, Toast.LENGTH_SHORT).show()
             }
             stopForegroundCleanly()

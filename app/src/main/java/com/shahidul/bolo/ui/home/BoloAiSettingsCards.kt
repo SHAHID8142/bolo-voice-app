@@ -135,7 +135,7 @@ internal fun GeminiApiKeysSection(
                 OutlinedTextField(
                     value = keyInput,
                     onValueChange = { keyInput = it },
-                    label = { Text("Gemini API key (AIza...)") },
+                    label = { Text("Gemini API key (AQ.... or AIza...)") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),

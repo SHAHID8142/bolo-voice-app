@@ -14,7 +14,7 @@ sealed interface GeminiCallResult {
     data class QuotaOrAuthFailure(val httpCode: Int, val message: String) : GeminiCallResult
     data class ServerFailure(val httpCode: Int, val message: String) : GeminiCallResult
     data class BadRequest(val httpCode: Int, val message: String) : GeminiCallResult
-    data class NetworkFailure(val message: String) : GeminiCallResult
+    data class NetworkFailure(val message: String, val isTimeout: Boolean = false) : GeminiCallResult
 }
 
 /**
@@ -118,8 +118,15 @@ class GeminiRestClient {
                     GeminiCallResult.ServerFailure(code, "Unexpected HTTP $code from Gemini.")
                 }
             }
+        } catch (timeout: java.net.SocketTimeoutException) {
+            GeminiCallResult.NetworkFailure(
+                message = "Request timed out after ${timeoutMs / 1000}s — try mobile data or another Flash model.",
+                isTimeout = true,
+            )
+        } catch (host: java.net.UnknownHostException) {
+            GeminiCallResult.NetworkFailure("No internet connection (DNS unreachable).")
         } catch (io: IOException) {
-            GeminiCallResult.NetworkFailure("No internet connection or request timed out.")
+            GeminiCallResult.NetworkFailure("Network error: ${io.message ?: "connection interrupted"}")
         } finally {
             conn.disconnect()
         }
@@ -143,7 +150,7 @@ class GeminiRestClient {
             )
             .toString()
 
-        val first = generateContent(modelId, apiKey, payload, timeoutMs = 12_000)
+        val first = generateContent(modelId, apiKey, payload, timeoutMs = KEY_TEST_TIMEOUT_MS)
         if (first is GeminiCallResult.BadRequest && first.message.contains("thinking", ignoreCase = true)) {
             val retryPayload = JSONObject()
                 .put(
@@ -156,12 +163,13 @@ class GeminiRestClient {
                 )
                 .put("generationConfig", JSONObject().put("maxOutputTokens", 8))
                 .toString()
-            return generateContent(modelId, apiKey, retryPayload, timeoutMs = 12_000)
+            return generateContent(modelId, apiKey, retryPayload, timeoutMs = KEY_TEST_TIMEOUT_MS)
         }
         return first
     }
 
     companion object {
+        private const val KEY_TEST_TIMEOUT_MS = 25_000
         private const val BASE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
         private const val INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
         private const val INTERACTIONS_API_REVISION = "2026-05-20"

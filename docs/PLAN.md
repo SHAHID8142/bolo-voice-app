@@ -299,9 +299,11 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
 - **[x] Chunk 3 — Sideload Release Compatibility Pivot (`D-18` — SUPERSEDED BY OWNER, 2026-12-28)**
   - Originally built & verified `BoloPasteAccessibilityService` + password/PIN hard block (`sads-checkpoint-chunk3-20261228-1706`). During physical OnePlus 11R testing, Google Play Protect Enhanced Fraud Protection blocked sideloading any APK with `BIND_ACCESSIBILITY_SERVICE` (`"App blocked to protect your device"` with no `"Install anyway"`). Owner chose **`D-18` (Path 2)**: remove `BIND_ACCESSIBILITY_SERVICE` completely, retain clipboard-first delivery + Android 15/16 Restricted Settings card for `Display over other apps`, and publish clean sideloadable/1-tap-updatable **`v0.3.2`**.
 
-- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets & 1-Week Burn-In**
-  - Room 30-day history (search, filter, pin, copy, share, `Original/Final` toggle, re-process in another Mode/Language/Tone), optional **Voice Snippets**, retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, WorkManager offline queue, 1-week real OnePlus 11R burn-in. *(In-App Updater & GitHub Actions Release moved to Chunk 1B per `D-17`.)*
-  - *Gate:* One-week real daily use on OnePlus 11R — floating button never disappears, zero lost recordings, zero cloud backup.
+- **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets & Home Studio Redesign (`D-19`)**
+  - Material 3 bottom **`NavigationBar`** (`Home` | `History` | `Modes` | `Setup`), focused **Home Studio** redesign (removing redundant floating-orb card, unifying Record + 14-bar waveform + Undo/Stop/Send + Recent History preview), and **zero in-app overlay conflict** (strictly hiding orb + Quick Ball + floating Control Bar whenever `appInForeground == true`).
+  - Room SQLite (`bolo.db`, strictly excluded from cloud backup & D2D transfer) 30+ day history (instant full-text search, filter chips `All | Pinned | Needs Retry`, pin/unpin, copy, share, `Original/Final` toggle, 1-tap Re-process into any Mode/Language/Tone), retention picker (`30 / 60 / 90 days / Forever`, pinned never auto-deleted).
+  - **Voice Snippets** manager (trigger phrase → expansion text), WorkManager offline retry queue (`PendingSessionEntity` / `PendingSegmentEntity`), `AQ....` / `AIza...` key diagnostics (`25s` timeout), and Stage 2 automatic `503`/timeout backup Flash fallback (`gemini-3.5-flash-lite` / `gemini-3.5-flash`).
+  - *Gate:* Clean unit/lint/R8 release verification + Android 16 live emulator screenshots + owner review before cutting `v0.4.0` for OnePlus 11R daily burn-in.
 
 - **[ ] Chunk 5 — Ship**
   - Full SADS Red Team audit, battery & memory profiling, final signed Release APK published via GitHub Actions tag, rollback rehearsed, structured owner Ship approval.

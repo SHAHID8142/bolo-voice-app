@@ -114,6 +114,31 @@ class SegmentDiskStore(
     }
 
     /**
+     * Moves pending segments to isolated outbox storage for background WorkManager retry
+     * so the user can start fresh dictations immediately without overwriting offline audio.
+     */
+    fun moveSessionToOutbox(sessionId: String, segments: List<StoredSegment>): List<StoredSegment> {
+        val targetDir = File(outboxRoot, sessionId).apply { mkdirs() }
+        val moved = segments.mapNotNull { seg ->
+            val src = File(seg.filePath)
+            if (!src.exists()) return@mapNotNull null
+            val dst = File(targetDir, String.format(Locale.US, "seg_%03d.pcm", seg.index))
+            if (!src.renameTo(dst)) {
+                src.copyTo(dst, overwrite = true)
+                src.delete()
+            }
+            seg.copy(filePath = dst.absolutePath)
+        }
+        runCatching { File(segmentsRoot, sessionId).deleteRecursively() }
+        runCatching { metaFile.delete() }
+        return moved
+    }
+
+    fun deleteOutboxSession(sessionId: String) {
+        runCatching { File(outboxRoot, sessionId).deleteRecursively() }
+    }
+
+    /**
      * Joins stored raw 16 kHz mono 16-bit PCM segments into a valid WAV file for Chunk 1 proof
      * (and as clean input for Chunk 2's Opus ~24 kbps encoder).
      */

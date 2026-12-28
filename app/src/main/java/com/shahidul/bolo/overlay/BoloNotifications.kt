@@ -17,6 +17,7 @@ object BoloNotifications {
     const val ID_OVERLAY_IDLE = 1001
     const val ID_MIC_ACTIVE = 1002
     const val ID_UPDATE_AVAILABLE = 1003
+    const val ID_QUEUE_DELIVERED = 1004
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -116,5 +117,26 @@ object BoloNotifications {
             .setAutoCancel(true)
             .setContentIntent(openSetup)
             .build()
+    }
+
+    fun notifyQueueDelivered(context: Context?) {
+        context ?: return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val openHistory = PendingIntent.getActivity(
+            context,
+            4,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_HISTORY),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_bolo_mark_mono)
+            .setContentTitle("Queued dictation delivered")
+            .setContentText("Copied to clipboard and saved in History.")
+            .setAutoCancel(true)
+            .setContentIntent(openHistory)
+            .build()
+        runCatching { nm.notify(ID_QUEUE_DELIVERED, n) }
     }
 }

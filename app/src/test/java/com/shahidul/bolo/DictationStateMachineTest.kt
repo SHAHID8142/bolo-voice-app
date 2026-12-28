@@ -127,4 +127,25 @@ class DictationStateMachineTest {
         assertNull(sm.state.value.pendingClipboardContext)
         assertEquals(DictationPhase.IDLE, sm.state.value.phase)
     }
+
+    @Test
+    fun moveSessionToOutboxPreservesAudioAndFreesActiveSlot() = runTest {
+        val store = SegmentDiskStore(tempFolder.root)
+        val sm = DictationStateMachine(store)
+
+        val f = sm.beginSegment(locked = true)!!
+        f.writeBytes(ByteArray(2400) { 5 })
+        sm.finishSegment(f.absolutePath, durationMs = 1_100L, peakRms = 0.45f, cancelled = false)
+        val sid = sm.state.value.sessionId!!
+        val segs = sm.state.value.segments
+
+        val moved = store.moveSessionToOutbox(sid, segs)
+        assertEquals(1, moved.size)
+        assertTrue(java.io.File(moved[0].filePath).exists())
+        assertFalse(f.exists())
+        assertNull(store.restorePendingSession())
+
+        store.deleteOutboxSession(sid)
+        assertFalse(java.io.File(moved[0].filePath).exists())
+    }
 }

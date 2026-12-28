@@ -24,6 +24,7 @@ data class BoloSettings(
     val stage2Model: String = DEFAULT_STAGE2_MODEL,
     val instantRawOneStep: Boolean = false,
     val spokenInstructionEnabled: Boolean = true,
+    val retentionDays: Int = 30,
 ) {
     companion object {
         const val DEFAULT_STAGE1_MODEL = "gemini-transcribe-1"
@@ -63,6 +64,9 @@ class OverlayPrefs(context: Context) {
             ?: BoloSettings.DEFAULT_STAGE2_MODEL,
         instantRawOneStep = prefs.getBoolean(KEY_INSTANT_RAW, false),
         spokenInstructionEnabled = prefs.getBoolean(KEY_SPOKEN_INSTR, true),
+        retentionDays = prefs.getInt(KEY_RETENTION_DAYS, 30).let {
+            if (it in setOf(30, 60, 90, 0)) it else 30
+        },
     )
 
     fun setThemeMode(mode: BoloThemeMode) = edit {
@@ -135,6 +139,14 @@ class OverlayPrefs(context: Context) {
         _settings.update { it.copy(spokenInstructionEnabled = enabled) }
     }
 
+    fun setRetentionDays(days: Int) {
+        val clean = if (days in setOf(30, 60, 90, 0)) days else 30
+        edit {
+            putInt(KEY_RETENTION_DAYS, clean)
+            _settings.update { it.copy(retentionDays = clean) }
+        }
+    }
+
     private inline fun edit(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()
     }
@@ -154,5 +166,6 @@ class OverlayPrefs(context: Context) {
         private const val KEY_STAGE2_MODEL = "stage2_model"
         private const val KEY_INSTANT_RAW = "instant_raw_one_step"
         private const val KEY_SPOKEN_INSTR = "spoken_instruction_enabled"
+        private const val KEY_RETENTION_DAYS = "retention_days"
     }
 }

@@ -10,20 +10,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
+import com.shahidul.bolo.data.db.DictationHistoryEntity
 import com.shahidul.bolo.session.DictationPhase
 import com.shahidul.bolo.session.DictationSessionState
 import com.shahidul.bolo.session.DictationStateMachine
@@ -31,24 +33,36 @@ import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.OutputLanguage
 import com.shahidul.bolo.ui.components.RecordingControlBar
+import com.shahidul.bolo.ui.components.expressiveSlabShape
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
+import com.shahidul.bolo.ui.theme.BoloStatusColors
+import com.shahidul.bolo.ui.theme.BoloTranscriptStyle
+import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
+/**
+ * Focused Home Studio (D-19):
+ * 1. Missing-key prompt (only when unconfigured) or queued-offline notice
+ * 2. Unified Studio Record / Active Recording Control slot (zero overlay overlap inside Bolo)
+ * 3. Compact Mode + Output Language preset strip
+ * 4. Latest Dictation Result card (Final / Original, Copy, Share, Re-roll)
+ * 5. Recent History preview (top 3 saved entries + shortcut to History Search)
+ */
 @Composable
 internal fun DictateTabContent(
     slabBg: Color,
-    overlayRunning: Boolean,
-    hasOverlayPerm: Boolean,
     hasMicPerm: Boolean,
     hasApiKey: Boolean,
     session: DictationSessionState,
+    recentHistory: List<DictationHistoryEntity>,
+    pendingQueueCount: Int,
     activeModeId: String,
     activeModeLabel: String,
     outputLanguage: OutputLanguage,
-    onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
     onEditClipboardInApp: () -> Unit,
     onOpenApiSetup: () -> Unit,
+    onOpenHistory: () -> Unit,
     onStopRecording: () -> Unit,
     onUndoSegment: () -> Unit,
     onDiscardSession: () -> Unit,
@@ -61,6 +75,7 @@ internal fun DictateTabContent(
     onDismissNotices: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = LocalBoloDarkTheme.current
 
     if (!hasApiKey) {
         Surface(
@@ -82,7 +97,7 @@ internal fun DictateTabContent(
                         color = scheme.onSecondaryContainer,
                     )
                     Text(
-                        text = "Encrypted on device with Tink + Keystore. Needed to transcribe & polish.",
+                        text = "Required for Bangla/English transcription. Stored Tink-encrypted on device.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSecondaryContainer.copy(alpha = 0.85f),
                     )
@@ -98,187 +113,49 @@ internal fun DictateTabContent(
         }
     }
 
-    // Hero Floating Voice Orb control surface
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.SheetLarge),
-        color = slabBg,
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Floating Voice Orb",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onSurface,
-                )
-                Text(
-                    text = if (overlayRunning) {
-                        "Tap for Quick Ball. Hold to record a segment. Slide up to lock, slide inward to cancel."
-                    } else if (!hasOverlayPerm) {
-                        "Allow Display over other apps to float Bolo over WhatsApp and dev tools, or record directly below."
-                    } else {
-                        "Turn on the floating orb to dictate over any app on your phone."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
-            ) {
-                Button(
-                    onClick = onToggleOverlay,
-                    shape = RoundedCornerShape(BoloRadius.Pill),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (overlayRunning) scheme.secondaryContainer else scheme.primary,
-                        contentColor = if (overlayRunning) scheme.onSecondaryContainer else scheme.onPrimary,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = BoloSpacing.MinTouchTarget),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (overlayRunning) R.drawable.ic_ms_visibility_off else R.drawable.ic_ms_layers
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(18.dp),
-                    )
-                    Text(
-                        text = if (overlayRunning) "Stop Orb" else "Enable Floating Orb",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
-    }
-
-    // In-app accessible fallback / hands-free recording card (works even if overlay permission declined)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.SlabOuter),
-        color = slabBg,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = if (session.isRecording) "Recording (${session.activeMicSource})" else "In-app capture",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                )
-                Text(
-                    text = if (!hasMicPerm) {
-                        "Tap Record to allow Microphone permission."
-                    } else {
-                        "Works without overlay \u2022 16\u00A0kHz crash-safe segments"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-            OutlinedButton(
-                onClick = if (session.isRecording) onStopRecording else onStartInAppRecording,
-                shape = RoundedCornerShape(BoloRadius.Pill),
-                modifier = Modifier.heightIn(min = BoloSpacing.MinTouchTarget),
-            ) {
-                Icon(
-                    painter = painterResource(if (session.isRecording) R.drawable.ic_ms_stop else R.drawable.ic_ms_mic),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .size(18.dp),
-                )
-                Text(text = if (session.isRecording) "Stop" else "Record")
-            }
-        }
-    }
-
-    // Latest live Promito Bangla / Translated Dictation Result Card (D-14)
-    session.lastResult?.let { latest ->
-        DictationResultCard(
-            result = latest,
-            isRerolling = session.isRerolling,
-            onCopy = onCopyText,
-            onShare = onShareText,
-            onReroll = onRerollLastResult,
-        )
-    }
-
-    // 1-tap Quick Preset strip + Edit Clipboard action
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.SlabOuter),
-        color = slabBg,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+    if (pendingQueueCount > 0) {
+        val warnBg = if (isDark) BoloStatusColors.WarnAmberContainerDark else BoloStatusColors.WarnAmberContainerLight
+        val warnFg = if (isDark) BoloStatusColors.WarnAmberDark else BoloStatusColors.WarnAmberLight
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(BoloRadius.SlabOuter),
+            color = warnBg,
+            onClick = onOpenHistory,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = "Quick dictation preset",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-                OutlinedButton(
-                    onClick = onEditClipboardInApp,
-                    shape = RoundedCornerShape(BoloRadius.Pill),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = BoloSpacing.MinTouchTarget),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_ms_content_paste),
-                        contentDescription = null,
-                        modifier = Modifier.padding(end = 5.dp).size(15.dp),
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "$pendingQueueCount offline dictation(s) queued",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = warnFg,
                     )
-                    Text("Edit Clipboard", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = "Saved safely on phone. Tap to view or retry in History.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface,
+                    )
                 }
+                Text(
+                    text = "View",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warnFg,
+                )
             }
-            val pinnedModes = BoloModeCatalog.pinnedDefaults
-            val pinnedIdx = pinnedModes.indexOfFirst { it.id == activeModeId }
-            ConnectedSegmentedPill(
-                items = pinnedModes.map { it.label },
-                selectedIndex = pinnedIdx,
-                onSelect = { onSelectMode(pinnedModes[it].id) },
-                usePrimaryActive = true,
-                compact = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ConnectedSegmentedPill(
-                items = OutputLanguage.entries.map { it.fullLabel },
-                selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
-                onSelect = { onSelectLanguage(OutputLanguage.entries[it]) },
-                compact = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
-    // Live Segment Control Bar whenever recording or segments exist
-    if (session.isRecording || session.segmentCount > 0 || session.phase == DictationPhase.PREPARING_SEND) {
+    // Unified Studio Recording Card (idle OR active in-place control bar)
+    val hasActiveCapture = session.isRecording ||
+        session.segmentCount > 0 ||
+        session.phase == DictationPhase.PREPARING_SEND
+
+    if (hasActiveCapture) {
         RecordingControlBar(
             timerText = DictationStateMachine.formatDuration(session.totalDurationMs),
             segmentCount = session.segmentCount,
@@ -292,8 +169,79 @@ internal fun DictateTabContent(
             onStop = if (session.isRecording) onStopRecording else onDiscardSession,
             onSend = onSendSegments,
         )
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(BoloRadius.SheetLarge),
+            color = slabBg,
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Voice Studio",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = if (!hasMicPerm) {
+                            "Allow Microphone access to speak directly in Bolo."
+                        } else {
+                            "Speak in Bangla, English, or Banglish \u2022 16\u00A0kHz crash-safe segments"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                ) {
+                    Button(
+                        onClick = onStartInAppRecording,
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_mic),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .size(20.dp),
+                        )
+                        Text(
+                            text = if (hasMicPerm) "Tap to Speak" else "Allow Mic",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onEditClipboardInApp,
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.heightIn(min = 52.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_content_paste),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(18.dp),
+                        )
+                        Text("Edit Clip", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
     }
 
+    // Inline error / status notice right below active studio
     session.errorNotice?.let { err ->
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -358,6 +306,132 @@ internal fun DictateTabContent(
                             tint = scheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    // Compact Quick Preset Strip (Mode + Output Language)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BoloRadius.SlabOuter),
+        color = slabBg,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+        ) {
+            Text(
+                text = "Quick dictation preset",
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            val pinnedModes = BoloModeCatalog.pinnedDefaults
+            val pinnedIdx = pinnedModes.indexOfFirst { it.id == activeModeId }
+            ConnectedSegmentedPill(
+                items = pinnedModes.map { it.label },
+                selectedIndex = pinnedIdx,
+                onSelect = { onSelectMode(pinnedModes[it].id) },
+                usePrimaryActive = true,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ConnectedSegmentedPill(
+                items = OutputLanguage.entries.map { it.fullLabel },
+                selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
+                onSelect = { onSelectLanguage(OutputLanguage.entries[it]) },
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
+    // Latest live Promito Bangla / Translated Dictation Result Card (D-14)
+    session.lastResult?.let { latest ->
+        DictationResultCard(
+            result = latest,
+            isRerolling = session.isRerolling,
+            onCopy = onCopyText,
+            onShare = onShareText,
+            onReroll = onRerollLastResult,
+        )
+    }
+
+    // Recent History preview + direct Search shortcut
+    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Recent history",
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            TextButton(onClick = onOpenHistory) {
+                Text("Search & History")
+            }
+        }
+
+        if (recentHistory.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(BoloRadius.SlabOuter),
+                color = slabBg,
+            ) {
+                Text(
+                    text = "Saved locally on this phone (Room SQLite \u2022 30+ days \u2022 Zero cloud backup).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.SlabGap)) {
+                recentHistory.forEachIndexed { idx, entry ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = expressiveSlabShape(idx, recentHistory.size),
+                        color = slabBg,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${entry.modeLabel} \u2022 ${entry.outputLanguage}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = entry.finalText,
+                                    style = BoloTranscriptStyle,
+                                    color = scheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(
+                                onClick = { onCopyText(entry.finalText) },
+                                modifier = Modifier.size(BoloSpacing.MinTouchTarget),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ms_content_copy),
+                                    contentDescription = "Copy entry",
+                                    tint = scheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

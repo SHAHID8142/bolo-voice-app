@@ -2,6 +2,7 @@ package com.shahidul.bolo.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,13 +11,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,16 +36,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.shahidul.bolo.MainActivity
+import com.shahidul.bolo.R
 import com.shahidul.bolo.data.BoloSettings
 import com.shahidul.bolo.data.CustomModeSpec
 import com.shahidul.bolo.data.DailyQuotaSnapshot
 import com.shahidul.bolo.data.StoredApiKey
+import com.shahidul.bolo.data.db.DictationHistoryEntity
+import com.shahidul.bolo.data.db.PendingSessionEntity
+import com.shahidul.bolo.data.db.VoiceSnippetEntity
 import com.shahidul.bolo.session.DictationSessionState
 import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloStudioEmblem
 import com.shahidul.bolo.ui.components.BoloTone
-import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.ManualModesStudio
 import com.shahidul.bolo.ui.components.OutputLanguage
 import com.shahidul.bolo.ui.theme.BoloRadius
@@ -62,6 +74,13 @@ fun BoloHomeScreen(
     quota: DailyQuotaSnapshot,
     vocab: List<String>,
     customModes: List<CustomModeSpec>,
+    historyEntries: List<DictationHistoryEntity>,
+    recentHistory: List<DictationHistoryEntity>,
+    pendingQueue: List<PendingSessionEntity>,
+    snippets: List<VoiceSnippetEntity>,
+    historySearchQuery: String,
+    retryingSessionId: String?,
+    reprocessingEntryId: Long?,
     overlayRunning: Boolean,
     onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
@@ -95,6 +114,15 @@ fun BoloHomeScreen(
     onSaveModels: (stage1: String, stage2: String) -> Unit,
     onToggleInstantRaw: (Boolean) -> Unit,
     onToggleSpokenInstructions: (Boolean) -> Unit,
+    onSelectRetentionDays: (Int) -> Unit,
+    onHistorySearchQueryChange: (String) -> Unit,
+    onRetryQueuedSession: (String) -> Unit,
+    onDiscardQueuedSession: (String) -> Unit,
+    onToggleHistoryPin: (Long, Boolean) -> Unit,
+    onDeleteHistoryEntry: (Long) -> Unit,
+    onReprocessHistoryEntry: (DictationHistoryEntity, String, OutputLanguage, BoloTone) -> Unit,
+    onAddSnippet: (String, String) -> Unit,
+    onDeleteSnippet: (Long) -> Unit,
     onDismissNotices: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -106,21 +134,55 @@ fun BoloHomeScreen(
         ?: "Polish"
     val slabBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
 
+    val navItems = listOf(
+        Triple(MainActivity.TAB_HOME, "Home", R.drawable.ic_ms_mic),
+        Triple(MainActivity.TAB_HISTORY, "History", R.drawable.ic_ms_history),
+        Triple(MainActivity.TAB_MODES, "Modes", R.drawable.ic_ms_tune),
+        Triple(MainActivity.TAB_SETUP, "Setup", R.drawable.ic_ms_settings),
+    )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = scheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = scheme.surfaceContainer) {
+                navItems.forEach { (tabIdx, label, iconRes) ->
+                    NavigationBarItem(
+                        selected = selectedTab == tabIdx,
+                        onClick = { onSelectTab(tabIdx) },
+                        icon = {
+                            if (tabIdx == MainActivity.TAB_HISTORY && pendingQueue.isNotEmpty()) {
+                                BadgedBox(badge = { Badge { Text("${pendingQueue.size}") } }) {
+                                    Icon(
+                                        painter = painterResource(iconRes),
+                                        contentDescription = label,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = label,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = BoloSpacing.Large, vertical = BoloSpacing.Medium),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
+                .padding(innerPadding),
         ) {
-            // Header
+            // Compact persistent app bar with clickable 1-tap Floating Orb pill
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BoloSpacing.Large, vertical = BoloSpacing.Medium),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -157,6 +219,7 @@ fun BoloHomeScreen(
                         )
                     }
                 }
+
                 val badgeBg = if (overlayRunning) {
                     if (isDark) BoloStatusColors.SuccessContainerDark else BoloStatusColors.SuccessContainerLight
                 } else {
@@ -170,9 +233,13 @@ fun BoloHomeScreen(
                 Surface(
                     shape = RoundedCornerShape(BoloRadius.Pill),
                     color = badgeBg,
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(RoundedCornerShape(BoloRadius.Pill))
+                        .clickable(onClick = onToggleOverlay),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -191,89 +258,129 @@ fun BoloHomeScreen(
                 }
             }
 
-            ConnectedSegmentedPill(
-                items = listOf("Dictate", "Modes", "Setup"),
-                selectedIndex = selectedTab.coerceIn(0, 2),
-                onSelect = onSelectTab,
-                usePrimaryActive = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
             when (selectedTab) {
-                0 -> DictateTabContent(
-                    slabBg = slabBg,
-                    overlayRunning = overlayRunning,
-                    hasOverlayPerm = permissions.hasOverlay,
-                    hasMicPerm = permissions.hasMic,
-                    hasApiKey = apiKeys.isNotEmpty(),
-                    session = session,
-                    activeModeId = settings.activeModeId,
-                    activeModeLabel = activeModeLabel,
-                    outputLanguage = settings.outputLanguage,
-                    onToggleOverlay = onToggleOverlay,
-                    onStartInAppRecording = onStartInAppRecording,
-                    onEditClipboardInApp = onEditClipboardInApp,
-                    onOpenApiSetup = { onSelectTab(2) },
-                    onStopRecording = onStopRecording,
-                    onUndoSegment = onUndoSegment,
-                    onDiscardSession = onDiscardSession,
-                    onSendSegments = onSendSegments,
-                    onRerollLastResult = onRerollLastResult,
-                    onCopyText = onCopyText,
-                    onShareText = onShareText,
-                    onSelectMode = onSelectMode,
-                    onSelectLanguage = onSelectLanguage,
-                    onDismissNotices = onDismissNotices,
-                )
+                MainActivity.TAB_HISTORY -> {
+                    Box(modifier = Modifier.weight(1f)) {
+                        HistoryTabContent(
+                            slabBg = slabBg,
+                            entries = historyEntries,
+                            pendingQueue = pendingQueue,
+                            searchQuery = historySearchQuery,
+                            onSearchQueryChange = onHistorySearchQueryChange,
+                            retentionDays = settings.retentionDays,
+                            retryingSessionId = retryingSessionId,
+                            reprocessingEntryId = reprocessingEntryId,
+                            customModes = customModes,
+                            activeModeId = settings.activeModeId,
+                            activeLanguage = settings.outputLanguage,
+                            activeTone = settings.tone,
+                            onRetryQueuedSession = onRetryQueuedSession,
+                            onDiscardQueuedSession = onDiscardQueuedSession,
+                            onTogglePin = onToggleHistoryPin,
+                            onDeleteEntry = onDeleteHistoryEntry,
+                            onCopyText = onCopyText,
+                            onShareText = onShareText,
+                            onReprocessEntry = onReprocessHistoryEntry,
+                            onStartDictating = { onSelectTab(MainActivity.TAB_HOME) },
+                        )
+                    }
+                }
 
-                1 -> ManualModesStudio(
-                    selectedModeId = settings.activeModeId,
-                    outputLanguage = settings.outputLanguage,
-                    selectedTone = settings.tone,
-                    showOriginalTranscript = showOriginalSample,
-                    onSelectMode = onSelectMode,
-                    onSelectLanguage = onSelectLanguage,
-                    onSelectTone = onSelectTone,
-                    onToggleOriginal = { showOriginalSample = it },
-                    customModes = customModes,
-                    liveResult = session.lastResult,
-                    onCreateCustomMode = onCreateCustomMode,
-                    onDeleteCustomMode = onDeleteCustomMode,
-                    onCopyResult = onCopyText,
-                    onRerollResult = onRerollLastResult,
-                )
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = BoloSpacing.Large),
+                        verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
+                    ) {
+                        when (selectedTab) {
+                            MainActivity.TAB_HOME -> DictateTabContent(
+                                slabBg = slabBg,
+                                hasMicPerm = permissions.hasMic,
+                                hasApiKey = apiKeys.isNotEmpty(),
+                                session = session,
+                                recentHistory = recentHistory,
+                                pendingQueueCount = pendingQueue.size,
+                                activeModeId = settings.activeModeId,
+                                activeModeLabel = activeModeLabel,
+                                outputLanguage = settings.outputLanguage,
+                                onStartInAppRecording = onStartInAppRecording,
+                                onEditClipboardInApp = onEditClipboardInApp,
+                                onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
+                                onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
+                                onStopRecording = onStopRecording,
+                                onUndoSegment = onUndoSegment,
+                                onDiscardSession = onDiscardSession,
+                                onSendSegments = onSendSegments,
+                                onRerollLastResult = onRerollLastResult,
+                                onCopyText = onCopyText,
+                                onShareText = onShareText,
+                                onSelectMode = onSelectMode,
+                                onSelectLanguage = onSelectLanguage,
+                                onDismissNotices = onDismissNotices,
+                            )
 
-                else -> SetupTabContent(
-                    slabBg = slabBg,
-                    settings = settings,
-                    permissions = permissions,
-                    updateState = updateState,
-                    apiKeys = apiKeys,
-                    testingKeyId = testingKeyId,
-                    keyTestResults = keyTestResults,
-                    quota = quota,
-                    vocab = vocab,
-                    onPermissionRowClick = onPermissionRowClick,
-                    onOpenAppInfo = onOpenAppInfo,
-                    onSelectTheme = onSelectTheme,
-                    onToggleDynamicColor = onToggleDynamicColor,
-                    onToggleHideFullscreen = onToggleHideFullscreen,
-                    onCheckUpdates = onCheckUpdates,
-                    onDownloadUpdate = onDownloadUpdate,
-                    onInstallUpdate = onInstallUpdate,
-                    onAddApiKey = onAddApiKey,
-                    onRemoveApiKey = onRemoveApiKey,
-                    onMoveApiKey = onMoveApiKey,
-                    onTestApiKey = onTestApiKey,
-                    onAddVocabTerms = onAddVocabTerms,
-                    onRemoveVocabTerm = onRemoveVocabTerm,
-                    onSaveModels = onSaveModels,
-                    onToggleInstantRaw = onToggleInstantRaw,
-                    onToggleSpokenInstructions = onToggleSpokenInstructions,
-                )
+                            MainActivity.TAB_MODES -> {
+                                ManualModesStudio(
+                                    selectedModeId = settings.activeModeId,
+                                    outputLanguage = settings.outputLanguage,
+                                    selectedTone = settings.tone,
+                                    showOriginalTranscript = showOriginalSample,
+                                    onSelectMode = onSelectMode,
+                                    onSelectLanguage = onSelectLanguage,
+                                    onSelectTone = onSelectTone,
+                                    onToggleOriginal = { showOriginalSample = it },
+                                    customModes = customModes,
+                                    liveResult = session.lastResult,
+                                    onCreateCustomMode = onCreateCustomMode,
+                                    onDeleteCustomMode = onDeleteCustomMode,
+                                    onCopyResult = onCopyText,
+                                    onRerollResult = onRerollLastResult,
+                                )
+                                VoiceSnippetsSection(
+                                    slabBg = slabBg,
+                                    snippets = snippets,
+                                    onAddSnippet = onAddSnippet,
+                                    onDeleteSnippet = onDeleteSnippet,
+                                )
+                            }
+
+                            else -> SetupTabContent(
+                                slabBg = slabBg,
+                                settings = settings,
+                                permissions = permissions,
+                                updateState = updateState,
+                                apiKeys = apiKeys,
+                                testingKeyId = testingKeyId,
+                                keyTestResults = keyTestResults,
+                                quota = quota,
+                                vocab = vocab,
+                                onPermissionRowClick = onPermissionRowClick,
+                                onOpenAppInfo = onOpenAppInfo,
+                                onSelectTheme = onSelectTheme,
+                                onToggleDynamicColor = onToggleDynamicColor,
+                                onToggleHideFullscreen = onToggleHideFullscreen,
+                                onCheckUpdates = onCheckUpdates,
+                                onDownloadUpdate = onDownloadUpdate,
+                                onInstallUpdate = onInstallUpdate,
+                                onAddApiKey = onAddApiKey,
+                                onRemoveApiKey = onRemoveApiKey,
+                                onMoveApiKey = onMoveApiKey,
+                                onTestApiKey = onTestApiKey,
+                                onAddVocabTerms = onAddVocabTerms,
+                                onRemoveVocabTerm = onRemoveVocabTerm,
+                                onSaveModels = onSaveModels,
+                                onToggleInstantRaw = onToggleInstantRaw,
+                                onToggleSpokenInstructions = onToggleSpokenInstructions,
+                                onSelectRetentionDays = onSelectRetentionDays,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(BoloSpacing.XLarge))
+                    }
+                }
             }
-
-            Spacer(modifier = Modifier.height(BoloSpacing.XLarge))
         }
     }
 }

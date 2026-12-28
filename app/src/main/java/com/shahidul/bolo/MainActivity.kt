@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.shahidul.bolo.ai.GeminiCallResult
+import com.shahidul.bolo.ai.PipelineOutcome
 import com.shahidul.bolo.overlay.MicRecordingService
 import com.shahidul.bolo.overlay.OverlayKeepAliveService
 import com.shahidul.bolo.session.BoloSessionHolder
@@ -34,6 +35,7 @@ import com.shahidul.bolo.ui.home.BoloHomeScreen
 import com.shahidul.bolo.ui.home.PermissionHelpers
 import com.shahidul.bolo.ui.theme.BoloTheme
 import com.shahidul.bolo.ui.theme.BoloThemeMode
+import com.shahidul.bolo.worker.OfflineQueueRetryWorker
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -56,8 +58,22 @@ class MainActivity : ComponentActivity() {
             val overlayRunning by BoloSessionHolder.overlayRunning.collectAsState()
             val scope = rememberCoroutineScope()
 
+            var historySearchQuery by rememberSaveable { mutableStateOf("") }
+            val historyFlow = remember(historySearchQuery) {
+                BoloSessionHolder.historyRepo.searchHistory(historySearchQuery)
+            }
+            val historyEntries by historyFlow.collectAsState(initial = emptyList())
+            val recentHistoryFlow = remember { BoloSessionHolder.historyRepo.observeRecentHistory(3) }
+            val recentHistory by recentHistoryFlow.collectAsState(initial = emptyList())
+            val pendingQueueFlow = remember { BoloSessionHolder.historyRepo.observePendingQueue() }
+            val pendingQueue by pendingQueueFlow.collectAsState(initial = emptyList())
+            val snippetsFlow = remember { BoloSessionHolder.historyRepo.observeSnippets() }
+            val snippets by snippetsFlow.collectAsState(initial = emptyList())
+
             var testingKeyId by remember { mutableStateOf<String?>(null) }
             var keyTestResults by remember { mutableStateOf<Map<String, Pair<Boolean, String>>>(emptyMap()) }
+            var retryingSessionId by remember { mutableStateOf<String?>(null) }
+            var reprocessingEntryId by remember { mutableStateOf<Long?>(null) }
 
             var selectedTab by rememberSaveable { mutableIntStateOf(initialTabState.intValue) }
             LaunchedEffect(initialTabState.intValue) { selectedTab = initialTabState.intValue }
@@ -130,6 +146,13 @@ class MainActivity : ComponentActivity() {
                     quota = quota,
                     vocab = vocab,
                     customModes = customModes,
+                    historyEntries = historyEntries,
+                    recentHistory = recentHistory,
+                    pendingQueue = pendingQueue,
+                    snippets = snippets,
+                    historySearchQuery = historySearchQuery,
+                    retryingSessionId = retryingSessionId,
+                    reprocessingEntryId = reprocessingEntryId,
                     overlayRunning = overlayRunning,
                     onToggleOverlay = {
                         if (overlayRunning) {
@@ -169,20 +192,12 @@ class MainActivity : ComponentActivity() {
                             if (session.isRecording) {
                                 MicRecordingService.stopAndSave(this@MainActivity)
                             } else {
-                                BoloSessionHolder.stateMachine.sendWithPipeline(
-                                    BoloSessionHolder.pipeline,
-                                    settings,
-                                )
+                                BoloSessionHolder.sendActiveSession(settings)
                             }
                         }
                     },
                     onRerollLastResult = {
-                        scope.launch {
-                            BoloSessionHolder.stateMachine.rerollLastResult(
-                                BoloSessionHolder.pipeline,
-                                settings,
-                            )
-                        }
+                        scope.launch { BoloSessionHolder.rerollLastSession(settings) }
                     },
                     onCopyText = { text ->
                         BoloSessionHolder.pipeline.copyToClipboard(text)
@@ -264,6 +279,62 @@ class MainActivity : ComponentActivity() {
                     },
                     onToggleInstantRaw = { BoloSessionHolder.prefs.setInstantRawOneStep(it) },
                     onToggleSpokenInstructions = { BoloSessionHolder.prefs.setSpokenInstructionEnabled(it) },
+                    onSelectRetentionDays = { days ->
+                        BoloSessionHolder.prefs.setRetentionDays(days)
+                        scope.launch { BoloSessionHolder.historyRepo.pruneExpired(days) }
+                    },
+                    onHistorySearchQueryChange = { historySearchQuery = it },
+                    onRetryQueuedSession = { sessionId ->
+                        if (retryingSessionId == null) {
+                            retryingSessionId = sessionId
+                            scope.launch {
+                                val ok = OfflineQueueRetryWorker.processQueuedSession(sessionId)
+                                retryingSessionId = null
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    if (ok) "Queued dictation delivered & copied." else "Still unable to send — saved safely.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    },
+                    onDiscardQueuedSession = { sessionId ->
+                        scope.launch {
+                            BoloSessionHolder.historyRepo.removeQueuedSession(sessionId)
+                            BoloSessionHolder.diskStore.deleteOutboxSession(sessionId)
+                            Toast.makeText(this@MainActivity, "Discarded queued recording.", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onToggleHistoryPin = { id, pinned ->
+                        scope.launch { BoloSessionHolder.historyRepo.setPinned(id, pinned) }
+                    },
+                    onDeleteHistoryEntry = { id ->
+                        scope.launch { BoloSessionHolder.historyRepo.deleteHistoryEntry(id) }
+                    },
+                    onReprocessHistoryEntry = { entry, modeId, lang, tone ->
+                        if (reprocessingEntryId == null) {
+                            reprocessingEntryId = entry.id
+                            scope.launch {
+                                val out = BoloSessionHolder.reprocessHistoryEntry(entry, modeId, lang, tone)
+                                reprocessingEntryId = null
+                                val msg = when (out) {
+                                    is PipelineOutcome.Delivered -> "Re-processed (${out.result.modeLabel}) & copied."
+                                    is PipelineOutcome.FailedRetryable -> out.message
+                                }
+                                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onAddSnippet = { trigger, expansion ->
+                        scope.launch {
+                            if (BoloSessionHolder.historyRepo.addSnippet(trigger, expansion) != null) {
+                                Toast.makeText(this@MainActivity, "Saved voice snippet.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onDeleteSnippet = { id ->
+                        scope.launch { BoloSessionHolder.historyRepo.deleteSnippet(id) }
+                    },
                     onDismissNotices = { BoloSessionHolder.stateMachine.clearNotices() },
                 )
             }
@@ -277,14 +348,15 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntentTab(intent: Intent?) {
         if (intent != null && intent.hasExtra(EXTRA_INITIAL_TAB)) {
-            initialTabState.intValue = intent.getIntExtra(EXTRA_INITIAL_TAB, TAB_HOME).coerceIn(0, 2)
+            initialTabState.intValue = intent.getIntExtra(EXTRA_INITIAL_TAB, TAB_HOME).coerceIn(0, 3)
         }
     }
 
     companion object {
         const val EXTRA_INITIAL_TAB = "extra_initial_tab"
         const val TAB_HOME = 0
-        const val TAB_MODES = 1
-        const val TAB_SETUP = 2
+        const val TAB_HISTORY = 1
+        const val TAB_MODES = 2
+        const val TAB_SETUP = 3
     }
 }

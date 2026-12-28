@@ -116,3 +116,13 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 - **Date Decided:** 2026-12-28 (owner selected `"পথ ২"`)
 - **Status:** **Approved & LOCKED** *(supersedes Chunk 3 Accessibility auto-paste in `PLAN.md` §6.5, §10 & `CONTRACT.md` §5.2; preserved on tag `sads-checkpoint-chunk3-20261228-1706`)*
 - **Decision:** Remove `BoloPasteAccessibilityService` and `BIND_ACCESSIBILITY_SERVICE` from the app so sideloaded GitHub Releases (`v0.3.2+`) and 1-tap in-app updates install cleanly on OnePlus 11R (Android 16 / Bangladesh region) without being hard-blocked by Google Play Protect's Enhanced Fraud Protection (*"App blocked to protect your device"* with no *"Install anyway"* button). Dictation delivers reliably to `ClipboardManager` (plus optional in-app share/copy and Restricted Settings guide kept solely for `SYSTEM_ALERT_WINDOW`).
+
+
+### D-19 — Chunk 4 Navigation (`Home | History | Modes | Setup`), Focused Home Studio & Zero In-App Overlay Conflict
+- **Date Decided:** 2026-12-28 (owner reply: `"A"` after physical OnePlus 11R live feedback)
+- **Status:** **Approved & LOCKED**
+- **Decision:**
+  - Replace the top 3-pill tab strip with an Android 16 Material 3 bottom **`NavigationBar`** (`Home` | `History` | `Modes` | `Setup`).
+  - Redesign `Home` (`TAB_HOME = 0`) as a focused dictation studio: compact top bar with `Bolo` mark + active preset + 1-tap `Orb Active / Orb Off` toggle pill (removing the redundant floating-orb explainer card from Home), a single thumb-friendly Studio Record/Control card (idle tap-to-speak swapping in-place to 14-bar waveform, timer, `Undo`, `Stop`, `Send`), compact `Mode • Output Language • Edit Clipboard` preset bar, Latest Result card (`Final / Original`, `Copy`, `Share`, `Re-roll`), and `Recent History` preview (`"See all in History"`).
+  - Strictly suppress overlay windows (`orbHost`, `QuickBallMenu`, and `RecordingControlBar`) whenever `BoloSessionHolder.appInForeground == true`, even while a recording/session is active, eliminating overlapping in-app + overlay popups.
+  - Persist local history (`DictationHistoryEntity`), Voice Snippets (`VoiceSnippetEntity`), and offline pending queue metadata (`PendingSessionEntity` / `PendingSegmentEntity`) in Room SQLite (`bolo.db`, strictly excluded from cloud backup & D2D transfer) with instant full-text search, filters (`All | Pinned | Queued`), 30/60/90/Forever retention, 1-tap Re-process, Stage 2 `503` backup Flash model fallback, and `AQ....` / `AIza...` key diagnostics.

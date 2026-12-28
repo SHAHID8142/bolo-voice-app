@@ -297,12 +297,14 @@ class DictationStateMachine(
     }
 
     /**
-     * Chunk 2 Send action: compresses PCM -> Opus, runs 2-stage Gemini pipeline + fallback chain,
-     * copies result to clipboard, and wipes disk segments ONLY on successful delivery (Contract S7 & §4).
+     * Chunk 2/4 Send action: compresses PCM -> Opus, runs 2-stage Gemini pipeline + fallback chain,
+     * copies result to clipboard, records History / enqueues offline retry, and clears active segments.
      */
     suspend fun sendWithPipeline(
         pipeline: DictationPipeline,
         settings: BoloSettings,
+        onDelivered: (suspend (DictationDeliveryResult) -> Unit)? = null,
+        onQueueOffline: (suspend (sessionId: String, createdAtMs: Long, segments: List<StoredSegment>, clipboardCtx: String?, errorMessage: String) -> Boolean)? = null,
     ): DictationDeliveryResult? {
         val snapshot = mutex.withLock {
             val cur = _state.value
@@ -315,43 +317,71 @@ class DictationStateMachine(
                 errorNotice = null,
                 statusNotice = "Transcribing and polishing...",
             )
-            Triple(sid, cur.segments, cur.pendingClipboardContext)
+            SnapshotForSend(sid, cur.sessionCreatedAtMs, cur.segments, cur.pendingClipboardContext)
         }
 
-        val (sessionId, segments, clipboardCtx) = snapshot
         val outcome = pipeline.processSegments(
-            sessionId = sessionId,
-            segments = segments,
+            sessionId = snapshot.sessionId,
+            segments = snapshot.segments,
             settings = settings,
-            clipboardContext = clipboardCtx,
+            clipboardContext = snapshot.clipboardCtx,
         )
 
-        return mutex.withLock {
-            when (outcome) {
-                is PipelineOutcome.Delivered -> {
-                    store.clearSession(sessionId)
+        return when (outcome) {
+            is PipelineOutcome.Delivered -> {
+                onDelivered?.invoke(outcome.result)
+                mutex.withLock {
+                    store.clearSession(snapshot.sessionId)
                     _state.value = DictationSessionState(
                         lastResult = outcome.result,
                         statusNotice = DeliveryMessageFormatter.formatStatusNotice(outcome.result),
                     )
                     outcome.result
                 }
-                is PipelineOutcome.FailedRetryable -> {
-                    val cur = _state.value
-                    _state.value = cur.copy(
-                        phase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE,
-                        statusNotice = null,
-                        errorNotice = outcome.message,
+            }
+            is PipelineOutcome.FailedRetryable -> {
+                val queued = if (outcome.keepSegmentsOnDisk && onQueueOffline != null) {
+                    onQueueOffline.invoke(
+                        snapshot.sessionId,
+                        snapshot.createdAtMs,
+                        snapshot.segments,
+                        snapshot.clipboardCtx,
+                        outcome.message,
                     )
+                } else {
+                    false
+                }
+                mutex.withLock {
+                    val cur = _state.value
+                    if (queued) {
+                        _state.value = DictationSessionState(
+                            lastResult = cur.lastResult,
+                            statusNotice = "Saved to History queue — auto-sends when back online.",
+                        )
+                    } else {
+                        _state.value = cur.copy(
+                            phase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE,
+                            statusNotice = null,
+                            errorNotice = outcome.message,
+                        )
+                    }
                     null
                 }
             }
         }
     }
 
+    private data class SnapshotForSend(
+        val sessionId: String,
+        val createdAtMs: Long,
+        val segments: List<StoredSegment>,
+        val clipboardCtx: String?,
+    )
+
     suspend fun rerollLastResult(
         pipeline: DictationPipeline,
         settings: BoloSettings,
+        onDelivered: (suspend (DictationDeliveryResult) -> Unit)? = null,
     ): DictationDeliveryResult? {
         val prev = mutex.withLock {
             val cur = _state.value
@@ -361,6 +391,9 @@ class DictationStateMachine(
             existing
         }
         val outcome = pipeline.rerollText(prev, settings)
+        if (outcome is PipelineOutcome.Delivered) {
+            onDelivered?.invoke(outcome.result)
+        }
         return mutex.withLock {
             val cur = _state.value
             when (outcome) {
@@ -384,26 +417,28 @@ class DictationStateMachine(
         }
     }
 
-    /**
-     * Chunk 1 Send action: atomically joins stored 16 kHz PCM segments into a verified WAV bundle on disk.
-     * Prevents double-Send races (Contract S7). Chunk 2 wires Opus encoding + Gemini upload here.
-     */
+    suspend fun publishDeliveredFromQueue(result: DictationDeliveryResult) = mutex.withLock {
+        val cur = _state.value
+        _state.value = cur.copy(
+            lastResult = result,
+            statusNotice = "Delivered queued dictation & copied to clipboard.",
+            errorNotice = null,
+        )
+    }
+
+    /** Chunk 1 helper: joins stored 16 kHz PCM segments into a WAV bundle. */
     suspend fun prepareBundleForSend(): JoinedAudioBundle? = mutex.withLock {
         val cur = _state.value
-        if (cur.phase == DictationPhase.PREPARING_SEND || cur.isRecording || cur.segments.isEmpty()) {
-            return@withLock null
-        }
+        if (cur.phase == DictationPhase.PREPARING_SEND || cur.isRecording || cur.segments.isEmpty()) return@withLock null
         val sessionId = cur.sessionId ?: return@withLock null
         _state.value = cur.copy(phase = DictationPhase.PREPARING_SEND, errorNotice = null)
-
-        val result = runCatching { store.joinSegmentsToWav(sessionId, cur.segments) }
-        return@withLock result.fold(
+        return@withLock runCatching { store.joinSegmentsToWav(sessionId, cur.segments) }.fold(
             onSuccess = { bundle ->
                 store.clearSession(sessionId)
                 val kb = (bundle.totalBytes / 1024L).coerceAtLeast(1L)
                 _state.value = DictationSessionState(
                     lastPreparedBundle = bundle,
-                    statusNotice = "Saved ${bundle.segmentCount} segment(s) (${formatDuration(bundle.totalDurationMs)}, ${kb} KB WAV). Gemini send arrives in Chunk 2.",
+                    statusNotice = "Saved ${bundle.segmentCount} segment(s) (${formatDuration(bundle.totalDurationMs)}, ${kb} KB WAV).",
                 )
                 bundle
             },
@@ -418,15 +453,7 @@ class DictationStateMachine(
     }
 
     suspend fun reportError(message: String) = mutex.withLock {
-        val cur = _state.value
-        val fallbackPhase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE
-        _state.value = cur.copy(
-            phase = fallbackPhase,
-            activeClipDurationMs = 0L,
-            isSlideCancelArmed = false,
-            isSlideLockArmed = false,
-            errorNotice = message,
-        )
+        reportErrorImmediate(message)
     }
 
     /** Non-suspending error publication for pre-FGS permission gates (Contract S13). */
