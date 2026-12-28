@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Bolo</string>
     <string name="qs_tile_label">Bolo</string>
+    <string name="accessibility_service_desc">Pastes Bolo dictation at your active cursor via ACTION_PASTE. Never reads screen contents, passwords, or keystrokes.</string>
 </resources>

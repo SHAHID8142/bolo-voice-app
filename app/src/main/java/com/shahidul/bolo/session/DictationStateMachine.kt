@@ -1,9 +1,9 @@
 package com.shahidul.bolo.session
 
+import com.shahidul.bolo.ai.DeliveryMessageFormatter
 import com.shahidul.bolo.ai.DictationDeliveryResult
 import com.shahidul.bolo.ai.DictationPipeline
 import com.shahidul.bolo.ai.PipelineOutcome
-import com.shahidul.bolo.ai.Stage2Status
 import com.shahidul.bolo.audio.JoinedAudioBundle
 import com.shahidul.bolo.audio.SegmentDiskStore
 import com.shahidul.bolo.audio.StoredSegment
@@ -330,18 +330,9 @@ class DictationStateMachine(
             when (outcome) {
                 is PipelineOutcome.Delivered -> {
                     store.clearSession(sessionId)
-                    val sec = String.format(Locale.US, "%.1fs", outcome.result.totalElapsedMs / 1000.0)
-                    val notice = when (outcome.result.stage2Status) {
-                        Stage2Status.FALLBACK_STAGE1_ONLY ->
-                            "Copied Stage 1 transcript ($sec). Flash was busy — tap Re-roll to polish."
-                        Stage2Status.SKIPPED_INSTANT_RAW ->
-                            "Copied raw transcript to clipboard ($sec)."
-                        Stage2Status.APPLIED ->
-                            "Copied to clipboard ($sec)."
-                    }
                     _state.value = DictationSessionState(
                         lastResult = outcome.result,
-                        statusNotice = notice,
+                        statusNotice = DeliveryMessageFormatter.formatStatusNotice(outcome.result),
                     )
                     outcome.result
                 }

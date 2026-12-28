@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.shahidul.bolo.R
+import com.shahidul.bolo.accessibility.BoloPasteAccessibilityService
 import com.shahidul.bolo.ui.components.PermissionItemSpec
 import com.shahidul.bolo.ui.components.PermissionStatus
 
@@ -21,6 +22,8 @@ data class Chunk1PermissionSnapshot(
     val hasNotifications: Boolean,
     val hasBluetooth: Boolean,
     val hasBatteryExempt: Boolean,
+    val hasAccessibility: Boolean = false,
+    val accessibilityWasEnabled: Boolean = false,
 ) {
     fun toDisplayItems(): List<PermissionItemSpec> = listOf(
         PermissionItemSpec(
@@ -53,11 +56,25 @@ data class Chunk1PermissionSnapshot(
             reason = "Prevent OnePlus from stopping the idle floating orb.",
             status = if (hasBatteryExempt) PermissionStatus.GRANTED else PermissionStatus.PENDING,
         ),
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_touch_app,
+            title = "Auto-paste accessibility",
+            reason = when {
+                hasAccessibility -> "Ready to paste at cursor (passwords strictly blocked)."
+                accessibilityWasEnabled -> "Turned off after OS update or reboot. Tap to re-enable."
+                else -> "Optional: insert dictation directly at cursor."
+            },
+            status = when {
+                hasAccessibility -> PermissionStatus.GRANTED
+                accessibilityWasEnabled -> PermissionStatus.DENIED_FALLBACK
+                else -> PermissionStatus.PENDING
+            },
+        ),
     )
 }
 
 object PermissionHelpers {
-    fun readSnapshot(context: Context): Chunk1PermissionSnapshot {
+    fun readSnapshot(context: Context, accessibilityWasEnabled: Boolean = false): Chunk1PermissionSnapshot {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val hasMic = ContextCompat.checkSelfPermission(
             context,
@@ -76,12 +93,15 @@ object PermissionHelpers {
             Manifest.permission.BLUETOOTH_CONNECT,
         ) == PackageManager.PERMISSION_GRANTED
 
+        val hasA11y = BoloPasteAccessibilityService.isServiceEnabled(context)
         return Chunk1PermissionSnapshot(
             hasMic = hasMic,
             hasOverlay = Settings.canDrawOverlays(context),
             hasNotifications = hasNotif,
             hasBluetooth = hasBt,
             hasBatteryExempt = pm.isIgnoringBatteryOptimizations(context.packageName),
+            hasAccessibility = hasA11y,
+            accessibilityWasEnabled = accessibilityWasEnabled || hasA11y,
         )
     }
 
@@ -129,5 +149,12 @@ object PermissionHelpers {
             Uri.parse("package:${context.packageName}"),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
+    }
+
+    fun openAccessibilitySettings(context: Context) {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure { openAppInfo(context) }
     }
 }

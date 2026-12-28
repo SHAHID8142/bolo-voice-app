@@ -265,3 +265,28 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 - **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `72505e6060b4`).
 - **Checkpoint & Push:** Pushing Chunk 2 + shadow fix + gate closure to `origin/main` and tagging `sads-checkpoint-chunk2-20261228-1637`.
 - **Next Step:** Begin **Chunk 3 — Accessibility Auto-Paste at Cursor**.
+
+
+---
+
+## 2026-12-28 16:48 +06:00 — Chunk 3 Built, Runtime-Verified on Android 16 Emulator & Ready for Gate Approval
+- **Agent / Model:** Antigravity
+- **Task / Phase:** `Gate` — **Chunk 3** (Accessibility Auto-Paste at Cursor, Password/PIN Hard Block, OS-Update Disable Detector & Android 13–16 Restricted Settings Guide).
+- **Official Docs Verified Today (`2026-12-28`):**
+  - Android `AccessibilityService` manifest meta-data (`android:name="android.accessibilityservice"`, `SERVICE_META_DATA`), `canRetrieveWindowContent`, `flagRetrieveInteractiveWindows`, `ACTION_PASTE` (`AccessibilityNodeInfo`), `InputType` class/variation bitmasks (`TYPE_MASK_CLASS` before `TYPE_MASK_VARIATION` so `TYPE_TEXT_VARIATION_URI` `0x10` is not confused with `TYPE_NUMBER_VARIATION_PASSWORD` `0x10`).
+  - `androidx.test:runner:1.7.0` and `androidx.test.ext:junit:1.3.0` (latest stable pinned for `androidTestImplementation` only).
+- **What Was Built (all main Kotlin files < 500 lines):**
+  - `res/xml/accessibility_service_config.xml` + `AndroidManifest.xml` (`BoloPasteAccessibilityService`, `BIND_ACCESSIBILITY_SERVICE`, `typeWindowStateChanged|typeViewFocused`, `notificationTimeout="100"`, `android:name="android.accessibilityservice"`).
+  - `accessibility/AccessibilityPasteGuard.kt` (pure-Kotlin bitmask guard: blocks `isPassword` + all 4 text/web/visible/numeric password variations, skips own app, enforces editable/enabled + `ACTION_PASTE`).
+  - `accessibility/BoloPasteAccessibilityService.kt` (on-demand `FOCUS_INPUT` lookup with active window + `windows` fallback; strictly executes cursor-preserving `ACTION_PASTE`; zero `ACTION_SET_TEXT`, zero screen/keystroke storage).
+  - `data/OverlayPrefs.kt` (`accessibilityWasEnabled` persistence) + `MainActivity.kt` (`ON_RESUME` status sync + Accessibility settings intent).
+  - `ui/home/BoloAccessibilitySetupCard.kt`, `PermissionHelpers.kt`, `BoloSetupTab.kt`, `BoloHomeScreen.kt`, `BoloResultCard.kt` (6th permission row `Auto-paste accessibility`, green active card, amber OS-update disable banner with `Re-enable`, unified 4-step Android 15/16 Restricted Settings guide with `Accessibility` + `Open App Info` CTAs, subtle result card paste indicator).
+  - `ai/DictationPipeline.kt` (`deliverText`: Clipboard write -> 35ms settle -> `attemptPasteAtCursor` on `Dispatchers.Main.immediate`; `rerollText` keeps `allowAutoPaste = false`; `DeliveryMessageFormatter`), `DictationStateMachine.kt`, `OverlayKeepAliveService.kt`, `MicRecordingService.kt`.
+- **Defect Caught & Fixed During Live Testing:**
+  - `dumpsys accessibility` exposed `capabilities=0` due to `<meta-data android:name="android.accessibilityservice.AccessibilityService">` instead of `"android.accessibilityservice"`. Fixed manifest `meta-data` name and re-verified `dumpsys accessibility`: `feedbackType[FEEDBACK_GENERIC], capabilities=1, eventTypes=[TYPE_VIEW_FOCUSED, TYPE_WINDOW_STATE_CHANGED], notificationTimeout=100`.
+- **Verification Evidence (EXTRACTED):**
+  - `rg -n "ACTION_SET_TEXT" app/src/main/` → 0 code calls (comment note only).
+  - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`--rerun-tasks`) + `./gradlew :app:connectedDebugAndroidTest` on `emulator-5554` (Android 16): 20/20 JVM unit tests (`AccessibilityPasteGuardTest` 3/3, `DictationStateMachineTest` 5/5, `GeminiPipelineTest` 7/7, `UpdaterSecurityTest` 5/5), 2/2 live Android 16 instrumentation tests (`"Hello  world"` cursor index 6 + `"Bolo"` → `"Hello Bolo world"` with clipboard intact; text password + numeric PIN `EditText` → `PASSWORD_BLOCKED` untouched; own-app `EditText` → `OWN_APP_SKIPPED`), `lintDebug` 0 errors, R8 release APK `2.8 MB`, live emulator Setup state screenshots (`docs/previews/chunk3/chunk3-setup-{a11y,enabled,auto-disabled}.png`), real Settings (`AccessibilitySettingsActivity` & `SpaActivity` App Info) launch verified, zero crashes in `logcat`.
+- **Honest Untested Notes:**
+  - End-to-end auto-paste inside real WhatsApp / OnePlus OxygenOS sideloaded Restricted Settings unlock requires physical OnePlus 11R owner verification (verified against Android 16 framework `EditText` + Accessibility service binding on `emulator-5554`).
+- **Next Step:** Commit Chunk 3 locally (unpushed until gate approval), bind `Evidence commit`, run `sads-gate.mjs`, and **STOP** for Owner approval at Chunk 3 Gate.

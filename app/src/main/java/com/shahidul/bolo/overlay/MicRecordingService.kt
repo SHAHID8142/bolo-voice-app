@@ -10,8 +10,10 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.shahidul.bolo.ai.DeliveryMessageFormatter
 import com.shahidul.bolo.audio.BluetoothAudioRouter
 import com.shahidul.bolo.audio.PcmAudioRecorder
 import com.shahidul.bolo.session.BoloSessionHolder
@@ -183,10 +185,15 @@ class MicRecordingService : Service() {
                 interruptionNotice = interruptionNotice,
             )
             if (shouldAutoSendQuick) {
-                BoloSessionHolder.stateMachine.sendWithPipeline(
+                val res = BoloSessionHolder.stateMachine.sendWithPipeline(
                     BoloSessionHolder.pipeline,
                     BoloSessionHolder.prefs.settings.value,
                 )
+                val msg = DeliveryMessageFormatter.formatToast(
+                    res,
+                    BoloSessionHolder.stateMachine.state.value.errorNotice,
+                )
+                Toast.makeText(this@MicRecordingService, msg, Toast.LENGTH_SHORT).show()
             }
             stopForegroundCleanly()
         }

@@ -62,14 +62,23 @@ class MainActivity : ComponentActivity() {
             var selectedTab by rememberSaveable { mutableIntStateOf(initialTabState.intValue) }
             LaunchedEffect(initialTabState.intValue) { selectedTab = initialTabState.intValue }
 
-            var permissions by remember { mutableStateOf(PermissionHelpers.readSnapshot(this)) }
+            var permissions by remember {
+                mutableStateOf(PermissionHelpers.readSnapshot(this, settings.accessibilityWasEnabled))
+            }
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val obs = LifecycleEventObserver { _, event ->
                     when (event) {
                         Lifecycle.Event.ON_RESUME -> {
                             BoloSessionHolder.setAppInForeground(true)
-                            permissions = PermissionHelpers.readSnapshot(this@MainActivity)
+                            val snap = PermissionHelpers.readSnapshot(
+                                this@MainActivity,
+                                BoloSessionHolder.prefs.settings.value.accessibilityWasEnabled,
+                            )
+                            permissions = snap
+                            if (snap.hasAccessibility) {
+                                BoloSessionHolder.prefs.setAccessibilityWasEnabled(true)
+                            }
                             BoloSessionHolder.refreshInstallPermissionIfReady()
                         }
                         Lifecycle.Event.ON_PAUSE -> {
@@ -88,7 +97,10 @@ class MainActivity : ComponentActivity() {
             val runtimePermLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission(),
             ) {
-                permissions = PermissionHelpers.readSnapshot(this@MainActivity)
+                permissions = PermissionHelpers.readSnapshot(
+                    this@MainActivity,
+                    BoloSessionHolder.prefs.settings.value.accessibilityWasEnabled,
+                )
             }
 
             val systemDark = isSystemInDarkTheme()
@@ -220,8 +232,10 @@ class MainActivity : ComponentActivity() {
                             }
                             3 -> runtimePermLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                             4 -> PermissionHelpers.openBatteryAndAutoLaunchSettings(this)
+                            5 -> PermissionHelpers.openAccessibilitySettings(this)
                         }
                     },
+                    onOpenAccessibilitySettings = { PermissionHelpers.openAccessibilitySettings(this) },
                     onOpenAppInfo = { PermissionHelpers.openAppInfo(this) },
                     onCheckUpdates = { BoloSessionHolder.updater.checkNow() },
                     onDownloadUpdate = { BoloSessionHolder.updater.downloadAndVerify() },

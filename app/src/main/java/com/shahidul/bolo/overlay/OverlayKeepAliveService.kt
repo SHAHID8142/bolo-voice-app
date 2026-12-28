@@ -25,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.shahidul.bolo.MainActivity
+import com.shahidul.bolo.ai.DeliveryMessageFormatter
 import com.shahidul.bolo.session.BoloSessionHolder
 import com.shahidul.bolo.session.DictationPhase
 import com.shahidul.bolo.session.DictationStateMachine
@@ -397,11 +398,10 @@ class OverlayKeepAliveService : Service() {
                 BoloSessionHolder.pipeline,
                 BoloSessionHolder.prefs.settings.value,
             )
-            val msg = if (res != null) {
-                "Copied to clipboard \u2014 paste it."
-            } else {
-                BoloSessionHolder.stateMachine.state.value.errorNotice ?: "Could not send audio."
-            }
+            val msg = DeliveryMessageFormatter.formatToast(
+                res,
+                BoloSessionHolder.stateMachine.state.value.errorNotice,
+            )
             showToast(msg)
         }
     }

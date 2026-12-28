@@ -24,6 +24,7 @@ data class BoloSettings(
     val stage2Model: String = DEFAULT_STAGE2_MODEL,
     val instantRawOneStep: Boolean = false,
     val spokenInstructionEnabled: Boolean = true,
+    val accessibilityWasEnabled: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_STAGE1_MODEL = "gemini-transcribe-1"
@@ -63,6 +64,7 @@ class OverlayPrefs(context: Context) {
             ?: BoloSettings.DEFAULT_STAGE2_MODEL,
         instantRawOneStep = prefs.getBoolean(KEY_INSTANT_RAW, false),
         spokenInstructionEnabled = prefs.getBoolean(KEY_SPOKEN_INSTR, true),
+        accessibilityWasEnabled = prefs.getBoolean(KEY_A11Y_WAS_ENABLED, false),
     )
 
     fun setThemeMode(mode: BoloThemeMode) = edit {
@@ -135,6 +137,14 @@ class OverlayPrefs(context: Context) {
         _settings.update { it.copy(spokenInstructionEnabled = enabled) }
     }
 
+    fun setAccessibilityWasEnabled(wasEnabled: Boolean) {
+        if (_settings.value.accessibilityWasEnabled == wasEnabled) return
+        edit {
+            putBoolean(KEY_A11Y_WAS_ENABLED, wasEnabled)
+            _settings.update { it.copy(accessibilityWasEnabled = wasEnabled) }
+        }
+    }
+
     private inline fun edit(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()
     }
@@ -154,5 +164,6 @@ class OverlayPrefs(context: Context) {
         private const val KEY_STAGE2_MODEL = "stage2_model"
         private const val KEY_INSTANT_RAW = "instant_raw_one_step"
         private const val KEY_SPOKEN_INSTR = "spoken_instruction_enabled"
+        private const val KEY_A11Y_WAS_ENABLED = "accessibility_was_enabled"
     }
 }

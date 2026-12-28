@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
+import com.shahidul.bolo.accessibility.PasteOutcome
 import com.shahidul.bolo.ai.DictationDeliveryResult
 import com.shahidul.bolo.ai.Stage2Status
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
@@ -80,10 +81,15 @@ internal fun DictationResultCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = scheme.onSurface,
                     )
+                    val pasteTag = when (result.pasteOutcome) {
+                        PasteOutcome.PASTED_AT_CURSOR -> " \u2022 Pasted at cursor"
+                        PasteOutcome.PASSWORD_BLOCKED -> " \u2022 Password blocked"
+                        else -> ""
+                    }
                     val routeText = when (result.stage2Status) {
-                        Stage2Status.APPLIED -> "${result.stage1Model} \u2192 ${result.stage2Model}"
-                        Stage2Status.SKIPPED_INSTANT_RAW -> "${result.stage1Model} (Instant Raw)"
-                        Stage2Status.FALLBACK_STAGE1_ONLY -> "Stage 1 fallback (Flash busy) \u2022 tap Re-roll"
+                        Stage2Status.APPLIED -> "${result.stage1Model} \u2192 ${result.stage2Model}$pasteTag"
+                        Stage2Status.SKIPPED_INSTANT_RAW -> "${result.stage1Model} (Instant Raw)$pasteTag"
+                        Stage2Status.FALLBACK_STAGE1_ONLY -> "Stage 1 fallback (Flash busy) \u2022 tap Re-roll$pasteTag"
                     }
                     Text(
                         text = routeText,
