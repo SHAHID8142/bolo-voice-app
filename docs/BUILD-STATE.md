@@ -24,7 +24,7 @@
 
 ## Signed Release Status
 
-- **Latest GitHub Release:** [`v0.3.0`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.0) (`2026-12-28T11:17:08Z`, `versionCode=300`, `2,919,116 B` R8 APK + `SHA256SUMS.txt`), verified via GitHub Actions `Run 52283175386`, `apksigner`, `shasum`, and live emulator `Check` (`You're up to date (v0.3.0).`).
+- **Latest GitHub Release:** [`v0.3.1`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.1) (`versionCode=301`, `2,932,671 B` R8 APK + `SHA256SUMS.txt`), `v2` signing matching debug scheme + clean changelog; verified live via GitHub Actions `Run 52286406173`, `apksigner`, `shasum`, and live emulator `v0.3.0 -> v0.3.1` 1-tap in-app update (`Build 301`).
 
 ## Chunk Roadmap Status
 

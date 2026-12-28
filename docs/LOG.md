@@ -317,3 +317,17 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Downloaded asset checked with `shasum -a 256` (exact match) and `apksigner verify --print-certs` (`CN=Shahidul Islam, O=Bolo, C=BD`, SHA-256 `1c3a73d7a895fe6ae11dfe3831a35a1e7ef70257e8213031ff7bb5448436a0a1`).
   - Installed `com.shahidul.bolo` (`versionCode=300`, `versionName=0.3.0`) on `emulator-5554` (Android 16), opened `Setup -> App updates -> Check` → live UI displayed `"You're up to date (v0.3.0)."` with zero R8 crashes in `logcat`.
 - **Next Step:** Owner installs `bolo-v0.3.0.apk` once on OnePlus 11R (replacing/separate from `.debug`), then say `"Start Chunk 4"` to begin Room 30-day history, Retry Queue, & Voice Snippets.
+
+
+---
+
+## 2026-12-28 17:40 +06:00 — Signed GitHub Release `v0.3.1` Published & Live 1-Tap In-App Update (`v0.3.0 -> v0.3.1`) Verified
+- **Trigger:** Owner reported `App not installed.` on OnePlus 11R with `v0.3.0` (`v3`+`SourceStamp` signing) and raw `**Full Changelog**` markdown in old debug updater view.
+- **Changes (`ebc4378`):**
+  - `app/build.gradle.kts`: Configured `enableV1Signing = true`, `enableV2Signing = true`, `enableV3Signing = false` so signed releases match the exact `APK Signature Scheme v2` block used by working debug builds while preserving owner's `bolo-release.jks` cert (`1c3a73d7a895...`).
+  - `updater/UpdateContractParser.kt` + `UpdaterSecurityTest.kt`: Sanitized release note Markdown (`**`, `` ` ``, `#`) so updater cards render plain text.
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 1m 30s` (`20/20` unit tests PASS, 0 lint errors).
+  - GitHub Actions `.github/workflows/release.yml` (`Run 52286406173`, `2m54s`) published [`v0.3.1`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.1): `bolo-v0.3.1.apk` (`2,932,671 B`, SHA-256 `a547b755d1012291dddc3f210740698d49ec69267b1ae692d2dad86a11c4e968`) + `SHA256SUMS.txt` (`82 B`), `apksigner verify` `v2=true, v3=false` PASS.
+  - **Live Android 16 1-Tap Update Test (`emulator-5554`):** Launched `Bolo v0.3.0` (`Build 300`) → `Setup → App updates → Check` detected `v0.3.1` → `Download` verified SHA-256 + cert → `Install` opened `com.google.android.packageinstaller` (`Update this app? Bolo`) → `Update` upgraded cleanly in-place to `com.shahidul.bolo` `versionCode=301`, `versionName=0.3.1` (`Build 301`).
+- **Next Step:** Owner installs `bolo-v0.3.1.apk` on OnePlus 11R (or connects via USB `adb` if OxygenOS still rejects with a hidden `INSTALL_FAILED_*` code), then proceed to **Chunk 4**.
