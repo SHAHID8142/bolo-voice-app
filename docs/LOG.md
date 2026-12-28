@@ -211,3 +211,33 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 - **Checkpoint & Push:** Pushing Chunk 1B + perf/UX polish + gate closure to `origin/main` and tagging `sads-checkpoint-chunk1b-20261228-1441`.
 - **APK Handed Over:** `app/build/outputs/apk/debug/app-debug.apk` (31 MB debug build, installable immediately on OnePlus 11R); signed `2.1 MB` Release APK available once owner runs 1-time keystore setup (`docs/RELEASE-SIGNING.md`).
 - **Next Step:** Ready to start **Chunk 2** (Gemini 2-stage Promito Bangla + Translate & Polish + Tink/Keystore API Key Vault) on owner's go-ahead.
+
+---
+
+## 2026-12-28 16:04 +06:00 — Chunk 2 Built, Live-Verified on Android 16 Emulator & Ready for Gate Approval
+- **Agent / Model:** Antigravity
+- **Task / Phase:** `Gate` — **Chunk 2** (Two-stage Gemini pipeline, Promito Bangla, Translate+Polish, Tink+Keystore API key vault, Custom Vocabulary, PT Quota Meter, Edit Clipboard & Re-roll).
+- **Official Docs Verified Today (`2026-12-28`):**
+  - `com.google.crypto.tink:tink-android:1.24.0` + `androidx.datastore:datastore:1.3.0` (latest stable pinned in `gradle/libs.versions.toml`).
+  - Gemini Interactions API (`POST /v1beta/interactions`, `Api-Revision: 2026-05-20`) is required for `gemini-transcribe-1` `generation_config.transcription_config` (`mode: {"type": "smart"|"verbatim"}` + `custom_vocabulary` up to 1,000 terms); `/v1beta/models/...:generateContent` rejects `transcription_config` with HTTP 400 (`Unknown name`)!
+  - Gemini `:generateContent` REST discovery verified `ThinkingConfig.thinkingBudget: 0` for Stage 2 Flash.
+- **What Was Built (all Kotlin files < 500 lines):**
+  - `data/ApiKeyVault.kt` (Tink `StreamingAead` + Android Keystore `AES256_GCM_HKDF_4KB` + DataStore `bolo_api_keys.enc`, off-UI-thread lazy Keystore init, masked `toString()`, reorder + delete + live Test).
+  - `data/QuotaMeterStore.kt` (midnight `America/Los_Angeles` PT daily request & HTTP error meter split by Stage 1/2 per key & model).
+  - `data/CustomVocabAndModesStore.kt` (1,000-term cap, top-100 priority note, case-insensitive dedupe, custom modes capped at 600 chars).
+  - `data/OverlayPrefs.kt` (editable `stage1Model` = `gemini-transcribe-1`, `stage2Model` = `gemini-3.8-flash`, `instantRawOneStep`, `spokenInstructionEnabled`).
+  - `ai/OpusAudioEncoder.kt` (16 kHz mono 24 kbps Ogg/Opus via `MediaCodec` + `MediaMuxer` with non-blocking output drain & monotonic multi-segment PTS, automatic AAC M4A → WAV fallbacks).
+  - `ai/PromitoPromptBuilder.kt`, `ai/GeminiRestClient.kt` (strict `x-goog-api-key` header auth, skips `thought: true` parts/steps, parses `:generateContent` + Interactions `steps`/`outputs` + array errors), `ai/DictationPipeline.kt` (fallback chain + non-rotation on offline errors + immediate Stage 1 fallback + temp audio wipe + clipboard + 1-tap `rerollText`).
+  - UI & service wiring: `DictationStateMachine.kt` (476 lines), `BoloDictateTab.kt` (366 lines, split out of `BoloHomeScreen.kt` 279 lines), `BoloResultCard.kt` (174 lines, `Final|Original`, matra-safe Promito Bangla, `Copy/Share/Re-roll`), `BoloAiSettingsCards.kt` (469 lines, OnePlus Android 16 Restricted Settings unlock card, free-tier privacy notice, Tink key card, PT Quota Meter, starter vocab chips), `ManualModesStudio.kt` (474 lines, custom mode dialog & delete), `OverlayKeepAliveService.kt` (499 lines, Quick Ball `Edit Clipboard` + custom mode label resolution).
+- **Defects Caught & Fixed During Verification:**
+  1. **Gemini `transcription_config` schema mismatch (caught by live PT quota test):** `:generateContent` rejected `transcription_config` (`requestCount: 2`); switched `gemini-transcribe-1` Stage 1 to `POST /v1beta/interactions` (`requestCount: 1` confirmed live) + JSONArray error parser + `steps[]`/`outputs[]` extractors.
+  2. **Opus multi-segment PTS & encode speed (caught on device):** Removed 0-byte segment-boundary buffer (`pts=0L`) and replaced blocking `10ms` output waits with non-blocking output draining (`~6s → <2.5s` for 41s audio on emulator).
+  3. **R8 Tink release bloat (caught by release APK audit):** Replaced `-keep class com.google.crypto.tink.** { *; }` with Tink's embedded `META-INF/proguard/protobuf.pro`, cutting R8 release APK from `5.0 MB → 2.8 MB` (`-44%`).
+  4. **Android 16 Restricted Settings UX (owner screenshot proof):** Surfaced `RestrictedSettingsUnlockCard` with 1-tap `Open App Info` whenever `Display over other apps` is off.
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --rerun-tasks :app:testDebugUnitTest` → `BUILD SUCCESSFUL in 1m 40s` (`17/17` unit tests PASS: `DictationStateMachineTest` 5/5, `GeminiPipelineTest` 7/7, `UpdaterSecurityTest` 5/5; `lintDebug` PASS 0 errors; R8 release APK `2.8 MB`).
+  - Live Android 16 emulator (`emulator-5554`): `bolo_api_keys.enc` (`170 B` ciphertext, `DISK_ZERO_PLAINTEXT_LEAKS_PASS`, `LOGCAT_ZERO_KEY_LEAKS_PASS`), `2` real `.pcm` segments (`0:41`, `1.1 MB+`) compressed to `184,727 B` `.ogg` and wiped in `finally`, `bolo_quota_meter.xml` incremented cleanly (`requestCount: 1` on `gemini-transcribe-1` & `1` on `gemini-3.8-flash`), Custom Mode `Client Brief` + Vocab `MUQIME`/`SADS` persisted across kill, no-key Send preserved `seg_000.pcm` cleanly; screenshots in `docs/previews/chunk2/*.png` + `modes-translate-{light,dark}.png` inspected via `read_file`.
+- **Honest Untested / Deferred Notes:**
+  - Live end-to-end 200 OK transcription/translation with a real Google AI Studio API key awaits owner verification on OnePlus 11R (zero real keys exist in repo/test environment).
+  - Custom 3-slot Quick Ball mode re-pinning remains on the default pinned trio (`Raw`, `Polish`, `Prompt`) in this slice (manual & custom modes work via Modes/Control Bar).
+- **Next Step:** Stop at Chunk 2 Gate; await owner testing & **Approve** before pushing, tagging, and starting **Chunk 3 (Accessibility Auto-Paste at Cursor)**.

@@ -28,6 +28,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.data.BoloSettings
+import com.shahidul.bolo.data.DailyQuotaSnapshot
+import com.shahidul.bolo.data.StoredApiKey
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.PermissionOnboardingList
 import com.shahidul.bolo.ui.components.expressiveSlabShape
@@ -43,15 +45,77 @@ internal fun SetupTabContent(
     settings: BoloSettings,
     permissions: Chunk1PermissionSnapshot,
     updateState: UpdateUiState,
+    apiKeys: List<StoredApiKey>,
+    testingKeyId: String?,
+    keyTestResults: Map<String, Pair<Boolean, String>>,
+    quota: DailyQuotaSnapshot,
+    vocab: List<String>,
     onPermissionRowClick: (Int) -> Unit,
+    onOpenAppInfo: () -> Unit,
     onSelectTheme: (BoloThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleHideFullscreen: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
+    onAddApiKey: (label: String, key: String) -> Unit,
+    onRemoveApiKey: (id: String) -> Unit,
+    onMoveApiKey: (id: String, delta: Int) -> Unit,
+    onTestApiKey: (StoredApiKey) -> Unit,
+    onAddVocabTerms: (String) -> Unit,
+    onRemoveVocabTerm: (String) -> Unit,
+    onSaveModels: (stage1: String, stage2: String) -> Unit,
+    onToggleInstantRaw: (Boolean) -> Unit,
+    onToggleSpokenInstructions: (Boolean) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+
+    GeminiApiKeysSection(
+        slabBg = slabBg,
+        keys = apiKeys,
+        testingKeyId = testingKeyId,
+        testResults = keyTestResults,
+        onAddKey = onAddApiKey,
+        onRemoveKey = onRemoveApiKey,
+        onMoveKey = onMoveApiKey,
+        onTestKey = onTestApiKey,
+    )
+
+    DailyQuotaCard(slabBg = slabBg, quota = quota)
+
+    CustomVocabularySection(
+        slabBg = slabBg,
+        vocab = vocab,
+        onAddTerms = onAddVocabTerms,
+        onRemoveTerm = onRemoveVocabTerm,
+    )
+
+    AiModelsPipelineSection(
+        slabBg = slabBg,
+        settings = settings,
+        onSaveModels = onSaveModels,
+        onToggleInstantRaw = onToggleInstantRaw,
+        onToggleSpokenInstructions = onToggleSpokenInstructions,
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+        Text(
+            text = "Permissions & OnePlus setup",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        PermissionOnboardingList(
+            items = permissions.toDisplayItems(),
+            onItemClick = { idx, _ -> onPermissionRowClick(idx) },
+        )
+        if (!permissions.hasOverlay) {
+            RestrictedSettingsUnlockCard(
+                slabBg = slabBg,
+                onOpenAppInfo = onOpenAppInfo,
+            )
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
         Text(
@@ -66,19 +130,6 @@ internal fun SetupTabContent(
             onCheckUpdates = onCheckUpdates,
             onDownloadUpdate = onDownloadUpdate,
             onInstallUpdate = onInstallUpdate,
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
-        Text(
-            text = "Chunk 1 permissions & OnePlus setup",
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-        PermissionOnboardingList(
-            items = permissions.toDisplayItems(),
-            onItemClick = { idx, _ -> onPermissionRowClick(idx) },
         )
     }
 

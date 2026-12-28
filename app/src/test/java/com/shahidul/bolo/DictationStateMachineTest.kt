@@ -109,4 +109,22 @@ class DictationStateMachineTest {
         assertEquals(DictationPhase.IDLE, sm.state.value.phase)
         assertNull(store.restorePendingSession())
     }
+
+    @Test
+    fun clipboardEditArmsAndClearsOnDiscard() = runTest {
+        val store = SegmentDiskStore(tempFolder.root)
+        val sm = DictationStateMachine(store)
+
+        sm.armClipboardEdit("Hello team, meeting moved to 4 PM.")
+        assertEquals("Hello team, meeting moved to 4 PM.", sm.state.value.pendingClipboardContext)
+
+        val f = sm.beginSegment(locked = true)!!
+        f.writeBytes(ByteArray(3200) { 3 })
+        sm.finishSegment(f.absolutePath, durationMs = 900L, peakRms = 0.4f, cancelled = false)
+        assertEquals("Hello team, meeting moved to 4 PM.", sm.state.value.pendingClipboardContext)
+
+        sm.discardSession()
+        assertNull(sm.state.value.pendingClipboardContext)
+        assertEquals(DictationPhase.IDLE, sm.state.value.phase)
+    }
 }

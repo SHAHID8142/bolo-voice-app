@@ -322,12 +322,27 @@ class OverlayKeepAliveService : Service() {
         windowManager.addView(host, params)
     }
 
+    private fun showToast(msg: String) =
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
     private fun handleQuickBallAction(action: String) {
         dismissQuickBallMenu()
         when (action) {
             "quick" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = true)) showMicRequiredToast()
             "tap_toggle" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = false)) showMicRequiredToast()
-            "edit_clipboard" -> Toast.makeText(this, "Edit Clipboard arrives in Chunk 2 with Gemini.", Toast.LENGTH_SHORT).show()
+            "edit_clipboard" -> {
+                val clip = BoloSessionHolder.pipeline.readClipboardText()
+                if (clip.isNullOrBlank()) {
+                    showToast("Clipboard is empty \u2014 copy text first.")
+                } else {
+                    serviceScope.launch {
+                        BoloSessionHolder.stateMachine.armClipboardEdit(clip)
+                        if (!MicRecordingService.startRecording(this@OverlayKeepAliveService, locked = true, quickMode = false)) {
+                            showMicRequiredToast()
+                        }
+                    }
+                }
+            }
             "more_modes" -> launchMainActivity(MainActivity.TAB_MODES)
             "history" -> launchMainActivity(MainActivity.TAB_HOME)
             "settings" -> launchMainActivity(MainActivity.TAB_SETUP)
@@ -338,9 +353,8 @@ class OverlayKeepAliveService : Service() {
         }
     }
 
-    private fun showMicRequiredToast() {
-        Toast.makeText(this, "Microphone permission is required. Open Setup in Bolo.", Toast.LENGTH_SHORT).show()
-    }
+    private fun showMicRequiredToast() =
+        showToast("Microphone permission is required. Open Setup in Bolo.")
 
     private fun showControlBar() {
         if (barView != null) return
@@ -352,7 +366,10 @@ class OverlayKeepAliveService : Service() {
             setContent {
                 val settings by BoloSessionHolder.prefs.settings.collectAsState()
                 val session by BoloSessionHolder.stateMachine.state.collectAsState()
-                val modeLabel = BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label ?: "Polish"
+                val customModes by BoloSessionHolder.vocabModesStore.customModes.collectAsState()
+                val modeLabel = customModes.find { it.id == settings.activeModeId }?.label
+                    ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
+                    ?: "Polish"
                 BoloTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
                     RecordingControlBar(
                         timerText = DictationStateMachine.formatDuration(session.totalDurationMs),
@@ -371,22 +388,7 @@ class OverlayKeepAliveService : Service() {
                                 serviceScope.launch { BoloSessionHolder.stateMachine.discardSession() }
                             }
                         },
-                        onSend = {
-                            serviceScope.launch {
-                                if (session.isRecording) {
-                                    MicRecordingService.stopAndSave(this@OverlayKeepAliveService)
-                                } else {
-                                    val bundle = BoloSessionHolder.stateMachine.prepareBundleForSend()
-                                    if (bundle != null) {
-                                        Toast.makeText(
-                                            this@OverlayKeepAliveService,
-                                            "Saved ${bundle.segmentCount} segment(s) on device.",
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                }
-                            }
-                        },
+                        onSend = { sendFromControlBar(session.isRecording) },
                         modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
                     )
                 }
@@ -394,6 +396,25 @@ class OverlayKeepAliveService : Service() {
         }
         barView = view
         windowManager.addView(view, params)
+    }
+
+    private fun sendFromControlBar(currentlyRecording: Boolean) {
+        if (currentlyRecording) {
+            MicRecordingService.stopAndSave(this)
+            return
+        }
+        serviceScope.launch {
+            val res = BoloSessionHolder.stateMachine.sendWithPipeline(
+                BoloSessionHolder.pipeline,
+                BoloSessionHolder.prefs.settings.value,
+            )
+            val msg = if (res != null) {
+                "Copied to clipboard \u2014 paste it."
+            } else {
+                BoloSessionHolder.stateMachine.state.value.errorNotice ?: "Could not send audio."
+            }
+            showToast(msg)
+        }
     }
 
     private fun moveOrbBy(dx: Float, dy: Float) {
@@ -466,17 +487,13 @@ class OverlayKeepAliveService : Service() {
         const val ACTION_STOP = "com.shahidul.bolo.OVERLAY_STOP"
         private const val IDLE_DIM_DELAY_MS = 3_500L
 
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, OverlayKeepAliveService::class.java).setAction(ACTION_START),
-            )
-        }
+        fun start(context: Context) = ContextCompat.startForegroundService(
+            context,
+            Intent(context, OverlayKeepAliveService::class.java).setAction(ACTION_START),
+        )
 
-        fun stop(context: Context) {
-            context.startService(
-                Intent(context, OverlayKeepAliveService::class.java).setAction(ACTION_STOP),
-            )
-        }
+        fun stop(context: Context) = context.startService(
+            Intent(context, OverlayKeepAliveService::class.java).setAction(ACTION_STOP),
+        )
     }
 }

@@ -20,7 +20,16 @@ data class BoloSettings(
     val yFraction: Float = 0.62f,
     val overlayDesired: Boolean = false,
     val hideInFullscreen: Boolean = true,
-)
+    val stage1Model: String = DEFAULT_STAGE1_MODEL,
+    val stage2Model: String = DEFAULT_STAGE2_MODEL,
+    val instantRawOneStep: Boolean = false,
+    val spokenInstructionEnabled: Boolean = true,
+) {
+    companion object {
+        const val DEFAULT_STAGE1_MODEL = "gemini-transcribe-1"
+        const val DEFAULT_STAGE2_MODEL = "gemini-3.8-flash"
+    }
+}
 
 /**
  * Stores non-secret Chunk 1 UI and overlay preferences (excluded from backup & D2D transfer).
@@ -46,6 +55,14 @@ class OverlayPrefs(context: Context) {
         yFraction = prefs.getFloat(KEY_Y_FRACTION, 0.62f).coerceIn(0.08f, 0.88f),
         overlayDesired = prefs.getBoolean(KEY_OVERLAY_DESIRED, false),
         hideInFullscreen = prefs.getBoolean(KEY_HIDE_FULLSCREEN, true),
+        stage1Model = prefs.getString(KEY_STAGE1_MODEL, BoloSettings.DEFAULT_STAGE1_MODEL)
+            ?.trim()?.ifBlank { BoloSettings.DEFAULT_STAGE1_MODEL }
+            ?: BoloSettings.DEFAULT_STAGE1_MODEL,
+        stage2Model = prefs.getString(KEY_STAGE2_MODEL, BoloSettings.DEFAULT_STAGE2_MODEL)
+            ?.trim()?.ifBlank { BoloSettings.DEFAULT_STAGE2_MODEL }
+            ?: BoloSettings.DEFAULT_STAGE2_MODEL,
+        instantRawOneStep = prefs.getBoolean(KEY_INSTANT_RAW, false),
+        spokenInstructionEnabled = prefs.getBoolean(KEY_SPOKEN_INSTR, true),
     )
 
     fun setThemeMode(mode: BoloThemeMode) = edit {
@@ -92,6 +109,32 @@ class OverlayPrefs(context: Context) {
         _settings.update { it.copy(hideInFullscreen = hide) }
     }
 
+    fun setStage1Model(modelId: String) {
+        val clean = modelId.trim().ifBlank { BoloSettings.DEFAULT_STAGE1_MODEL }
+        edit {
+            putString(KEY_STAGE1_MODEL, clean)
+            _settings.update { it.copy(stage1Model = clean) }
+        }
+    }
+
+    fun setStage2Model(modelId: String) {
+        val clean = modelId.trim().ifBlank { BoloSettings.DEFAULT_STAGE2_MODEL }
+        edit {
+            putString(KEY_STAGE2_MODEL, clean)
+            _settings.update { it.copy(stage2Model = clean) }
+        }
+    }
+
+    fun setInstantRawOneStep(enabled: Boolean) = edit {
+        putBoolean(KEY_INSTANT_RAW, enabled)
+        _settings.update { it.copy(instantRawOneStep = enabled) }
+    }
+
+    fun setSpokenInstructionEnabled(enabled: Boolean) = edit {
+        putBoolean(KEY_SPOKEN_INSTR, enabled)
+        _settings.update { it.copy(spokenInstructionEnabled = enabled) }
+    }
+
     private inline fun edit(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()
     }
@@ -107,5 +150,9 @@ class OverlayPrefs(context: Context) {
         private const val KEY_Y_FRACTION = "y_fraction"
         private const val KEY_OVERLAY_DESIRED = "overlay_desired"
         private const val KEY_HIDE_FULLSCREEN = "hide_in_fullscreen"
+        private const val KEY_STAGE1_MODEL = "stage1_model"
+        private const val KEY_STAGE2_MODEL = "stage2_model"
+        private const val KEY_INSTANT_RAW = "instant_raw_one_step"
+        private const val KEY_SPOKEN_INSTR = "spoken_instruction_enabled"
     }
 }

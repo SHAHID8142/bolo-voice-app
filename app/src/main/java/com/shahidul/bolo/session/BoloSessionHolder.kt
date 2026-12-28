@@ -1,8 +1,14 @@
 package com.shahidul.bolo.session
 
 import android.content.Context
+import com.shahidul.bolo.ai.DictationPipeline
+import com.shahidul.bolo.ai.GeminiRestClient
+import com.shahidul.bolo.ai.OpusAudioEncoder
 import com.shahidul.bolo.audio.SegmentDiskStore
+import com.shahidul.bolo.data.ApiKeyVault
+import com.shahidul.bolo.data.CustomVocabAndModesStore
 import com.shahidul.bolo.data.OverlayPrefs
+import com.shahidul.bolo.data.QuotaMeterStore
 import com.shahidul.bolo.overlay.BoloNotifications
 import com.shahidul.bolo.updater.BoloUpdateController
 import com.shahidul.bolo.updater.DailyUpdateCheckWorker
@@ -31,6 +37,21 @@ object BoloSessionHolder {
 
     private val updaterLazy = lazy { BoloUpdateController(appContext) }
     val updater: BoloUpdateController get() = updaterLazy.value
+
+    val keyVault: ApiKeyVault by lazy { ApiKeyVault(appContext) }
+    val quotaStore: QuotaMeterStore by lazy { QuotaMeterStore(appContext) }
+    val vocabModesStore: CustomVocabAndModesStore by lazy { CustomVocabAndModesStore(appContext) }
+    val geminiClient: GeminiRestClient by lazy { GeminiRestClient() }
+    val pipeline: DictationPipeline by lazy {
+        DictationPipeline(
+            context = appContext,
+            encoder = OpusAudioEncoder(appContext.cacheDir, diskStore),
+            keyVault = keyVault,
+            quotaStore = quotaStore,
+            vocabModesStore = vocabModesStore,
+            client = geminiClient,
+        )
+    }
 
     fun refreshInstallPermissionIfReady() {
         if (updaterLazy.isInitialized()) {

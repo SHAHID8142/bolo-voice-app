@@ -1,8 +1,13 @@
 package com.shahidul.bolo.session
 
+import com.shahidul.bolo.ai.DictationDeliveryResult
+import com.shahidul.bolo.ai.DictationPipeline
+import com.shahidul.bolo.ai.PipelineOutcome
+import com.shahidul.bolo.ai.Stage2Status
 import com.shahidul.bolo.audio.JoinedAudioBundle
 import com.shahidul.bolo.audio.SegmentDiskStore
 import com.shahidul.bolo.audio.StoredSegment
+import com.shahidul.bolo.data.BoloSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +42,9 @@ data class DictationSessionState(
     val statusNotice: String? = null,
     val errorNotice: String? = null,
     val lastPreparedBundle: JoinedAudioBundle? = null,
+    val lastResult: DictationDeliveryResult? = null,
+    val pendingClipboardContext: String? = null,
+    val isRerolling: Boolean = false,
 ) {
     val storedDurationMs: Long get() = segments.sumOf { it.durationMs }
     val totalDurationMs: Long get() = storedDurationMs + activeClipDurationMs
@@ -265,7 +273,124 @@ class DictationStateMachine(
         val cur = _state.value
         if (cur.isRecording || cur.phase == DictationPhase.PREPARING_SEND) return@withLock
         cur.sessionId?.let { store.clearSession(it) }
-        _state.value = DictationSessionState(statusNotice = "Discarded pending segments.")
+        _state.value = cur.copy(
+            phase = DictationPhase.IDLE,
+            sessionId = null,
+            sessionCreatedAtMs = 0L,
+            segments = emptyList(),
+            activeClipDurationMs = 0L,
+            isWarningActive = false,
+            isStaleSession = false,
+            pendingClipboardContext = null,
+            statusNotice = "Discarded pending segments.",
+        )
+    }
+
+    suspend fun armClipboardEdit(copiedText: String) = mutex.withLock {
+        val clean = copiedText.trim()
+        if (clean.isEmpty()) return@withLock
+        _state.value = _state.value.copy(
+            pendingClipboardContext = clean,
+            statusNotice = "Edit Clipboard armed (${clean.length} chars). Speak your rewrite or reply instruction.",
+            errorNotice = null,
+        )
+    }
+
+    /**
+     * Chunk 2 Send action: compresses PCM -> Opus, runs 2-stage Gemini pipeline + fallback chain,
+     * copies result to clipboard, and wipes disk segments ONLY on successful delivery (Contract S7 & §4).
+     */
+    suspend fun sendWithPipeline(
+        pipeline: DictationPipeline,
+        settings: BoloSettings,
+    ): DictationDeliveryResult? {
+        val snapshot = mutex.withLock {
+            val cur = _state.value
+            if (cur.phase == DictationPhase.PREPARING_SEND || cur.isRecording || cur.segments.isEmpty()) {
+                return null
+            }
+            val sid = cur.sessionId ?: return null
+            _state.value = cur.copy(
+                phase = DictationPhase.PREPARING_SEND,
+                errorNotice = null,
+                statusNotice = "Transcribing and polishing...",
+            )
+            Triple(sid, cur.segments, cur.pendingClipboardContext)
+        }
+
+        val (sessionId, segments, clipboardCtx) = snapshot
+        val outcome = pipeline.processSegments(
+            sessionId = sessionId,
+            segments = segments,
+            settings = settings,
+            clipboardContext = clipboardCtx,
+        )
+
+        return mutex.withLock {
+            when (outcome) {
+                is PipelineOutcome.Delivered -> {
+                    store.clearSession(sessionId)
+                    val sec = String.format(Locale.US, "%.1fs", outcome.result.totalElapsedMs / 1000.0)
+                    val notice = when (outcome.result.stage2Status) {
+                        Stage2Status.FALLBACK_STAGE1_ONLY ->
+                            "Copied Stage 1 transcript ($sec). Flash was busy — tap Re-roll to polish."
+                        Stage2Status.SKIPPED_INSTANT_RAW ->
+                            "Copied raw transcript to clipboard ($sec)."
+                        Stage2Status.APPLIED ->
+                            "Copied to clipboard ($sec)."
+                    }
+                    _state.value = DictationSessionState(
+                        lastResult = outcome.result,
+                        statusNotice = notice,
+                    )
+                    outcome.result
+                }
+                is PipelineOutcome.FailedRetryable -> {
+                    val cur = _state.value
+                    _state.value = cur.copy(
+                        phase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE,
+                        statusNotice = null,
+                        errorNotice = outcome.message,
+                    )
+                    null
+                }
+            }
+        }
+    }
+
+    suspend fun rerollLastResult(
+        pipeline: DictationPipeline,
+        settings: BoloSettings,
+    ): DictationDeliveryResult? {
+        val prev = mutex.withLock {
+            val cur = _state.value
+            if (cur.isRerolling || cur.phase == DictationPhase.PREPARING_SEND) return null
+            val existing = cur.lastResult ?: return null
+            _state.value = cur.copy(isRerolling = true, errorNotice = null)
+            existing
+        }
+        val outcome = pipeline.rerollText(prev, settings)
+        return mutex.withLock {
+            val cur = _state.value
+            when (outcome) {
+                is PipelineOutcome.Delivered -> {
+                    val sec = String.format(Locale.US, "%.1fs", outcome.result.totalElapsedMs / 1000.0)
+                    _state.value = cur.copy(
+                        isRerolling = false,
+                        lastResult = outcome.result,
+                        statusNotice = "Re-rolled & copied to clipboard ($sec).",
+                    )
+                    outcome.result
+                }
+                is PipelineOutcome.FailedRetryable -> {
+                    _state.value = cur.copy(
+                        isRerolling = false,
+                        errorNotice = outcome.message,
+                    )
+                    null
+                }
+            }
+        }
     }
 
     /**

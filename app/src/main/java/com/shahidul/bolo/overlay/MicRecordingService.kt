@@ -183,7 +183,10 @@ class MicRecordingService : Service() {
                 interruptionNotice = interruptionNotice,
             )
             if (shouldAutoSendQuick) {
-                BoloSessionHolder.stateMachine.prepareBundleForSend()
+                BoloSessionHolder.stateMachine.sendWithPipeline(
+                    BoloSessionHolder.pipeline,
+                    BoloSessionHolder.prefs.settings.value,
+                )
             }
             stopForegroundCleanly()
         }

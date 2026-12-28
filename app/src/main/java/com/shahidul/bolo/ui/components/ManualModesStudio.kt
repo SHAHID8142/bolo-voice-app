@@ -12,17 +12,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
+import com.shahidul.bolo.ai.DictationDeliveryResult
+import com.shahidul.bolo.data.CustomModeSpec
+import com.shahidul.bolo.data.CustomVocabAndModesStore
+import com.shahidul.bolo.session.DictationStateMachine
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloTranscriptStyle
@@ -41,11 +53,22 @@ fun ManualModesStudio(
     onSelectLanguage: (OutputLanguage) -> Unit,
     onSelectTone: (BoloTone) -> Unit,
     onToggleOriginal: (Boolean) -> Unit,
+    customModes: List<CustomModeSpec> = emptyList(),
+    liveResult: DictationDeliveryResult? = null,
+    onCreateCustomMode: ((label: String, instruction: String) -> Unit)? = null,
+    onDeleteCustomMode: ((id: String) -> Unit)? = null,
+    onCopyResult: ((String) -> Unit)? = null,
+    onRerollResult: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
     val slabDefaultBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
+    var showCreateDialog by remember { mutableStateOf(false) }
+
+    val resolvedModeLabel = customModes.find { it.id == selectedModeId }?.label
+        ?: BoloModeCatalog.all.find { it.id == selectedModeId }?.label
+        ?: "Polish"
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -82,11 +105,14 @@ fun ManualModesStudio(
         }
 
         TranscriptPreviewCanvas(
-            activeModeLabel = BoloModeCatalog.all.find { it.id == selectedModeId }?.label ?: "Polish",
+            activeModeLabel = resolvedModeLabel,
             outputLanguage = outputLanguage,
             selectedTone = selectedTone,
             showOriginal = showOriginalTranscript,
+            liveResult = liveResult,
             onToggleOriginal = onToggleOriginal,
+            onCopy = onCopyResult,
+            onReroll = onRerollResult,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
@@ -96,7 +122,7 @@ fun ManualModesStudio(
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp),
             )
-            val totalRows = BoloModeCatalog.all.size + 1
+            val totalRows = BoloModeCatalog.all.size + customModes.size + 1
             Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.SlabGap)) {
                 BoloModeCatalog.all.forEachIndexed { index, mode ->
                     val isSelected = mode.id == selectedModeId
@@ -181,12 +207,74 @@ fun ManualModesStudio(
                     }
                 }
 
+                customModes.forEachIndexed { cIdx, custom ->
+                    val rowIndex = BoloModeCatalog.all.size + cIdx
+                    val isSelected = custom.id == selectedModeId
+                    val rowBg = if (isSelected) scheme.primaryContainer else slabDefaultBg
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(expressiveSlabShape(rowIndex, totalRows))
+                            .clickable { onSelectMode(custom.id) },
+                        shape = expressiveSlabShape(rowIndex, totalRows),
+                        color = rowBg,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 60.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) scheme.primary else scheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ms_tune),
+                                    contentDescription = null,
+                                    tint = if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = custom.label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface,
+                                )
+                                Text(
+                                    text = custom.instruction.take(72),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (isSelected) scheme.onPrimaryContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
+                                )
+                            }
+                            if (onDeleteCustomMode != null) {
+                                IconButton(onClick = { onDeleteCustomMode(custom.id) }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_ms_close),
+                                        contentDescription = "Delete custom mode",
+                                        tint = scheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Final slab: Create custom mode
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(expressiveSlabShape(totalRows - 1, totalRows))
-                        .clickable { onSelectMode("custom_new") },
+                        .clickable {
+                            if (onCreateCustomMode != null) showCreateDialog = true else onSelectMode("custom_new")
+                        },
                     shape = expressiveSlabShape(totalRows - 1, totalRows),
                     color = slabDefaultBg,
                 ) {
@@ -222,6 +310,48 @@ fun ManualModesStudio(
             }
         }
     }
+
+    if (showCreateDialog && onCreateCustomMode != null) {
+        var nameInput by remember { mutableStateOf("") }
+        var instrInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            title = { Text("Create custom mode") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it.take(28) },
+                        label = { Text("Mode name (e.g. Client Brief)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = instrInput,
+                        onValueChange = { instrInput = it.take(CustomVocabAndModesStore.MAX_INSTRUCTION_CHARS) },
+                        label = { Text("Writing instruction (${instrInput.length}/600)") },
+                        minLines = 3,
+                        maxLines = 5,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onCreateCustomMode(nameInput, instrInput)
+                        showCreateDialog = false
+                    },
+                    enabled = nameInput.isNotBlank() && instrInput.isNotBlank(),
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -230,12 +360,17 @@ private fun TranscriptPreviewCanvas(
     outputLanguage: OutputLanguage,
     selectedTone: BoloTone,
     showOriginal: Boolean,
+    liveResult: DictationDeliveryResult?,
     onToggleOriginal: (Boolean) -> Unit,
+    onCopy: ((String) -> Unit)?,
+    onReroll: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
     val canvasBg = if (isDark) scheme.surfaceContainerLow else scheme.surfaceContainerLowest
     val sampleText = when {
+        liveResult != null && showOriginal -> liveResult.rawTranscript
+        liveResult != null -> liveResult.finalText
         showOriginal -> "আজকে মুকিম অ্যাপে কাজ শুরু করলাম. প্রচন্ড ভালো রেজাল্ট পাইছি."
         outputLanguage == OutputLanguage.ENGLISH ->
             "Today I started new work on the MUQIME app. The results have been very promising so far."
@@ -278,19 +413,29 @@ private fun TranscriptPreviewCanvas(
                 color = scheme.onSurface,
             )
 
+            val metaText = if (liveResult != null) {
+                val dur = DictationStateMachine.formatDuration(liveResult.durationMs)
+                val segs = liveResult.segmentCount
+                if (showOriginal) "Stage 1 draft \u2022 $dur \u2022 $segs" else "Stage 2 output \u2022 $dur \u2022 $segs"
+            } else {
+                if (showOriginal) "Sample Stage 1 \u2022 0:42" else "Sample output \u2022 0:42 \u2022 3"
+            }
+            val canReroll = liveResult != null || onReroll == null
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (showOriginal) "Stage 1 draft \u2022 0:42" else "Stage 2 output \u2022 0:42 \u2022 3",
+                    text = metaText,
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
-                    TonalPillAction(R.drawable.ic_ms_refresh, "Re-roll")
-                    TonalPillAction(R.drawable.ic_ms_content_copy, "Copy")
+                    if (canReroll) {
+                        TonalPillAction(R.drawable.ic_ms_refresh, "Re-roll") { onReroll?.invoke() }
+                    }
+                    TonalPillAction(R.drawable.ic_ms_content_copy, "Copy") { onCopy?.invoke(sampleText) }
                 }
             }
         }
@@ -298,13 +443,13 @@ private fun TranscriptPreviewCanvas(
 }
 
 @Composable
-private fun TonalPillAction(iconRes: Int, label: String) {
+private fun TonalPillAction(iconRes: Int, label: String, onClick: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier
             .heightIn(min = 38.dp)
             .clip(RoundedCornerShape(BoloRadius.Pill))
-            .clickable {},
+            .clickable { onClick() },
         shape = RoundedCornerShape(BoloRadius.Pill),
         color = scheme.surfaceContainerHigh,
     ) {
