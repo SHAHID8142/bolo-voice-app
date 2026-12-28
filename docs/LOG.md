@@ -360,3 +360,16 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 1m 24s` (`22/22` JVM tests PASS: `DictationStateMachineTest` 6/6, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; zero compiler warnings; `lintDebug` 0 errors; release APK `3,223,913 B`; `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`; max Kotlin file `494` lines).
   - Live Android 16 (`emulator-5554`): verified `Orb Active` visible on launcher, then `Window #6 ... mViewVisibility=0x8` (`View.GONE`) with zero overlay control bar while recording in-app; captured `docs/previews/chunk4/*.png` across Light & Dark themes.
 - **Next Step:** Owner Gate approval (`Approve` / `release v0.4.0`) before publishing signed `v0.4.0` release for OnePlus 11R burn-in.
+
+
+---
+
+## 2026-12-28 18:49 +06:00 — Signed GitHub Release `v0.4.0` Published & Live 1-Tap Update (`v0.3.2 -> v0.4.0`) Verified
+- **Trigger:** Owner approved Chunk 4 Gate (`"Approved"`).
+- **Release Pipeline & Asset Verification (`EXTRACTED`):**
+  - Tagged `sads-checkpoint-chunk4-20261228-1832` & `v0.4.0` (`264a026`) and pushed cleanly to `origin/main`.
+  - GitHub Actions `.github/workflows/release.yml` (`Run 5229573...`, `4m17s`) published [`v0.4.0`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.4.0): `bolo-v0.4.0.apk` (`3,249,946 B`, SHA-256 `8611f9b3844b390cf1b03ea773a59a102d778717cc1dfd68f61ea504fb3927b1`) + `SHA256SUMS.txt` (`82 B`).
+  - Verified `shasum -a 256 -c SHA256SUMS.txt` (`OK`) and `apksigner verify --verbose --print-certs` (`APK Signature Scheme v2: true`, `v3: false`, `CN=Shahidul Islam, O=Bolo, C=BD`, SHA-256 `1c3a73d7a895fe6ae11dfe3831a35a1e7ef70257e8213031ff7bb5448436a0a1`).
+- **Live Android 16 1-Tap In-App Update (`emulator-5554`):**
+  - `Bolo v0.3.2` (`Build 302`) `Setup -> App updates -> Check` found `v0.4.0` -> `Download` displayed `"Verified SHA-256 & signing certificate. Ready to install v0.4.0."` -> `Install` opened `com.google.android.packageinstaller` (`Update this app?`) -> upgraded in-place to signed `com.shahidul.bolo` `versionCode=400`, `versionName=0.4.0`, and cold-launched `Voice Studio` + 4-tab `NavigationBar` in `420ms` with zero R8 crash.
+- **Next Step:** Owner updates to `v0.4.0` on OnePlus 11R and replies `"Start Chunk 5"` (Launchers + Backup/Import + Final Ship polish) after real-device testing.
