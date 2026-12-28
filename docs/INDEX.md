@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Preview` — Component Preview (Contract Lock v1.0 approved; Chunk 0 approved)
+- **Current Phase:** `Gate` — Chunk 1 complete and verified; awaiting owner approval (Contract Lock v1.0, Chunk 0 & Direction A Preview approved)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -48,4 +48,5 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- Component Preview Approval (after Compose Preview render + OnePlus 11R Preview APK check) before Chunk 1 overlay/recording code.
+- **Chunk 1 Approval Gate:** Approve Chunk 1 (Floating Voice Orb, S1–S15 gestures, 16 kHz PCM segment recording, Bluetooth mic router, Quick Settings tile, interactive Setup & live emulator proof) and authorize pushing the Chunk 1 commit to `origin/main`.
+- **Next Chunk Ordering:** Run **Chunk 1B** (Release Keystore + GitHub Actions signed release + verified In-App Updater for 1-tap phone updates) next, or go directly to **Chunk 2** (Gemini 2-stage Promito Bangla + Translate & Polish)?

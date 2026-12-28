@@ -31,4 +31,5 @@ sads-feedback script gate, never raw gh.
 
 ## Do-Not-Repeat
 
-(none yet — add only from real failures)
+- Never set `View.OnTouchListener` directly on a `WindowManager` `ComposeView` for overlay gestures or outside-touch dismissal (`AndroidComposeView` swallows touches); wrap `ComposeView` in a parent `FrameLayout` (`OrbTouchHost` / `OutsideDismissHost`) that intercepts via `onInterceptTouchEvent` / `dispatchTouchEvent`.
+- Never call `startForegroundService()` for `MicRecordingService` before checking `RECORD_AUDIO` permission first; stopping before `startForeground()` risks `ForegroundServiceDidNotStartInTimeException` on Android 12–16.

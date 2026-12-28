@@ -43,6 +43,7 @@ fun FloatingVoiceOrb(
     timerText: String = "0:18",
     segmentCount: Int = 3,
     dockedRight: Boolean = true,
+    liveWaveBars: List<Int> = BoloDefaultWaveformEnvelope,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalBoloDarkTheme.current
@@ -207,7 +208,7 @@ fun FloatingVoiceOrb(
                         } else {
                             AcousticWaveform(
                                 color = activeAccent,
-                                barHeights = BoloDefaultWaveformEnvelope.map { (it * 0.85f).toInt().coerceAtLeast(4) },
+                                barHeights = liveWaveBars.map { (it * 0.85f).toInt().coerceAtLeast(4) },
                             )
                             Text(
                                 text = if (state == OrbUiState.LIMIT_WARNING) "9:00 / 10:00" else timerText,

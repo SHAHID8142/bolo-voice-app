@@ -48,6 +48,8 @@ fun RecordingControlBar(
     outputLanguage: OutputLanguage,
     isSending: Boolean,
     isLimitWarning: Boolean = false,
+    isRecording: Boolean = false,
+    liveWaveBars: List<Int> = listOf(6, 14, 22, 10, 28, 18, 12, 26, 20, 14, 24, 16, 10, 18, 12, 6, 14, 8),
     onUndo: () -> Unit,
     onStop: () -> Unit,
     onSend: () -> Unit,
@@ -82,8 +84,14 @@ fun RecordingControlBar(
                         style = BoloTimerLargeStyle,
                         color = if (isLimitWarning) waveAccent else scheme.onSurface,
                     )
+                    val subtitleText = when {
+                        isRecording && segmentCount == 0 -> "Recording clip 1 on device"
+                        isRecording -> "Recording clip ${segmentCount + 1} \u2022 $segmentCount saved"
+                        segmentCount == 1 -> "1 segment on device"
+                        else -> "$segmentCount segments on device"
+                    }
                     Text(
-                        text = "$segmentCount segments on device",
+                        text = subtitleText,
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
                     )
@@ -103,7 +111,7 @@ fun RecordingControlBar(
 
             AcousticWaveform(
                 color = waveAccent,
-                barHeights = listOf(6, 14, 22, 10, 28, 18, 12, 26, 20, 14, 24, 16, 10, 18, 12, 6, 14, 8),
+                barHeights = liveWaveBars,
                 barWidth = 3.dp,
                 gap = 4.dp,
                 modifier = Modifier.fillMaxWidth(),

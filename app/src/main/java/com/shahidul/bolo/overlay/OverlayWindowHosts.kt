@@ -1,0 +1,107 @@
+package com.shahidul.bolo.overlay
+
+import android.content.Context
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.FrameLayout
+
+/**
+ * Parent FrameLayout for the Floating Voice Orb that deterministically intercepts all
+ * pointer events before child AndroidComposeView can swallow them (Contract S1–S4).
+ */
+internal class OrbTouchHost(
+    context: Context,
+    private val touchController: OrbTouchController,
+) : FrameLayout(context) {
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            performClick()
+        }
+        return touchController.onTouch(this, event)
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+}
+
+/**
+ * Parent FrameLayout for the Quick Ball overlay that intercepts ACTION_OUTSIDE
+ * to close the menu cleanly while keeping normal taps routed to Compose buttons (Contract S8).
+ */
+internal class OutsideDismissHost(
+    context: Context,
+    private val onOutsideTouch: () -> Unit,
+) : FrameLayout(context) {
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            onOutsideTouch()
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+}
+
+/**
+ * WindowManager geometry helpers for safe insets, edge docking, and Android 16 overlay params (S3, S5, S8).
+ */
+internal object OverlayWindowGeometry {
+    fun safeBounds(context: Context, windowManager: WindowManager): Rect {
+        val metrics = windowManager.currentWindowMetrics
+        val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        )
+        val margin = (6 * context.resources.displayMetrics.density).toInt()
+        return Rect(
+            insets.left + margin,
+            insets.top + margin,
+            metrics.bounds.width() - insets.right - margin,
+            metrics.bounds.height() - insets.bottom - margin,
+        )
+    }
+
+    fun orbParams(startX: Int, startY: Int): WindowManager.LayoutParams = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        // Contract S8: FLAG_NOT_FOCUSABLE keeps target editor cursor & soft keyboard open
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        x = startX
+        y = startY
+    }
+
+    fun quickBallParams(context: Context): WindowManager.LayoutParams {
+        val dm = context.resources.displayMetrics
+        return WindowManager.LayoutParams(
+            (dm.widthPixels * 0.90f).toInt().coerceAtMost((360 * dm.density).toInt()),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            y = (104 * dm.density).toInt()
+        }
+    }
+
+    fun controlBarParams(context: Context): WindowManager.LayoutParams {
+        val dm = context.resources.displayMetrics
+        return WindowManager.LayoutParams(
+            (dm.widthPixels * 0.92f).toInt().coerceAtMost((380 * dm.density).toInt()),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            y = (28 * dm.density).toInt()
+        }
+    }
+}

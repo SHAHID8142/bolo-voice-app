@@ -111,3 +111,30 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 ## 2026-12-28 13:26 +06:00 — Component Preview Gate Approved & Closed
 - **Owner Approval:** `"Approve"` (2026-12-28) — Direction A ("Expressive Acoustic Studio") approved after inspecting 8 Light/Dark PNGs and live `muqime_pixel` Android 16 emulator render.
 - **Gate Closure:** Advancing from `Preview` → `Chunk 1` (Floating Voice Orb, S1–S15 gestures, 16kHz segment recording, Bluetooth router, Quick Settings tile, interactive Chunk 1 onboarding). Pushing approved Preview commits (`7510981`, `91201fe`) + gate closure to `origin/main` and tagging pre-Chunk-1 checkpoint.
+
+---
+
+## 2026-12-28 13:42 +06:00 — Chunk 1 Built, Live-Verified on Android 16 Emulator & Ready for Gate Approval
+- **Agent / Model:** Antigravity (Gemini)
+- **Task / Phase:** `Gate` — **Chunk 1** (Floating Voice Orb, S1–S15 gesture/session engine, 16 kHz PCM crash-safe segment store, Bluetooth mic router, Quick Settings tile, interactive onboarding & in-app capture).
+- **What Was Built (all Kotlin files < 500 lines; Direction A components reused verbatim):**
+  - Core engine: `BoloApplication.kt`, `data/OverlayPrefs.kt`, `audio/SegmentDiskStore.kt`, `audio/PcmAudioRecorder.kt`, `audio/BluetoothAudioRouter.kt`, `session/DictationStateMachine.kt`, `session/BoloSessionHolder.kt`.
+  - Overlay & services: `overlay/OverlayKeepAliveService.kt` (461 lines), `overlay/OverlayWindowHosts.kt` (107 lines), `overlay/OrbTouchController.kt`, `overlay/OverlayLifecycleOwner.kt`, `overlay/BoloNotifications.kt`, `overlay/MicRecordingService.kt`, `overlay/BoloQuickSettingsTileService.kt`.
+  - Interactive app shell: `ui/home/BoloHomeScreen.kt` (486 lines), `ui/home/PermissionHelpers.kt`, `MainActivity.kt` (runtime launchers, `ON_RESUME` refresh, reactive edge-to-edge `SystemBarStyle`).
+  - Shared Direction A component deltas (backward-compatible optional params only; verified Preview compilation intact): `FloatingVoiceOrb.kt` (`liveWaveBars`), `RecordingControlBar.kt` (`isRecording`, `liveWaveBars`, `"Recording clip N on device"`), `PermissionOnboardingCards.kt` (`onItemClick`).
+- **Real Defects Caught & Fixed During Live Verification:**
+  1. `ComposeView.setOnTouchListener` on the overlay orb window was swallowed by child `AndroidComposeView` — fixed via parent `OrbTouchHost` (`onInterceptTouchEvent = true`) & `OutsideDismissHost` (`ACTION_OUTSIDE`), plus 250ms outside-dismiss re-open race guard and `isDraggingOrb` layout snap guard.
+  2. Multi-touch S4 hardening in `OrbTouchController`: switched to `event.getRawX(idx)` / `event.getRawY(idx)` and handled primary `ACTION_POINTER_UP`.
+  3. S13 pre-FGS mic permission guard added inside `MicRecordingService.startRecording()` so `startForegroundService()` is never invoked when `RECORD_AUDIO` is denied (prevents Android 12–16 `ForegroundServiceDidNotStartInTimeException`).
+  4. Split `OverlayKeepAliveService.kt` (538 → 461 + 107 lines in `OverlayWindowHosts.kt`) to stay cleanly below the 500-line file threshold.
+- **Verification Evidence (EXTRACTED from actual command & emulator output):**
+  - `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --rerun-tasks :app:testDebugUnitTest` → `BUILD SUCCESSFUL in 7s` (53 tasks executed, 0 errors, 0 Kotlin warnings, 0 lint errors).
+  - Unit tests (`DictationStateMachineTest`): `tests="4" skipped="0" failures="0" errors="0"` (`S6` short/silent discard, `S7` atomic WAV join + double-Send lock, `S9` crash recovery + Undo, `S10` 9:00 warning + 10:00 cap).
+  - Live Android 16 emulator (`muqime_pixel` / `emulator-5554`):
+    - Floating orb docked over Home (`docs/previews/chunk1/chunk1-overlay-live.png`).
+    - 0ms tap opened Quick Ball over Home (`docs/previews/chunk1/chunk1-quickball-live.png`); outside tap dismissed cleanly.
+    - Drag right→left snapped orb to left edge `[15, 679]` and persisted across `am force-stop` (`docs/previews/chunk1/chunk1-app.png`).
+    - Hands-free recording activated Android 16 mic pill + live `Recording clip 1 on device` bar (`docs/previews/chunk1/chunk1-recording-bar-live.png`), streamed `999,848 B` PCM + `pending_session.tsv` to disk, tap-on-orb stopped cleanly, and `Send` produced exact `999,892 B` RIFF WAV (`+44 B` header) while cleaning `files/segments/`.
+    - Red-Team S13 (holding orb with `RECORD_AUDIO` denied) displayed clean recovery notice with `S13_ZERO_CRASHES_PASS` / `ALL_CLEAN_ZERO_CRASHES` in `logcat -d "*:E"`.
+- **Untested / Hardware-Only Checks (honest list):** Real OnePlus 11R hardware test (Bluetooth SCO/BLE headset disconnect S12, real incoming GSM/WhatsApp call S11, OxygenOS aggressive kill behavior S15, physical vibration feel).
+- **Next Step:** Stop at Chunk 1 Approval Gate; await owner approval & Chunk 1B vs Chunk 2 ordering choice.

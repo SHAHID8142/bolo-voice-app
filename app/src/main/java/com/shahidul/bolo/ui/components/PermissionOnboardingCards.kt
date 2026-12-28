@@ -2,6 +2,7 @@ package com.shahidul.bolo.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ object Chunk1PermissionCatalog {
 @Composable
 fun PermissionOnboardingList(
     items: List<PermissionItemSpec> = Chunk1PermissionCatalog.previewItems,
+    onItemClick: ((Int, PermissionItemSpec) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -101,9 +103,19 @@ fun PermissionOnboardingList(
                 }
             }
 
+            val slabShape = expressiveSlabShape(index, items.size)
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = expressiveSlabShape(index, items.size),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(slabShape)
+                    .then(
+                        if (onItemClick != null) {
+                            Modifier.clickable { onItemClick(index, item) }
+                        } else {
+                            Modifier
+                        }
+                    ),
+                shape = slabShape,
                 color = slabBg,
             ) {
                 Row(
