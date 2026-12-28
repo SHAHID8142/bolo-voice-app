@@ -449,7 +449,10 @@ class DictationPipeline(
                 )
                 if (res is GeminiCallResult.Success) {
                     val s2Elapsed = (System.currentTimeMillis() - s2Start).coerceAtLeast(1L)
-                    val expanded = SnippetExpander.expand(res.text, snippets)
+                    // T12: deterministic Promito Bangla clean-up after Stage 2.
+                    val expanded = PromitoBanglaPostProcessor.processIfBangla(
+                        SnippetExpander.expand(res.text, snippets)
+                    )
                     copyToClipboard(expanded)
                     return DictationDeliveryResult(
                         rawTranscript = rawTranscript,

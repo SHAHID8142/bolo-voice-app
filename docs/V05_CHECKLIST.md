@@ -18,7 +18,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T09 | Local diagnostics log & device health card | [x] | |
 | T10 | Speed boost part 1 (connection pre-warming) | [x] | |
 | T11 | Speed boost part 2 (long-segment background pre-transcription) | [x] | |
-| T12 | Deterministic Promito Bangla post-processor | [ ] | |
+| T12 | Deterministic Promito Bangla post-processor | [x] | |
 | T13 | 3 priority core modes + keep extra modes under More | [ ] | |
 | T14 | Floating orb edge auto-tuck | [ ] | |
 | T15 | Orb live status ring & fullscreen landscape auto-hide | [ ] | |
