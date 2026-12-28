@@ -30,6 +30,7 @@ import com.shahidul.bolo.session.BoloSessionHolder
 import com.shahidul.bolo.session.DictationPhase
 import com.shahidul.bolo.session.DictationStateMachine
 import com.shahidul.bolo.ui.components.FloatingVoiceOrb
+import com.shahidul.bolo.ui.components.OrbStatusRing
 import com.shahidul.bolo.ui.components.OrbUiState
 import com.shahidul.bolo.ui.components.QuickBallMenu
 import com.shahidul.bolo.ui.components.RecordingFinishAction
@@ -60,6 +61,8 @@ class OverlayKeepAliveService : Service() {
     private var lastPhaseObserved = DictationPhase.IDLE
     private val orbIdleDimmed = MutableStateFlow(false)
     private val orbTucked = MutableStateFlow(false)
+    private val orbStatusRing = MutableStateFlow(OrbStatusRing.NONE)
+    private var doneFlashJob: Job? = null
     private var idleDimJob: Job? = null
 
     override fun onCreate() {
@@ -129,6 +132,7 @@ class OverlayKeepAliveService : Service() {
                 val session by BoloSessionHolder.stateMachine.state.collectAsState()
                 val dimmed by orbIdleDimmed.collectAsState()
                 val tucked by orbTucked.collectAsState()
+                val statusRing by orbStatusRing.collectAsState()
                 val orbUiState = when {
                     session.isSlideCancelArmed -> OrbUiState.SLIDE_CANCEL_ACTIVE
                     session.phase == DictationPhase.PREPARING_SEND -> OrbUiState.SENDING
@@ -148,6 +152,7 @@ class OverlayKeepAliveService : Service() {
                         liveWaveBars = session.liveWaveBars,
                         dimmed = dimmed,
                         tucked = tucked,
+                        statusRing = statusRing,
                         // 20-28dp bleed keeps outer dimmed graphicsLayer unclipped around dropShadow
                         modifier = Modifier.padding(start = 22.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
                     )
@@ -232,6 +237,19 @@ class OverlayKeepAliveService : Service() {
                 val cur = session.phase
                 lastPhaseObserved = cur
 
+                // T15: calm status ring — uploading, queued offline or error.
+                if (doneFlashJob?.isActive != true) {
+                    orbStatusRing.value = when {
+                        cur == DictationPhase.PREPARING_SEND -> OrbStatusRing.UPLOADING
+                        session.errorNotice != null -> OrbStatusRing.ERROR
+                        session.statusNotice?.contains("History queue") == true -> OrbStatusRing.QUEUED_OFFLINE
+                        else -> OrbStatusRing.NONE
+                    }
+                }
+                if (prev == DictationPhase.PREPARING_SEND && cur != DictationPhase.PREPARING_SEND && session.errorNotice == null) {
+                    flashDoneRing()
+                }
+
                 val isBusy = session.isRecording || session.segmentCount > 0 || cur == DictationPhase.PREPARING_SEND
                 if (isBusy) {
                     orbIdleDimmed.value = false
@@ -267,6 +285,36 @@ class OverlayKeepAliveService : Service() {
                     wakeOrbAndScheduleDim()
                 }
             }
+        }
+    }
+
+    /** T15: brief Done confirmation ring plus a subtle haptic tick. */
+    private fun flashDoneRing() {
+        doneFlashJob?.cancel()
+        orbStatusRing.value = OrbStatusRing.DONE
+        runCatching {
+            val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+            vm.defaultVibrator.vibrate(
+                android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK)
+            )
+        }
+        doneFlashJob = serviceScope.launch {
+            delay(DONE_FLASH_MS)
+            orbStatusRing.value = OrbStatusRing.NONE
+        }
+    }
+
+    /** T15: hide the orb during fullscreen landscape playback and restore it afterwards. */
+    private fun applyFullscreenLandscapeVisibility(config: Configuration = resources.configuration) {
+        val hide = OrbTuckPolicy.shouldHideInFullscreenLandscape(
+            orientation = config.orientation,
+            hideInFullscreen = BoloSessionHolder.prefs.settings.value.hideInFullscreen,
+        )
+        if (hide) {
+            dismissQuickBallMenu()
+            orbHost?.visibility = View.GONE
+        } else if (!BoloSessionHolder.appInForeground.value) {
+            orbHost?.visibility = View.VISIBLE
         }
     }
 
@@ -459,6 +507,8 @@ class OverlayKeepAliveService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        // T15: honour fullscreen landscape auto-hide before reflowing geometry.
+        applyFullscreenLandscapeVisibility(newConfig)
         val params = orbParams ?: return
         val view = orbHost ?: return
         val prefs = BoloSessionHolder.prefs.settings.value
@@ -494,6 +544,7 @@ class OverlayKeepAliveService : Service() {
         const val ACTION_START = "com.shahidul.bolo.OVERLAY_START"
         const val ACTION_STOP = "com.shahidul.bolo.OVERLAY_STOP"
         private const val IDLE_DIM_DELAY_MS = 3_500L
+        private const val DONE_FLASH_MS = 1_400L
 
         fun start(context: Context) = ContextCompat.startForegroundService(
             context,

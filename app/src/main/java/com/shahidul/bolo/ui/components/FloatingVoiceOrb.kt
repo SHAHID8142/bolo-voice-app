@@ -115,6 +115,7 @@ fun FloatingVoiceOrb(
     liveWaveBars: List<Int> = BoloDefaultWaveformEnvelope,
     dimmed: Boolean = false,
     tucked: Boolean = false,
+    statusRing: OrbStatusRing = OrbStatusRing.NONE,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalBoloDarkTheme.current
@@ -185,6 +186,13 @@ fun FloatingVoiceOrb(
                     Modifier
                 },
             ) {
+                if (statusRing != OrbStatusRing.NONE) {
+                    OrbStatusRingCanvas(
+                        ring = statusRing,
+                        diameter = orbDiameter + 10.dp,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
                 Box {
                     Box(
                         modifier = modifier
@@ -406,6 +414,40 @@ fun FloatingVoiceOrb(
                 }
             }
         }
+    }
+}
+
+/** T15: calm status ring around the orb (upload, refine, done, queued, error). */
+@Composable
+private fun OrbStatusRingCanvas(
+    ring: OrbStatusRing,
+    diameter: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val ringColor = when (ring) {
+        OrbStatusRing.UPLOADING, OrbStatusRing.REFINING -> scheme.primary
+        OrbStatusRing.DONE -> if (LocalBoloDarkTheme.current) {
+            com.shahidul.bolo.ui.theme.BoloStatusColors.SuccessDark
+        } else {
+            com.shahidul.bolo.ui.theme.BoloStatusColors.SuccessLight
+        }
+        OrbStatusRing.QUEUED_OFFLINE -> scheme.tertiary
+        OrbStatusRing.ERROR -> scheme.error
+        OrbStatusRing.NONE -> Color.Transparent
+    }
+    val ringAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (ring == OrbStatusRing.DONE) 0.95f else 0.65f,
+        animationSpec = BoloMotion.calmSpring(),
+        label = "orbStatusRingAlpha",
+    )
+    Canvas(modifier = modifier.size(diameter)) {
+        val stroke = 2.5.dp.toPx()
+        drawCircle(
+            color = ringColor.copy(alpha = ringAlpha),
+            radius = size.minDimension / 2f - stroke / 2f,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+        )
     }
 }
 

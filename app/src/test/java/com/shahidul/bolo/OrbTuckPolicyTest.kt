@@ -49,6 +49,25 @@ class OrbTuckPolicyTest {
     }
 
     @Test
+    fun fullscreenLandscapeAutoHideHonoursTheSetting() {
+        assertTrue(
+            OrbTuckPolicy.shouldHideInFullscreenLandscape(
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE, hideInFullscreen = true
+            )
+        )
+        assertFalse(
+            OrbTuckPolicy.shouldHideInFullscreenLandscape(
+                android.content.res.Configuration.ORIENTATION_PORTRAIT, hideInFullscreen = true
+            )
+        )
+        assertFalse(
+            OrbTuckPolicy.shouldHideInFullscreenLandscape(
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE, hideInFullscreen = false
+            )
+        )
+    }
+
+    @Test
     fun tuckedPositionSnapsToTheDockedEdge() {
         // Docked right -> left edge of the window sits at boundsRight - visibleWidth.
         assertEquals(1080 - 70, OrbTuckPolicy.tuckedX(true, boundsLeft = 0, boundsRight = 1080, visibleWidthPx = 70))

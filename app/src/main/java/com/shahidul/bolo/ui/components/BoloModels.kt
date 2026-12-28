@@ -13,6 +13,16 @@ enum class OrbUiState(val label: String) {
     LIMIT_WARNING("9:00 Warn"),
 }
 
+/** T15: calm ring drawn around the idle orb for upload, refine, done, queue and error states. */
+enum class OrbStatusRing {
+    NONE,
+    UPLOADING,
+    REFINING,
+    DONE,
+    QUEUED_OFFLINE,
+    ERROR,
+}
+
 enum class RecordingFinishAction(val label: String, val shortLabel: String, val description: String) {
     READY_PILL(
         label = "Ready pill (multi-segment)",

@@ -21,7 +21,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T12 | Deterministic Promito Bangla post-processor | [x] | |
 | T13 | 3 priority core modes + keep extra modes under More | [x] | |
 | T14 | Floating orb edge auto-tuck | [x] | |
-| T15 | Orb live status ring & fullscreen landscape auto-hide | [ ] | |
+| T15 | Orb live status ring & fullscreen landscape auto-hide | [x] | |
 | T16 | Home screen redesign (Bolo Studio) | [ ] | |
 | T17 | History screen redesign (3-line cards + detail sheet) | [ ] | |
 | T18 | Final verification, audit & push | [ ] | |

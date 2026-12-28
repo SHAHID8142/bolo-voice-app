@@ -45,4 +45,8 @@ object OrbTuckPolicy {
     /** X offset that leaves the orb half off the snapped screen edge. */
     fun tuckedX(dockedRight: Boolean, boundsLeft: Int, boundsRight: Int, visibleWidthPx: Int): Int =
         if (dockedRight) boundsRight - visibleWidthPx else boundsLeft
+
+    /** T15: fullscreen landscape videos/games hide the orb until the device returns to portrait. */
+    fun shouldHideInFullscreenLandscape(orientation: Int, hideInFullscreen: Boolean): Boolean =
+        hideInFullscreen && orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 }
