@@ -12,7 +12,7 @@
 - **Checks:** PASS — `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`23/23` JVM unit tests PASS across `DictationStateMachineTest` 7/7, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; `lintDebug` 0 errors; `3,240,297 B` R8 release APK; all Kotlin files `< 500` lines, max `495`)
 - **Check command:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
 - **Evidence:** Implemented `D-20` Option 1 (removed fixed bottom overlay `barView`, added `OrbUiState.SENDING`, orb-anchored `QuickBallMenu` with contextual `Send Now / Undo / Discard / Stop & Save`, and `After recording finishes` `Ready pill | Auto-send | Auto-open` selector) plus latency optimizations (`gemini-3.5-flash-lite` default Stage 2 model with one-time `gemini-3.8-flash` migration, `7s` Stage 2 timeout, TLS Keep-Alive pooling in `GeminiRestClient`, `OpusAudioEncoder` 32 KB chunk + `1.5ms` dequeue wait, concurrent snippet preload during Stage 1, and per-stage timing breakdown)
-- **Evidence commit:** pending
+- **Evidence commit:** 485fbdbf40fe
 - **Owner approval:** approved (2026-12-28 — owner chose `"Option 1"` and requested latency optimization)
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
