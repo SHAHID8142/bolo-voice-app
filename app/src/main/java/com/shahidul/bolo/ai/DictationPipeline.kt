@@ -10,6 +10,10 @@ import com.shahidul.bolo.data.ApiKeyVault
 import com.shahidul.bolo.data.BoloSettings
 import com.shahidul.bolo.data.CustomModeSpec
 import com.shahidul.bolo.data.CustomVocabAndModesStore
+import com.shahidul.bolo.data.DiagDelivery
+import com.shahidul.bolo.data.DiagError
+import com.shahidul.bolo.data.DiagnosticsEntry
+import com.shahidul.bolo.data.DiagnosticsStore
 import com.shahidul.bolo.data.QuotaMeterStore
 import com.shahidul.bolo.data.StoredApiKey
 import com.shahidul.bolo.ui.components.BoloModeCatalog
@@ -62,8 +66,10 @@ class DictationPipeline(
             )
         }
         val usableSegments = validation.validSegments.sortedBy { it.index }
+        // T09: measured for the local diagnostics ring buffer.
 
         val startAllMs = System.currentTimeMillis()
+        val prepStartMs = startAllMs
         val encoded = withContext(Dispatchers.IO) {
             runCatching { encoder.encodeSegments(sessionId, usableSegments) }
         }.getOrElse { err ->
@@ -84,6 +90,7 @@ class DictationPipeline(
             val segments = usableSegments
             // T04: local segment files are deleted only by the caller AFTER the transcript is
             // committed to Room (DictationStateMachine.sendWithPipeline -> store.clearSession).
+            val audioPrepMs = (System.currentTimeMillis() - prepStartMs).coerceAtLeast(0L)
             return coroutineScope {
                 val snippetsDeferred = async(Dispatchers.IO) {
                     runCatching { snippetProvider() }.getOrDefault(emptyList())
@@ -105,6 +112,19 @@ class DictationPipeline(
                 when (stage1) {
                     is Stage1Outcome.Failed -> {
                         snippetsDeferred.cancel()
+                        countDiagnostics(
+                            settings = settings,
+                            segmentCount = segments.size,
+                            audioDurationMs = encoded.totalDurationMs,
+                            audioBytes = encoded.sizeBytes,
+                            audioPrepMs = audioPrepMs,
+                            stage1Ms = s1Elapsed,
+                            stage2Ms = 0L,
+                            totalMs = (System.currentTimeMillis() - startAllMs).coerceAtLeast(1L),
+                            error = classifyError(stage1.message),
+                            delivery = DiagDelivery.FAILED,
+                            stage1Model = settings.stage1Model,
+                        )
                         PipelineOutcome.FailedRetryable(
                             message = stage1.message,
                             keepSegmentsOnDisk = true,
@@ -125,6 +145,22 @@ class DictationPipeline(
                             durationMs = encoded.totalDurationMs,
                             segmentCount = segments.size,
                             startAllMs = startAllMs,
+                        )
+                        countDiagnostics(
+                            settings = settings,
+                            segmentCount = segments.size,
+                            audioDurationMs = encoded.totalDurationMs,
+                            audioBytes = encoded.sizeBytes,
+                            audioPrepMs = audioPrepMs,
+                            stage1Ms = s1Elapsed,
+                            stage2Ms = delivered.stage2ElapsedMs,
+                            totalMs = delivered.totalElapsedMs,
+                            error = DiagError.NONE,
+                            delivery = DiagDelivery.COPIED_TO_CLIPBOARD,
+                            stage1Model = stage1.modelUsed,
+                            stage2Model = delivered.stage2Model.orEmpty(),
+                            stage1Http = 200,
+                            stage2Http = if (delivered.stage2Model != null) 200 else null,
                         )
                         PipelineOutcome.Delivered(delivered)
                     }
@@ -451,6 +487,43 @@ class DictationPipeline(
         return first
     }
 
+    private fun countDiagnostics(
+        settings: BoloSettings,
+        segmentCount: Int,
+        audioDurationMs: Long,
+        audioBytes: Long,
+        audioPrepMs: Long,
+        stage1Ms: Long,
+        stage2Ms: Long,
+        totalMs: Long,
+        error: DiagError,
+        delivery: DiagDelivery,
+        stage1Model: String = "",
+        stage2Model: String = "",
+        stage1Http: Int? = null,
+        stage2Http: Int? = null,
+    ) {
+        DiagnosticsStore.record(
+            DiagnosticsEntry(
+                timestampMs = System.currentTimeMillis(),
+                modeId = settings.activeModeId,
+                segmentCount = segmentCount,
+                audioDurationMs = audioDurationMs,
+                audioBytes = audioBytes,
+                audioPrepMs = audioPrepMs,
+                stage1Ms = stage1Ms,
+                stage2Ms = stage2Ms,
+                totalMs = totalMs,
+                stage1Http = stage1Http,
+                stage2Http = stage2Http,
+                error = error,
+                delivery = delivery,
+                stage1Model = stage1Model,
+                stage2Model = stage2Model,
+            )
+        )
+    }
+
     private fun recordQuota(key: StoredApiKey, model: String, stage: Int, result: GeminiCallResult) {
         val code = when (result) {
             is GeminiCallResult.Success -> 200
@@ -482,6 +555,23 @@ class DictationPipeline(
         private const val STAGE1_TIMEOUT_MS = 90_000
         const val STAGE2_TIMEOUT_MS = 15_000
         private const val MAX_INLINE_AUDIO_BYTES = 19L * 1024L * 1024L
+
+        /** Maps a user-facing failure message onto a coarse diagnostic error class. */
+        fun classifyError(message: String): DiagError {
+            val m = message.lowercase()
+            return when {
+                m.contains("429") -> DiagError.HTTP_429
+                m.contains("503") -> DiagError.HTTP_503
+                m.contains("400") || m.contains("404") -> DiagError.HTTP_400
+                m.contains("timed out") || m.contains("timeout") -> DiagError.TIMEOUT
+                m.contains("eof") || m.contains("connection interrupted") -> DiagError.STALE_EOF
+                m.contains("no internet") || m.contains("dns") || m.contains("network error") -> DiagError.NO_INTERNET
+                m.contains("cancel") -> DiagError.CANCELLED
+                m.contains("api key") -> DiagError.NO_API_KEY
+                m.contains("audio") || m.contains("compress") -> DiagError.AUDIO_INVALID
+                else -> DiagError.UNKNOWN
+            }
+        }
 
         fun stage2FallbackChain(primaryModel: String): List<String> =
             listOf(primaryModel.trim(), "gemini-3.5-flash-lite", "gemini-3.5-flash")

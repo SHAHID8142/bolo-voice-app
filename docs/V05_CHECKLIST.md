@@ -15,7 +15,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [x] (focus flags only; accessibility XML blocked by D-18) | |
 | T07 | Auto-paste fix part 2 (multi-window node finder) | [SKIPPED] D-18: no AccessibilityService in the app | |
 | T08 | Smart clipboard backup & restore | [SKIPPED] D-18: clipboard IS the delivery path, restoring would erase the transcript | |
-| T09 | Local diagnostics log & device health card | [ ] | |
+| T09 | Local diagnostics log & device health card | [x] | |
 | T10 | Speed boost part 1 (connection pre-warming) | [ ] | |
 | T11 | Speed boost part 2 (long-segment background pre-transcription) | [ ] | |
 | T12 | Deterministic Promito Bangla post-processor | [ ] | |

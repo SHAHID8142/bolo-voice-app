@@ -244,6 +244,9 @@ internal fun SetupTabContent(
             )
         }
     }
+
+    // T09: local-only request telemetry + OnePlus / Android 16 device health.
+    DiagnosticsAndHealthCard(slabBg = slabBg, permissions = permissions)
 }
 
 @Composable

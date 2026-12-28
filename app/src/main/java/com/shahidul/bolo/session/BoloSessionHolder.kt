@@ -159,6 +159,24 @@ object BoloSessionHolder {
                         val modeLabel = vocabModesStore.findCustomMode(settings.activeModeId)?.label
                             ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
                             ?: "Polish"
+                        // T09: mark the attempt as queued in the local diagnostics ring buffer.
+                        com.shahidul.bolo.data.DiagnosticsStore.record(
+                            com.shahidul.bolo.data.DiagnosticsEntry(
+                                timestampMs = System.currentTimeMillis(),
+                                modeId = settings.activeModeId,
+                                segmentCount = moved.size,
+                                audioDurationMs = moved.sumOf { it.durationMs },
+                                audioBytes = 0L,
+                                audioPrepMs = 0L,
+                                stage1Ms = 0L,
+                                stage2Ms = 0L,
+                                totalMs = 0L,
+                                stage1Http = null,
+                                stage2Http = null,
+                                error = com.shahidul.bolo.ai.DictationPipeline.classifyError(errorMsg),
+                                delivery = com.shahidul.bolo.data.DiagDelivery.QUEUED_OFFLINE,
+                            )
+                        )
                         historyRepo.saveQueuedSession(
                             sessionId = sessionId,
                             createdAtMs = createdAtMs,
