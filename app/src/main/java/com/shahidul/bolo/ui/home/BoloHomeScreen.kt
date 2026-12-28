@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -80,6 +81,7 @@ fun BoloHomeScreen(
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
+    onDismissNotices: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
@@ -188,6 +190,7 @@ fun BoloHomeScreen(
                     hasOverlayPerm = permissions.hasOverlay,
                     hasMicPerm = permissions.hasMic,
                     session = session,
+                    activeModeId = settings.activeModeId,
                     activeModeLabel = activeModeLabel,
                     outputLanguage = settings.outputLanguage,
                     onToggleOverlay = onToggleOverlay,
@@ -196,6 +199,9 @@ fun BoloHomeScreen(
                     onUndoSegment = onUndoSegment,
                     onDiscardSession = onDiscardSession,
                     onSendSegments = onSendSegments,
+                    onSelectMode = onSelectMode,
+                    onSelectLanguage = onSelectLanguage,
+                    onDismissNotices = onDismissNotices,
                 )
 
                 1 -> ManualModesStudio(
@@ -236,6 +242,7 @@ private fun DictateTabContent(
     hasOverlayPerm: Boolean,
     hasMicPerm: Boolean,
     session: DictationSessionState,
+    activeModeId: String,
     activeModeLabel: String,
     outputLanguage: OutputLanguage,
     onToggleOverlay: () -> Unit,
@@ -244,6 +251,9 @@ private fun DictateTabContent(
     onUndoSegment: () -> Unit,
     onDiscardSession: () -> Unit,
     onSendSegments: () -> Unit,
+    onSelectMode: (String) -> Unit,
+    onSelectLanguage: (OutputLanguage) -> Unit,
+    onDismissNotices: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -359,6 +369,43 @@ private fun DictateTabContent(
         }
     }
 
+    // 1-tap Quick Preset strip (switch pinned Mode + Output Language right on launch screen)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BoloRadius.SlabOuter),
+        color = slabBg,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+        ) {
+            Text(
+                text = "Quick dictation preset",
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            val pinnedModes = BoloModeCatalog.pinnedDefaults
+            val pinnedIdx = pinnedModes.indexOfFirst { it.id == activeModeId }
+            ConnectedSegmentedPill(
+                items = pinnedModes.map { it.label },
+                selectedIndex = pinnedIdx,
+                onSelect = { onSelectMode(pinnedModes[it].id) },
+                usePrimaryActive = true,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ConnectedSegmentedPill(
+                items = OutputLanguage.entries.map { it.fullLabel },
+                selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
+                onSelect = { onSelectLanguage(OutputLanguage.entries[it]) },
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
     // Live Segment Control Bar whenever recording or segments exist
     if (session.isRecording || session.segmentCount > 0 || session.phase == DictationPhase.PREPARING_SEND) {
         RecordingControlBar(
@@ -382,12 +429,27 @@ private fun DictateTabContent(
             shape = RoundedCornerShape(BoloRadius.Inner),
             color = scheme.errorContainer,
         ) {
-            Text(
-                text = err,
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onErrorContainer,
-                modifier = Modifier.padding(14.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onErrorContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismissNotices) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ms_close),
+                        contentDescription = "Dismiss error",
+                        tint = scheme.onErrorContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
         }
     }
 
@@ -400,7 +462,7 @@ private fun DictateTabContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -416,6 +478,15 @@ private fun DictateTabContent(
                         shape = RoundedCornerShape(BoloRadius.Pill),
                     ) {
                         Text("Discard")
+                    }
+                } else {
+                    IconButton(onClick = onDismissNotices) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_close),
+                            contentDescription = "Dismiss notice",
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
             }

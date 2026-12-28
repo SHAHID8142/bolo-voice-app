@@ -326,6 +326,13 @@ class DictationStateMachine(
         )
     }
 
+    fun clearNotices() {
+        val cur = _state.value
+        if (cur.statusNotice != null || cur.errorNotice != null) {
+            _state.value = cur.copy(statusNotice = null, errorNotice = null)
+        }
+    }
+
     enum class LimitTickResult { NONE, WARN_TRIGGERED, CAP_REACHED }
 
     companion object {

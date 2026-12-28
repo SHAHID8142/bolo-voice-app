@@ -63,11 +63,14 @@ fun RecordingControlBar(
         else -> if (isDark) BoloStatusColors.AcousticVermilionDark else BoloStatusColors.AcousticVermilionLight
     }
 
+    val barShape = RoundedCornerShape(BoloRadius.SheetLarge)
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.SheetLarge),
+        modifier = modifier
+            .fillMaxWidth()
+            .boloFloatingShadow(shape = barShape, isDark = isDark, elevated = true),
+        shape = barShape,
         color = panelBg,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

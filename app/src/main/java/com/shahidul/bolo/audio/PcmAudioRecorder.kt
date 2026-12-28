@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -93,20 +94,22 @@ class PcmAudioRecorder(private val context: Context) {
         captureJob = scope.launch(Dispatchers.IO) {
             val shortBuf = ShortArray(1024)
             val byteBuf = ByteArray(shortBuf.size * 2)
+            // Hoist ByteBuffer outside the capture loop to avoid 16+ allocations/sec during long dictations
+            val bb = ByteBuffer.wrap(byteBuf).order(ByteOrder.LITTLE_ENDIAN)
             var lastEmitMs = 0L
             runCatching {
-                FileOutputStream(outputFile).use { fos ->
+                BufferedOutputStream(FileOutputStream(outputFile), 16_384).use { bos ->
                     while (isActive && !stopped) {
                         val read = recorder.read(shortBuf, 0, shortBuf.size)
                         if (read > 0) {
                             var sumSq = 0.0
-                            val bb = ByteBuffer.wrap(byteBuf).order(ByteOrder.LITTLE_ENDIAN)
+                            bb.clear()
                             for (i in 0 until read) {
                                 val s = shortBuf[i]
                                 bb.putShort(s)
                                 sumSq += s.toDouble() * s.toDouble()
                             }
-                            fos.write(byteBuf, 0, read * 2)
+                            bos.write(byteBuf, 0, read * 2)
 
                             val rms = (sqrt(sumSq / read) / 14_000.0).toFloat().coerceIn(0f, 1f)
                             if (rms > peakRms) peakRms = rms
@@ -117,7 +120,7 @@ class PcmAudioRecorder(private val context: Context) {
                             }
                         }
                     }
-                    fos.flush()
+                    bos.flush()
                 }
             }.onFailure { err ->
                 if (!stopped) onFatalError("Audio write failed: ${err.message ?: "I/O error"}")

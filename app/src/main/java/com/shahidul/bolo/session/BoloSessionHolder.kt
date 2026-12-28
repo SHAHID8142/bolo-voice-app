@@ -3,7 +3,9 @@ package com.shahidul.bolo.session
 import android.content.Context
 import com.shahidul.bolo.audio.SegmentDiskStore
 import com.shahidul.bolo.data.OverlayPrefs
+import com.shahidul.bolo.overlay.BoloNotifications
 import com.shahidul.bolo.updater.BoloUpdateController
+import com.shahidul.bolo.updater.DailyUpdateCheckWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,19 +19,30 @@ import kotlinx.coroutines.launch
  * MicRecordingService, and BoloQuickSettingsTileService.
  */
 object BoloSessionHolder {
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private lateinit var appContext: Context
     lateinit var prefs: OverlayPrefs
         private set
     lateinit var diskStore: SegmentDiskStore
         private set
     lateinit var stateMachine: DictationStateMachine
         private set
-    lateinit var updater: BoloUpdateController
-        private set
+
+    private val updaterLazy = lazy { BoloUpdateController(appContext) }
+    val updater: BoloUpdateController get() = updaterLazy.value
+
+    fun refreshInstallPermissionIfReady() {
+        if (updaterLazy.isInitialized()) {
+            updaterLazy.value.refreshInstallPermission()
+        }
+    }
 
     private val _overlayRunning = MutableStateFlow(false)
     val overlayRunning: StateFlow<Boolean> = _overlayRunning.asStateFlow()
+
+    private val _appInForeground = MutableStateFlow(false)
+    val appInForeground: StateFlow<Boolean> = _appInForeground.asStateFlow()
 
     @Volatile private var initialized = false
 
@@ -38,16 +51,25 @@ object BoloSessionHolder {
         synchronized(this) {
             if (initialized) return
             val appCtx = context.applicationContext
+            appContext = appCtx
             prefs = OverlayPrefs(appCtx)
             diskStore = SegmentDiskStore(appCtx.filesDir)
             stateMachine = DictationStateMachine(diskStore)
-            updater = BoloUpdateController(appCtx)
             initialized = true
-            appScope.launch { stateMachine.restoreFromDisk() }
+            // Run disk recovery, notification channel creation, and WorkManager SQLite init off the main thread
+            appScope.launch {
+                BoloNotifications.ensureChannels(appCtx)
+                stateMachine.restoreFromDisk()
+                DailyUpdateCheckWorker.schedule(appCtx)
+            }
         }
     }
 
     fun setOverlayRunning(running: Boolean) {
         _overlayRunning.value = running
+    }
+
+    fun setAppInForeground(inForeground: Boolean) {
+        _appInForeground.value = inForeground
     }
 }

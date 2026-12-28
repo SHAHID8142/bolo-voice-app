@@ -9,7 +9,8 @@ Owner approvals pending: **Chunk 1B Approval Gate** (Verified In-App Updater + R
 - **Done + evidence:**
   - Verified In-App GitHub Releases Updater (`UpdateContractParser.kt`, `ApkIntegrityVerifier.kt`, `GitHubReleaseUpdater.kt`, `DailyUpdateCheckWorker.kt`, `BoloUpdateController.kt`), Setup `App updates` UI (`BoloSetupTab.kt`), `FileProvider` (`cacheDir/updates/`), WorkManager `2.12.0` 24h ETag check.
   - GitHub Actions workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) + `docs/RELEASE-SIGNING.md` + Gradle env-var release signing + `proguard-rules.pro`.
-  - Fixed Floating Orb shadow clipping & transparent-surface artifact via two-layer `Modifier.dropShadow` + `16dp/12dp/22dp` unclipped overlay bleed margins; verified on bright Light screen (`chunk1b-light-orb-shadow-live.png`) and Dark screen (`chunk1-overlay-live.png`).
+  - Fixed Floating Orb shadow clipping & transparent-surface artifact via shared two-layer `boloFloatingShadow` across Orb/Quick Ball/Control Bar + `16dp/12dp/22dp` unclipped overlay bleed margins; verified on bright Light (`chunk1b-light-orb-shadow-live.png`) and Dark/Sandstone (`chunk1-overlay-live.png`).
+  - Pre-Chunk-2 performance & UX polish: R8 release APK `2.1 MB`, PSS dropped `77.6 MB → 61.8 MB` (-20%), WorkManager/notification init moved off main thread, `Theme.kt` dynamic colorScheme memoized, buffered zero-alloc audio loop, auto-hide idle orb inside Bolo's own UI (`chunk1b-app-clean.png`), 3.5s calm `0.78f` idle dim, 1-tap Quick Preset strip on `Dictate`, native `CLOCK_TICK` haptics.
   - Filed permanent SADS gap issue via `sads-feedback.mjs`: `https://github.com/SHAHID8142/shahid-aperio-design-skill/issues/2` (fingerprint `187307d8c6b5`).
   - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` PASS (9/9 unit tests, 0 errors/warnings).
 - **In progress, exact point:** Stopped at **Chunk 1B Approval Gate**. Do NOT start Chunk 2 until owner approves.

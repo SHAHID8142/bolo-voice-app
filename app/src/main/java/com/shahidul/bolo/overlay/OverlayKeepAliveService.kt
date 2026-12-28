@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.os.IBinder
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -35,9 +36,14 @@ import com.shahidul.bolo.ui.components.RecordingControlBar
 import com.shahidul.bolo.ui.theme.BoloTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -55,6 +61,8 @@ class OverlayKeepAliveService : Service() {
     private var barView: ComposeView? = null
     private var isDraggingOrb = false
     private var lastMenuOutsideDismissMs = 0L
+    private val orbIdleDimmed = MutableStateFlow(false)
+    private var idleDimJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -93,6 +101,8 @@ class OverlayKeepAliveService : Service() {
             lifecycleOwner.onResume()
             attachOrbWindow()
             observeSessionForControlBar()
+            observeForegroundVisibility()
+            scheduleIdleDim()
             BoloSessionHolder.setOverlayRunning(true)
             BoloSessionHolder.prefs.setOverlayDesired(true)
             BoloQuickSettingsTileService.requestSync(this)
@@ -117,6 +127,7 @@ class OverlayKeepAliveService : Service() {
             setContent {
                 val settings by BoloSessionHolder.prefs.settings.collectAsState()
                 val session by BoloSessionHolder.stateMachine.state.collectAsState()
+                val dimmed by orbIdleDimmed.collectAsState()
                 val orbUiState = when {
                     session.isSlideCancelArmed -> OrbUiState.SLIDE_CANCEL_ACTIVE
                     session.isWarningActive && session.isRecording -> OrbUiState.LIMIT_WARNING
@@ -133,6 +144,7 @@ class OverlayKeepAliveService : Service() {
                         segmentCount = session.segmentCount,
                         dockedRight = settings.dockedRight,
                         liveWaveBars = session.liveWaveBars,
+                        dimmed = dimmed,
                         // Generous unclipped shadow bleed inside WRAP_CONTENT WindowManager overlay
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 22.dp),
                     )
@@ -144,6 +156,7 @@ class OverlayKeepAliveService : Service() {
             context = this,
             isDockedRight = { BoloSessionHolder.prefs.settings.value.dockedRight },
             onTapMenu = {
+                wakeOrbAndScheduleDim()
                 if (BoloSessionHolder.stateMachine.state.value.phase == DictationPhase.RECORDING_LOCKED) {
                     MicRecordingService.stopAndSave(this)
                 } else {
@@ -151,6 +164,7 @@ class OverlayKeepAliveService : Service() {
                 }
             },
             onDragMove = { dx, dy ->
+                wakeOrbAndScheduleDim()
                 isDraggingOrb = true
                 dismissQuickBallMenu()
                 moveOrbBy(dx, dy)
@@ -158,16 +172,12 @@ class OverlayKeepAliveService : Service() {
             onDragRelease = {
                 isDraggingOrb = false
                 snapAndSaveOrbEdge()
+                scheduleIdleDim()
             },
             onHoldStart = {
+                wakeOrbAndScheduleDim()
                 dismissQuickBallMenu()
-                if (!MicRecordingService.startRecording(this, locked = false)) {
-                    Toast.makeText(
-                        this,
-                        "Microphone permission is required. Open Setup in Bolo.",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
+                if (!MicRecordingService.startRecording(this, locked = false)) showMicRequiredToast()
             },
             onSlideCueChange = { cancelArmed, lockArmed ->
                 serviceScope.launch {
@@ -211,12 +221,57 @@ class OverlayKeepAliveService : Service() {
 
     private fun observeSessionForControlBar() {
         serviceScope.launch {
-            BoloSessionHolder.stateMachine.state.collectLatest { session ->
-                val needsBar = session.phase == DictationPhase.RECORDING_LOCKED ||
-                    session.phase == DictationPhase.SEGMENTS_READY ||
-                    session.phase == DictationPhase.LIMIT_REACHED ||
-                    session.phase == DictationPhase.PREPARING_SEND
-                if (needsBar) showControlBar() else dismissControlBar()
+            BoloSessionHolder.stateMachine.state
+                .map { session ->
+                    session.phase == DictationPhase.RECORDING_LOCKED ||
+                        session.phase == DictationPhase.SEGMENTS_READY ||
+                        session.phase == DictationPhase.LIMIT_REACHED ||
+                        session.phase == DictationPhase.PREPARING_SEND
+                }
+                .distinctUntilChanged()
+                .collect { needsBar ->
+                    if (needsBar) showControlBar() else dismissControlBar()
+                }
+        }
+    }
+
+    /**
+     * Auto-hides the floating orb while Bolo's own app UI is active and idle so it never blocks
+     * Setup/Modes/Dictate buttons; reappears instantaneously when switching to another app.
+     */
+    private fun observeForegroundVisibility() {
+        serviceScope.launch {
+            val activeSessionFlow = BoloSessionHolder.stateMachine.state
+                .map { it.isRecording || it.segmentCount > 0 }
+                .distinctUntilChanged()
+            combine(BoloSessionHolder.appInForeground, activeSessionFlow) { inApp, hasActiveSession ->
+                inApp && !hasActiveSession
+            }
+                .distinctUntilChanged()
+                .collect { shouldHideForOwnApp ->
+                    if (shouldHideForOwnApp) {
+                        dismissQuickBallMenu()
+                        orbHost?.visibility = View.GONE
+                    } else {
+                        orbHost?.visibility = View.VISIBLE
+                        wakeOrbAndScheduleDim()
+                    }
+                }
+        }
+    }
+
+    private fun wakeOrbAndScheduleDim() {
+        orbIdleDimmed.value = false
+        scheduleIdleDim()
+    }
+
+    private fun scheduleIdleDim() {
+        idleDimJob?.cancel()
+        idleDimJob = serviceScope.launch {
+            delay(IDLE_DIM_DELAY_MS)
+            val s = BoloSessionHolder.stateMachine.state.value
+            if (!s.isRecording && s.segmentCount == 0 && menuHost == null) {
+                orbIdleDimmed.value = true
             }
         }
     }
@@ -270,29 +325,9 @@ class OverlayKeepAliveService : Service() {
     private fun handleQuickBallAction(action: String) {
         dismissQuickBallMenu()
         when (action) {
-            "quick" -> {
-                if (!MicRecordingService.startRecording(this, locked = true, quickMode = true)) {
-                    Toast.makeText(
-                        this,
-                        "Microphone permission is required. Open Setup in Bolo.",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-            "tap_toggle" -> {
-                if (!MicRecordingService.startRecording(this, locked = true, quickMode = false)) {
-                    Toast.makeText(
-                        this,
-                        "Microphone permission is required. Open Setup in Bolo.",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-            "edit_clipboard" -> Toast.makeText(
-                this,
-                "Edit Clipboard arrives in Chunk 2 with Gemini.",
-                Toast.LENGTH_SHORT,
-            ).show()
+            "quick" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = true)) showMicRequiredToast()
+            "tap_toggle" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = false)) showMicRequiredToast()
+            "edit_clipboard" -> Toast.makeText(this, "Edit Clipboard arrives in Chunk 2 with Gemini.", Toast.LENGTH_SHORT).show()
             "more_modes" -> launchMainActivity(MainActivity.TAB_MODES)
             "history" -> launchMainActivity(MainActivity.TAB_HOME)
             "settings" -> launchMainActivity(MainActivity.TAB_SETUP)
@@ -301,6 +336,10 @@ class OverlayKeepAliveService : Service() {
                 stopSelf()
             }
         }
+    }
+
+    private fun showMicRequiredToast() {
+        Toast.makeText(this, "Microphone permission is required. Open Setup in Bolo.", Toast.LENGTH_SHORT).show()
     }
 
     private fun showControlBar() {
@@ -360,40 +399,26 @@ class OverlayKeepAliveService : Service() {
     private fun moveOrbBy(dx: Float, dy: Float) {
         val params = orbParams ?: return
         val view = orbHost ?: return
-        val bounds = OverlayWindowGeometry.safeBounds(this, windowManager)
-        val w = view.width.coerceAtLeast(1)
-        val h = view.height.coerceAtLeast(1)
-        params.x = (params.x + dx.toInt()).coerceIn(bounds.left, (bounds.right - w).coerceAtLeast(bounds.left))
-        params.y = (params.y + dy.toInt()).coerceIn(bounds.top, (bounds.bottom - h).coerceAtLeast(bounds.top))
-        runCatching { windowManager.updateViewLayout(view, params) }
+        OverlayWindowGeometry.moveClamped(this, windowManager, view, params, dx, dy)
     }
 
     private fun snapAndSaveOrbEdge() {
         val params = orbParams ?: return
         val view = orbHost ?: return
-        val bounds = OverlayWindowGeometry.safeBounds(this, windowManager)
-        val w = view.width.coerceAtLeast(1)
-        val h = view.height.coerceAtLeast(1)
-        val centerX = params.x + w / 2
-        val dockRight = centerX >= bounds.centerX()
-        params.x = if (dockRight) bounds.right - w else bounds.left
-        val availH = (bounds.height() - h).coerceAtLeast(1)
-        val yFraction = ((params.y - bounds.top).toFloat() / availH.toFloat()).coerceIn(0.08f, 0.88f)
+        val (dockRight, yFraction) = OverlayWindowGeometry.snapAndComputePosition(this, windowManager, view, params)
         BoloSessionHolder.prefs.setOrbPosition(dockRight, yFraction)
-        runCatching { windowManager.updateViewLayout(view, params) }
     }
 
     private fun snapOrbHorizontallyIfDocked() {
         val params = orbParams ?: return
         val view = orbHost ?: return
-        val bounds = OverlayWindowGeometry.safeBounds(this, windowManager)
-        val w = view.width.takeIf { it > 0 } ?: return
-        val dockRight = BoloSessionHolder.prefs.settings.value.dockedRight
-        val targetX = if (dockRight) bounds.right - w else bounds.left
-        if (params.x != targetX) {
-            params.x = targetX
-            runCatching { windowManager.updateViewLayout(view, params) }
-        }
+        OverlayWindowGeometry.snapHorizontally(
+            this,
+            windowManager,
+            view,
+            params,
+            BoloSessionHolder.prefs.settings.value.dockedRight,
+        )
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -402,13 +427,7 @@ class OverlayKeepAliveService : Service() {
         val params = orbParams ?: return
         val view = orbHost ?: return
         val prefs = BoloSessionHolder.prefs.settings.value
-        val bounds = OverlayWindowGeometry.safeBounds(this, windowManager)
-        val w = view.width.coerceAtLeast(1)
-        val h = view.height.coerceAtLeast(1)
-        params.x = if (prefs.dockedRight) bounds.right - w else bounds.left
-        params.y = (bounds.top + ((bounds.height() - h) * prefs.yFraction)).toInt()
-            .coerceIn(bounds.top, (bounds.bottom - h).coerceAtLeast(bounds.top))
-        runCatching { windowManager.updateViewLayout(view, params) }
+        OverlayWindowGeometry.reflowForConfig(this, windowManager, view, params, prefs.dockedRight, prefs.yFraction)
     }
 
     private fun launchMainActivity(tab: Int) {
@@ -445,6 +464,7 @@ class OverlayKeepAliveService : Service() {
     companion object {
         const val ACTION_START = "com.shahidul.bolo.OVERLAY_START"
         const val ACTION_STOP = "com.shahidul.bolo.OVERLAY_STOP"
+        private const val IDLE_DIM_DELAY_MS = 3_500L
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

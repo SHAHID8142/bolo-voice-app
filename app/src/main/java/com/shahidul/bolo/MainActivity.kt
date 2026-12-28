@@ -57,13 +57,23 @@ class MainActivity : ComponentActivity() {
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val obs = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) {
-                        permissions = PermissionHelpers.readSnapshot(this@MainActivity)
-                        BoloSessionHolder.updater.refreshInstallPermission()
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> {
+                            BoloSessionHolder.setAppInForeground(true)
+                            permissions = PermissionHelpers.readSnapshot(this@MainActivity)
+                            BoloSessionHolder.refreshInstallPermissionIfReady()
+                        }
+                        Lifecycle.Event.ON_PAUSE -> {
+                            BoloSessionHolder.setAppInForeground(false)
+                        }
+                        else -> Unit
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(obs)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+                onDispose {
+                    BoloSessionHolder.setAppInForeground(false)
+                    lifecycleOwner.lifecycle.removeObserver(obs)
+                }
             }
 
             val runtimePermLauncher = rememberLauncherForActivityResult(
@@ -155,6 +165,7 @@ class MainActivity : ComponentActivity() {
                     onCheckUpdates = { BoloSessionHolder.updater.checkNow() },
                     onDownloadUpdate = { BoloSessionHolder.updater.downloadAndVerify() },
                     onInstallUpdate = { BoloSessionHolder.updater.installOrRequestPermission() },
+                    onDismissNotices = { BoloSessionHolder.stateMachine.clearNotices() },
                 )
             }
         }

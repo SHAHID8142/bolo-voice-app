@@ -1,5 +1,6 @@
 package com.shahidul.bolo.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,14 +21,66 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.ui.theme.BoloMotion
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
+
+private val BoloShadowTint = Color(0xFF0A0D10)
+
+/**
+ * Shared SADS elevation-shadow-system two-layer shadow token (tight contact + wide ambient).
+ * Never relies on hardware shadowElevation over transparent surfaces; callers in WRAP_CONTENT
+ * overlay windows must reserve >= 14–16dp horizontal and 18–22dp bottom bleed padding.
+ */
+fun Modifier.boloFloatingShadow(
+    shape: Shape,
+    isDark: Boolean,
+    elevated: Boolean = false,
+): Modifier {
+    val ambientAlpha = when {
+        isDark && elevated -> 0.38f
+        isDark -> 0.30f
+        elevated -> 0.18f
+        else -> 0.14f
+    }
+    val contactAlpha = when {
+        isDark && elevated -> 0.46f
+        isDark -> 0.38f
+        elevated -> 0.22f
+        else -> 0.18f
+    }
+    val ambientRadius = if (elevated) 14.dp else 11.dp
+    val ambientDrop = if (elevated) 6.dp else 4.5.dp
+    return this
+        .dropShadow(
+            shape = shape,
+            shadow = Shadow(
+                radius = ambientRadius,
+                spread = 0.dp,
+                color = BoloShadowTint.copy(alpha = ambientAlpha),
+                offset = DpOffset(0.dp, ambientDrop),
+            ),
+        )
+        .dropShadow(
+            shape = shape,
+            shadow = Shadow(
+                radius = 3.5.dp,
+                spread = 0.dp,
+                color = BoloShadowTint.copy(alpha = contactAlpha),
+                offset = DpOffset(0.dp, 1.5.dp),
+            ),
+        )
+}
 
 /**
  * Android 16 Material 3 Expressive grouped slab geometry:
@@ -59,6 +112,7 @@ fun ConnectedSegmentedPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
+    val view = LocalView.current
     val resolvedTrack = trackColor ?: if (isDark) scheme.surfaceContainerLowest else scheme.surfaceContainerHigh
     val minHeight = if (compact) 36.dp else BoloSpacing.MinTouchTarget
     val thumbBg = when {
@@ -96,7 +150,12 @@ fun ConnectedSegmentedPill(
                         .heightIn(min = minHeight)
                         .clip(RoundedCornerShape(BoloRadius.Pill))
                         .background(bg)
-                        .clickable { onSelect(index) }
+                        .clickable {
+                            if (!selected) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                            onSelect(index)
+                        }
                         .padding(horizontal = if (compact) 10.dp else 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {

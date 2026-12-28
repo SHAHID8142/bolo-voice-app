@@ -17,7 +17,7 @@ data class BoloSettings(
     val outputLanguage: OutputLanguage = OutputLanguage.AUTO,
     val tone: BoloTone = BoloTone.NEUTRAL,
     val dockedRight: Boolean = true,
-    val yFraction: Float = 0.42f,
+    val yFraction: Float = 0.62f,
     val overlayDesired: Boolean = false,
     val hideInFullscreen: Boolean = true,
 )
@@ -43,7 +43,7 @@ class OverlayPrefs(context: Context) {
         tone = BoloTone.entries.find { it.name == prefs.getString(KEY_TONE, null) }
             ?: BoloTone.NEUTRAL,
         dockedRight = prefs.getBoolean(KEY_DOCKED_RIGHT, true),
-        yFraction = prefs.getFloat(KEY_Y_FRACTION, 0.42f).coerceIn(0.08f, 0.88f),
+        yFraction = prefs.getFloat(KEY_Y_FRACTION, 0.62f).coerceIn(0.08f, 0.88f),
         overlayDesired = prefs.getBoolean(KEY_OVERLAY_DESIRED, false),
         hideInFullscreen = prefs.getBoolean(KEY_HIDE_FULLSCREEN, true),
     )

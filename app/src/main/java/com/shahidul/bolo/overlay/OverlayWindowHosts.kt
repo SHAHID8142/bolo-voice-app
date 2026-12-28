@@ -105,4 +105,70 @@ internal object OverlayWindowGeometry {
             y = (28 * dm.density).toInt()
         }
     }
+
+    fun moveClamped(
+        context: Context,
+        windowManager: WindowManager,
+        view: FrameLayout,
+        params: WindowManager.LayoutParams,
+        dx: Float,
+        dy: Float,
+    ) {
+        val bounds = safeBounds(context, windowManager)
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        params.x = (params.x + dx.toInt()).coerceIn(bounds.left, (bounds.right - w).coerceAtLeast(bounds.left))
+        params.y = (params.y + dy.toInt()).coerceIn(bounds.top, (bounds.bottom - h).coerceAtLeast(bounds.top))
+        runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    fun snapAndComputePosition(
+        context: Context,
+        windowManager: WindowManager,
+        view: FrameLayout,
+        params: WindowManager.LayoutParams,
+    ): Pair<Boolean, Float> {
+        val bounds = safeBounds(context, windowManager)
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        val dockRight = (params.x + w / 2) >= bounds.centerX()
+        params.x = if (dockRight) bounds.right - w else bounds.left
+        val availH = (bounds.height() - h).coerceAtLeast(1)
+        val yFraction = ((params.y - bounds.top).toFloat() / availH.toFloat()).coerceIn(0.08f, 0.88f)
+        runCatching { windowManager.updateViewLayout(view, params) }
+        return dockRight to yFraction
+    }
+
+    fun snapHorizontally(
+        context: Context,
+        windowManager: WindowManager,
+        view: FrameLayout,
+        params: WindowManager.LayoutParams,
+        dockedRight: Boolean,
+    ) {
+        val w = view.width.takeIf { it > 0 } ?: return
+        val bounds = safeBounds(context, windowManager)
+        val targetX = if (dockedRight) bounds.right - w else bounds.left
+        if (params.x != targetX) {
+            params.x = targetX
+            runCatching { windowManager.updateViewLayout(view, params) }
+        }
+    }
+
+    fun reflowForConfig(
+        context: Context,
+        windowManager: WindowManager,
+        view: FrameLayout,
+        params: WindowManager.LayoutParams,
+        dockedRight: Boolean,
+        yFraction: Float,
+    ) {
+        val bounds = safeBounds(context, windowManager)
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        params.x = if (dockedRight) bounds.right - w else bounds.left
+        params.y = (bounds.top + ((bounds.height() - h) * yFraction)).toInt()
+            .coerceIn(bounds.top, (bounds.bottom - h).coerceAtLeast(bounds.top))
+        runCatching { windowManager.updateViewLayout(view, params) }
+    }
 }

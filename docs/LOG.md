@@ -184,3 +184,21 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Live `emulator-5554` verification: `docs/previews/chunk1/chunk1b-setup-updater.png` (live GitHub Releases check), `docs/previews/chunk1/chunk1b-light-orb-shadow-live.png` (100% unclipped circular studio shadow over bright Light screen), `docs/previews/chunk1/chunk1-overlay-live.png` (Dark Home + new Bolo dock icon), plus refreshed `orb-light.png` & `orb-dark.png`; `ALL_LIVE_CHECKS_ZERO_CRASHES`.
 - **Untested / Owner-Action Items:** End-to-end signed APK self-upgrade requires owner's one-time Release Keystore creation (`docs/RELEASE-SIGNING.md`), uploading the 4 GitHub Secrets, and cutting tag `v0.1.1` (or `v0.2.0` after Chunk 2).
 - **Next Step:** Stop at Chunk 1B Approval Gate; await owner approval to push & tag checkpoint, then proceed to Chunk 2 (Gemini 2-stage Promito Bangla + Translate & Polish).
+
+---
+
+## 2026-12-28 14:37 +06:00 — Pre-Chunk-2 Performance, Memory & UX Polish Pass (Measured)
+- **Agent / Model:** Antigravity (Gemini)
+- **Task:** Owner requested a full speed, memory, function, and UX audit & polish before advancing past Chunk 1B.
+- **Measured Baseline vs After (EXTRACTED from `emulator-5554` & R8 release build):**
+  - **R8 Release APK size:** `2.1 MB` (`2,058.8 KB` compressed: `classes.dex` 1,879 KB, `resources.arsc` 85.5 KB, `lib` 36.5 KB, `res` 17.0 KB, `WebViews = 0`; stripped `DebugProbesKt.bin`).
+  - **Memory footprint (PSS):** `77.6 MB → 61.8 MB` (**-20.4% RAM**; Dalvik Heap `5.2 MB → 4.1 MB`, Native Heap `12.0 MB → 10.1 MB`, `Views = 8`).
+  - **Cold start (Debug APK on emulator):** `554 ms → 534 ms` steady-state (ART speed-compiled).
+- **Optimizations & UX Fixes Applied:**
+  1. **Off-main-thread cold start (`BoloApplication.kt`, `BoloSessionHolder.kt`):** Moved `BoloNotifications.ensureChannels` and `DailyUpdateCheckWorker.schedule` (WorkManager SQLite init) onto `Dispatchers.IO` and made `BoloUpdateController` lazy.
+  2. **Zero-allocation audio capture loop (`PcmAudioRecorder.kt`):** Hoisted `ByteBuffer.wrap` outside capture loop and buffered disk writes with `BufferedOutputStream(16 KB)`.
+  3. **Eliminated recomposition/collector waste (`Theme.kt`, `OverlayKeepAliveService.kt`):** Memoized `dynamicDarkColorScheme`/`dynamicLightColorScheme` via `remember(dynamicColor, useDark, context)` (avoids 35 `Resources.getColor` calls per frame) and replaced 13 Hz `state.collectLatest` with `.map { ... }.distinctUntilChanged()`.
+  4. **Zero-overlap Floating Orb UX (`OverlayKeepAliveService.kt`, `MainActivity.kt`, `OverlayPrefs.kt`, `FloatingVoiceOrb.kt`):** Auto-hides idle orb while Bolo's own app is open (reappears instantly on Home/other apps), gently dims to `0.78f` alpha after 3.5s calm rest over other apps, and sets default thumb position to `yFraction = 0.62f`.
+  5. **Cleaner `Dictate` tab & tactile craft (`BoloHomeScreen.kt`, `BoloExpressive.kt`, `QuickBallMenu.kt`, `RecordingControlBar.kt`, `DictationStateMachine.kt`):** Added 1-tap **Quick dictation preset** slab (`Raw/Polish/Prompt` + `Auto-detect/English/Promito Bangla`), 1-tap `×` notice dismiss, native `CLOCK_TICK` haptics on segmented pills/Quick Ball, and unified two-layer `boloFloatingShadow` across Orb, Quick Ball, and Control Bar.
+  6. **Repo & file hygiene:** Added `.kotlin/` to `.gitignore`; all Kotlin source files verified `< 500` lines (`OverlayKeepAliveService.kt` 482, `BoloHomeScreen.kt` 495).
+- **Verification Evidence:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 45s` (9/9 unit tests PASS, 0 errors/warnings); live screenshots `docs/previews/chunk1/chunk1b-app-clean.png` & `chunk1-overlay-live.png` inspected via `read_file`.

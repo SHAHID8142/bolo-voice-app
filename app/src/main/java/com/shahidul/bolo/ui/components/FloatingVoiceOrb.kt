@@ -1,6 +1,7 @@
 package com.shahidul.bolo.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,18 +24,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.ui.theme.BoloMotion
@@ -52,52 +50,6 @@ private val StudioAlabasterInk = Color(0xFFF7F6F2)
 private val StudioObsidianInk = Color(0xFF14181B)
 private val StudioVermilionActive = Color(0xFFE03E22)
 private val StudioVermilionSpark = Color(0xFFE84528)
-private val StudioShadowTint = Color(0xFF0A0D10)
-
-/**
- * SADS elevation-shadow-system two-layer studio shadow (tight contact + soft ambient)
- * drawn cleanly outside an opaque shape — never via hardware shadowElevation on a transparent Surface.
- * Callers hosting this in a wrap-content WindowManager overlay must reserve >= 16dp horizontal / 22dp bottom bleed.
- */
-private fun Modifier.studioFloatingShadow(
-    shape: Shape,
-    isDark: Boolean,
-    elevated: Boolean = false,
-): Modifier {
-    val ambientAlpha = when {
-        isDark && elevated -> 0.38f
-        isDark -> 0.30f
-        elevated -> 0.18f
-        else -> 0.14f
-    }
-    val contactAlpha = when {
-        isDark && elevated -> 0.46f
-        isDark -> 0.38f
-        elevated -> 0.22f
-        else -> 0.18f
-    }
-    val ambientRadius = if (elevated) 14.dp else 11.dp
-    val ambientDrop = if (elevated) 6.dp else 4.5.dp
-    return this
-        .dropShadow(
-            shape = shape,
-            shadow = Shadow(
-                radius = ambientRadius,
-                spread = 0.dp,
-                color = StudioShadowTint.copy(alpha = ambientAlpha),
-                offset = DpOffset(0.dp, ambientDrop),
-            ),
-        )
-        .dropShadow(
-            shape = shape,
-            shadow = Shadow(
-                radius = 3.5.dp,
-                spread = 0.dp,
-                color = StudioShadowTint.copy(alpha = contactAlpha),
-                offset = DpOffset(0.dp, 1.5.dp),
-            ),
-        )
-}
 
 /**
  * Bespoke Bolo Concept 1 ("Acoustic Studio Pulse — Bindu Spark") geometric emblem.
@@ -160,6 +112,7 @@ fun FloatingVoiceOrb(
     segmentCount: Int = 3,
     dockedRight: Boolean = true,
     liveWaveBars: List<Int> = BoloDefaultWaveformEnvelope,
+    dimmed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalBoloDarkTheme.current
@@ -204,10 +157,16 @@ fun FloatingVoiceOrb(
                 StudioObsidianInk.copy(alpha = 0.14f)
             }
 
+            val restAlpha by animateFloatAsState(
+                targetValue = if (dimmed) 0.78f else 1f,
+                animationSpec = BoloMotion.calmSpring(),
+                label = "orbRestAlpha",
+            )
             Box(
                 modifier = modifier
+                    .graphicsLayer { alpha = restAlpha }
                     .size(58.dp)
-                    .studioFloatingShadow(shape = CircleShape, isDark = isDark)
+                    .boloFloatingShadow(shape = CircleShape, isDark = isDark)
                     .clip(CircleShape)
                     .background(orbBrush)
                     .border(1.dp, rimColor, CircleShape)
@@ -228,7 +187,7 @@ fun FloatingVoiceOrb(
             Surface(
                 modifier = modifier
                     .height(BoloSpacing.MinTouchTarget)
-                    .studioFloatingShadow(shape = pillShape, isDark = isDark)
+                    .boloFloatingShadow(shape = pillShape, isDark = isDark)
                     .semantics {
                         contentDescription = "$timerText recorded across $segmentCount segments"
                     },
@@ -294,7 +253,7 @@ fun FloatingVoiceOrb(
                 Surface(
                     modifier = Modifier
                         .height(58.dp)
-                        .studioFloatingShadow(shape = activePillShape, isDark = isDark, elevated = true),
+                        .boloFloatingShadow(shape = activePillShape, isDark = isDark, elevated = true),
                     shape = activePillShape,
                     color = containerColor,
                     border = if (state == OrbUiState.SLIDE_LOCK_ACTIVE) {

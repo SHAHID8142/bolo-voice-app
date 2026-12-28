@@ -1,5 +1,6 @@
 package com.shahidul.bolo.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
@@ -43,6 +45,7 @@ fun QuickBallMenu(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
+    val view = LocalView.current
     val sheetBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLow
     val slabBg = if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
 
@@ -52,11 +55,14 @@ fun QuickBallMenu(
         Triple(R.drawable.ic_ms_content_paste, "Edit Clipboard", "Voice reply or rewrite copied text" to "edit_clipboard"),
     )
 
+    val sheetShape = RoundedCornerShape(BoloRadius.SheetLarge)
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BoloRadius.SheetLarge),
+        modifier = modifier
+            .fillMaxWidth()
+            .boloFloatingShadow(shape = sheetShape, isDark = isDark, elevated = true),
+        shape = sheetShape,
         color = sheetBg,
-        shadowElevation = 8.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(BoloSpacing.Large),
@@ -81,7 +87,10 @@ fun QuickBallMenu(
                                 .heightIn(min = 44.dp)
                                 .clip(RoundedCornerShape(BoloRadius.Pill))
                                 .background(if (selected) scheme.primary else Color.Transparent)
-                                .clickable { onSelectMode(mode.id) },
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    onSelectMode(mode.id)
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
