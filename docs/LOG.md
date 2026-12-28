@@ -290,3 +290,16 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 - **Honest Untested Notes:**
   - End-to-end auto-paste inside real WhatsApp / OnePlus OxygenOS sideloaded Restricted Settings unlock requires physical OnePlus 11R owner verification (verified against Android 16 framework `EditText` + Accessibility service binding on `emulator-5554`).
 - **Next Step:** Commit Chunk 3 locally (unpushed until gate approval), bind `Evidence commit`, run `sads-gate.mjs`, and **STOP** for Owner approval at Chunk 3 Gate.
+
+
+---
+
+## 2026-12-28 17:06 +06:00 — Chunk 3 Gate Approved, Closed, Checkpointed & Pushed (Keystore Setup Pending for GitHub Release)
+- **Owner Approval:** `"Approved and release on GitHub so I can install/update on my phone"` (2026-12-28) — Chunk 3 Accessibility auto-paste, password/PIN guard, OS-update disable detector & Restricted Settings guide approved (`30752bed8895`).
+- **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `30752bed8895`).
+- **Checkpoint & Push:** Pushing Chunk 3 + gate closure to `origin/main` and tagging `sads-checkpoint-chunk3-20261228-1706`.
+- **GitHub Release Preflight Check (`gh secret list`, `gh release list`, `~/.bolo-keys/`):**
+  - Found **0 releases** and **0 GitHub Actions secrets** (`BOLO_KEYSTORE_BASE64`, `BOLO_KEY_ALIAS`, `BOLO_KEYSTORE_PASSWORD`, `BOLO_KEY_PASSWORD` missing; `~/.bolo-keys/bolo-release.jks` does not exist yet).
+  - Refused cutting an unsigned or debug-key release because Android + `ApkIntegrityVerifier` require persistent certificate continuity for future 1-tap in-app updates, and owner passwords must never enter agent commands/logs/git.
+  - `.github/workflows/release.yml` & `Android CI` (`actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, `softprops/action-gh-release@v3`) verified valid & passing (`v7.0.1`, `v6.3.0`, `v6.5.0`, `v3.1.1`).
+- **Next Step:** Owner runs the 2 interactive commands in `docs/RELEASE-SIGNING.md` (creating `~/.bolo-keys/bolo-release.jks` + uploading the 4 GitHub secrets), then agent tags & pushes `v0.3.0` (`versionCode=300`) so GitHub Actions builds and publishes signed `bolo-v0.3.0.apk` + `SHA256SUMS.txt`.
