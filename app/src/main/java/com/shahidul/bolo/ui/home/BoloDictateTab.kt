@@ -18,6 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -73,6 +77,7 @@ internal fun DictateTabContent(
     onSelectMode: (String) -> Unit,
     onSelectLanguage: (OutputLanguage) -> Unit,
     onDismissNotices: () -> Unit,
+    onRefineEntry: (String) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalBoloDarkTheme.current
@@ -339,6 +344,59 @@ internal fun DictateTabContent(
                 compact = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // T16: every extra mode stays reachable under a compact More trigger.
+            var showMoreModes by remember { mutableStateOf(false) }
+            val extras = BoloModeCatalog.extraModes
+            val extraSelected = extras.firstOrNull { it.id == activeModeId }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = extraSelected?.let { "More: ${it.label}" } ?: "More modes",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = { showMoreModes = !showMoreModes },
+                    modifier = Modifier.heightIn(min = BoloSpacing.MinTouchTarget),
+                ) {
+                    Text(if (showMoreModes) "Hide" else "More")
+                }
+            }
+            if (showMoreModes) {
+                Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+                    extras.chunked(3).forEach { rowModes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+                        ) {
+                            rowModes.forEach { mode ->
+                                val selected = mode.id == activeModeId
+                                Surface(
+                                    onClick = {
+                                        onSelectMode(mode.id)
+                                        showMoreModes = false
+                                    },
+                                    shape = RoundedCornerShape(BoloRadius.Pill),
+                                    color = if (selected) scheme.primary else scheme.surfaceContainerHigh,
+                                    modifier = Modifier.weight(1f).heightIn(min = BoloSpacing.MinTouchTarget),
+                                ) {
+                                    Text(
+                                        text = mode.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             ConnectedSegmentedPill(
                 items = OutputLanguage.entries.map { it.fullLabel },
                 selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
@@ -420,6 +478,7 @@ internal fun DictateTabContent(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            // T16: compact per-card actions - Copy + Refine by Voice.
                             IconButton(
                                 onClick = { onCopyText(entry.finalText) },
                                 modifier = Modifier.size(BoloSpacing.MinTouchTarget),
@@ -428,6 +487,17 @@ internal fun DictateTabContent(
                                     painter = painterResource(R.drawable.ic_ms_content_copy),
                                     contentDescription = "Copy entry",
                                     tint = scheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { onRefineEntry(entry.finalText) },
+                                modifier = Modifier.size(BoloSpacing.MinTouchTarget),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_ms_tune),
+                                    contentDescription = "Refine by voice",
+                                    tint = scheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp),
                                 )
                             }

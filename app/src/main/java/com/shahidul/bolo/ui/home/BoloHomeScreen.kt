@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,6 +87,7 @@ fun BoloHomeScreen(
     onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
     onEditClipboardInApp: () -> Unit,
+    onRefineEntry: (String) -> Unit,
     onStopRecording: () -> Unit,
     onUndoSegment: () -> Unit,
     onDiscardSession: () -> Unit,
@@ -232,29 +234,57 @@ fun BoloHomeScreen(
                 } else {
                     scheme.onSurfaceVariant
                 }
-                Surface(
-                    shape = RoundedCornerShape(BoloRadius.Pill),
-                    color = badgeBg,
-                    modifier = Modifier
-                        .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(BoloRadius.Pill))
-                        .clickable(onClick = onToggleOverlay),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Surface(
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        color = badgeBg,
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(BoloRadius.Pill))
+                            .clickable(onClick = onToggleOverlay),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(badgeFg),
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(badgeFg),
+                            )
+                            Text(
+                                text = if (overlayRunning) "Orb Active" else "Orb Off",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = badgeFg,
+                            )
+                        }
+                    }
+                    // T16: History and Settings shortcuts in the minimal top bar.
+                    IconButton(
+                        onClick = { onSelectTab(MainActivity.TAB_HISTORY) },
+                        modifier = Modifier.size(BoloSpacing.MinTouchTarget),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_history),
+                            contentDescription = "History",
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
                         )
-                        Text(
-                            text = if (overlayRunning) "Orb Active" else "Orb Off",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeFg,
+                    }
+                    IconButton(
+                        onClick = { onSelectTab(MainActivity.TAB_SETUP) },
+                        modifier = Modifier.size(BoloSpacing.MinTouchTarget),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_ms_settings),
+                            contentDescription = "Settings",
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -309,6 +339,7 @@ fun BoloHomeScreen(
                                 outputLanguage = settings.outputLanguage,
                                 onStartInAppRecording = onStartInAppRecording,
                                 onEditClipboardInApp = onEditClipboardInApp,
+                                onRefineEntry = onRefineEntry,
                                 onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
                                 onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
                                 onStopRecording = onStopRecording,

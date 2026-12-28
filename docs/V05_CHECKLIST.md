@@ -22,7 +22,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T13 | 3 priority core modes + keep extra modes under More | [x] | |
 | T14 | Floating orb edge auto-tuck | [x] | |
 | T15 | Orb live status ring & fullscreen landscape auto-hide | [x] | |
-| T16 | Home screen redesign (Bolo Studio) | [ ] | |
+| T16 | Home screen redesign (Bolo Studio) | [x] (top-bar shortcuts, 3-mode selector + More, per-card Refine by Voice) | |
 | T17 | History screen redesign (3-line cards + detail sheet) | [ ] | |
 | T18 | Final verification, audit & push | [ ] | |
 

@@ -184,6 +184,17 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     },
+                    // T16: Refine by Voice — use a history card's text as the Edit Clipboard context.
+                    onRefineEntry = { entryText ->
+                        if (!permissions.hasMic) {
+                            runtimePermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        } else {
+                            scope.launch {
+                                BoloSessionHolder.stateMachine.armClipboardEdit(entryText)
+                                MicRecordingService.startRecording(this@MainActivity, locked = true, quickMode = false)
+                            }
+                        }
+                    },
                     onStopRecording = { MicRecordingService.stopAndSave(this) },
                     onUndoSegment = { scope.launch { BoloSessionHolder.stateMachine.undoLastSegment() } },
                     onDiscardSession = { scope.launch { BoloSessionHolder.stateMachine.discardSession() } },
