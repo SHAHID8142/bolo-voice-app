@@ -13,7 +13,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T04 | Audio flush gate, validation & atomic file deletion | [x] | |
 | T05 | Multi-segment merge safety & silence trimming | [x] | |
 | T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [x] (focus flags only; accessibility XML blocked by D-18) | |
-| T07 | Auto-paste fix part 2 (multi-window node finder) | [ ] | |
+| T07 | Auto-paste fix part 2 (multi-window node finder) | [SKIPPED] D-18: no AccessibilityService in the app | |
 | T08 | Smart clipboard backup & restore | [ ] | |
 | T09 | Local diagnostics log & device health card | [ ] | |
 | T10 | Speed boost part 1 (connection pre-warming) | [ ] | |
