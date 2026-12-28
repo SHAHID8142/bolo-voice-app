@@ -12,7 +12,7 @@
 - **Checks:** PASS — `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`17/17` JVM unit tests PASS across `DictationStateMachineTest` 5/5, `GeminiPipelineTest` 7/7, `UpdaterSecurityTest` 5/5; `lintDebug` 0 errors; `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`; R8 release APK PASS)
 - **Check command:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
 - **Evidence:** `BIND_ACCESSIBILITY_SERVICE` & `BoloPasteAccessibilityService` removed per owner `D-18` (`পথ ২`), clipboard-first delivery retained with `RestrictedSettingsUnlockCard` for `SYSTEM_ALERT_WINDOW`, zero Accessibility declarations in merged release manifest, `17/17` unit tests & R8 release PASS
-- **Evidence commit:** pending-commit
+- **Evidence commit:** dc41c067a5ce
 - **Owner approval:** approved (2026-12-28 — owner chose `"পথ ২"` to remove Accessibility for Play Protect-clean sideloading & 1-tap updates)
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
