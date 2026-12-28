@@ -63,3 +63,27 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - `D-12`: Lock `docs/CONTRACT.md` v1.0, push docs to `origin/main`, install Android 16 (API 36) SDK + `build-tools`, build & render Component Preview — LOCKED.
 - **Next Step:** Commit & push locked docs → tag `sads-checkpoint-contract-lock-20261228-*` → install API 36 SDK → build & render real Jetpack Compose Component Preview (sidecar + debug Preview APK) and stop at Preview Approval Gate.
 - **D-14 Folded In (2026-12-28 12:54 +06:00):** Owner approved keeping all important suggestions — `Output Language (Auto | English | Bangla)` one-shot transcribe+translate+polish, in-app `Tone (Casual | Neutral | Formal)`, `Edit / Reply Clipboard`, `Original/Final` toggle + 1-tap Re-roll, and Chunk 4 `Voice Snippets`.
+
+---
+
+## 2026-12-28 13:07 +06:00 — Component Preview Build, Sidecar Render & Visual Polish Pass
+- **Agent / Model:** Antigravity (Gemini)
+- **Task / Phase:** `Preview` — Scaffold Android 16 (API 36) Compose project, build reusable Material 3 preview components, render Light & Dark previews via Android Compose Preview sidecar, build debug Preview APK, visually inspect & polish.
+- **Locked Docs Commit & Tag:** `2fb8d3a` (pushed to `origin/main`), tagged `sads-checkpoint-contract-lock-20261228-1256`.
+- **Pinned Versions Verified (2026-12-28):**
+  - Android SDK: `platforms/android-36`, `build-tools/36.0.0` (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 31`)
+  - Gradle `9.1.0`, AGP `9.0.1`, Kotlin `2.3.20`, Compose BOM `2026.03.01`, Core KTX `1.18.0`, Activity Compose `1.13.0` (from official Android CLI `empty-activity` template).
+  - Material 3 note: `androidx.compose.material3:material3:1.5.0` requires `compileSdk 37` + `AGP 9.1.0`, and `MaterialExpressiveTheme` / `MotionScheme` are marked `internal` in BOM `2026.03.01`'s `material3` 1.4.x. Used stable `MaterialTheme` + custom `BoloMotion` calibrated springs on `compileSdk 36`; noted cleanly in `docs/CONTRACT.md` §1.
+  - Tooling note: Added 3-line macOS Homebrew `openjdk@21` fallback in `gradlew` (activates only when `$JAVA_HOME` is unset and `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin/java` exists) so the Compose Preview sidecar runs cleanly without sudo/system symlinks.
+- **Visual Inspection & Polish Fixes Applied:**
+  1. `ManualModesAndTranslatePreview`: expanded `heightDp = 1040` so `Social Post` and `+ Create custom mode` render completely with zero clipping.
+  2. `QuickBallMenu`: balanced `EN` / `BN` / `Auto` pill buttons with `minWidth = 48.dp` and centered alignment.
+  3. `RecordingControlBar`: raised `Send` loading pill disabled alpha to `0.85f` with `trackColor = Color.Transparent` for a crisp width-locked spinner.
+  4. `PermissionOnboardingCards`: replaced space with non-breaking space `16\u00A0kHz.` to eliminate orphan `kHz.` wrap.
+  5. Fixed KT-73255 `@param:DrawableRes` annotation targets in `BoloModels.kt` & `PermissionOnboardingCards.kt` → **0 Kotlin compiler warnings**.
+- **Verification Evidence:**
+  - `./gradlew :app:assembleDebug :app:lintDebug`: `BUILD SUCCESSFUL in 5s` (0 errors, 0 Kotlin warnings; `lint-results-debug.html` had 0 errors / 12 non-blocking warnings).
+  - Preview APK built: `app/build/outputs/apk/debug/app-debug.apk` (~29 MB, gitignored).
+  - Compose Preview sidecar render: `STATUS: completed ERROR: null COUNT: 8` — copied to `docs/previews/chunk1/{orb,quickball-bar,modes-translate,onboarding}-{light,dark}.png` and visually inspected via `read_file`.
+- **Untested / Pending:** Real OnePlus 11R hardware install/touch pass (device not currently connected via ADB); no Chunk 1 WindowManager overlay or AudioRecord code written yet (blocked on owner Preview Approval).
+- **Next Step:** Owner reviews 8 Light/Dark renders in **Android Compose Preview** pane (and/or installs `app/build/outputs/apk/debug/app-debug.apk` on OnePlus 11R). On approval, start Chunk 1 implementation.

@@ -1,25 +1,20 @@
-# Handoff — Bolo / বলো (state as of 2026-12-28 12:55 +06:00)
+# Handoff — Bolo / বলো (state as of 2026-12-28 13:07 +06:00)
 
 From: Antigravity (Gemini)  
 To: Next agent (or next turn)  
-Owner approvals pending: Component Preview approval (upcoming after Compose Preview render & OnePlus 11R Preview APK check). `D-01`, `D-09`, `D-10`, `D-11`, `D-12`, `D-13`, `D-14` all approved & LOCKED 2026-12-28.
+Owner approvals pending: **Component Preview Approval** (8 Light/Dark Compose renders + OnePlus 11R Preview APK click-test) before starting Chunk 1 code.
 
 - **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color** themes, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** `Roadmap` → Contract Lock v1.0 finalized & being pushed; Chunk 0 approved (2026-12-27); Android 16 Component Preview starting immediately after lock push.
-- **Reading order:** `HANDOFF.md` → `AGENTS.md` → `docs/INDEX.md` → `docs/BUILD-STATE.md` → `docs/PLAN.md` → `docs/CONTRACT.md` → `docs/LOG.md`.
+- **State:** `Preview` phase — Contract Lock v1.0 pushed (`2fb8d3a`, tagged `sads-checkpoint-contract-lock-20261228-1256`); Component Preview built, linted, rendered (8 PNGs), visually inspected & polished. **NO Chunk 1 overlay/AudioRecord code written yet.**
+- **Reading order:** `HANDOFF.md` → `AGENTS.md` → `docs/INDEX.md` → `docs/BUILD-STATE.md` → `docs/CONTRACT.md` → `docs/LOG.md`.
 - **Done + evidence:**
-  - Chunk 0 verified (`docs/CHUNK0-RESULTS.md`, `docs/chunk0/r{1,2,3}-transcribe.json`): `gemini-transcribe-1` 2.37–2.66s on real Bangla/English/Banglish voice. **Do not re-run Chunk 0.**
-  - Full PRD v2.1 (`docs/PLAN.md`), locked mobile Contract v1.0 (`docs/CONTRACT.md` incl. S1–S15 failure matrix), ADR log (`docs/DECISIONS.md`), hot map (`docs/INDEX.md`), append-only log (`docs/LOG.md`), `docs/PROJECT.md`, `docs/BUILD-STATE.md`, and `README.md`.
-  - Official docs verified (2026-12-28): Tink+DataStore (replacing deprecated `EncryptedSharedPreferences`), Android 15/16 FGS rules (`microphone` + `SYSTEM_ALERT_WINDOW` + `specialUse`), Android 13–16 sideloaded Restricted Settings unlock flow, `AudioManager.setCommunicationDevice()`, Material 3 Expressive (`material3:1.5.0+`), Gemini `x-goog-api-key`, 20MB inline limit, PT RPD reset, `gemini-transcribe-1` `custom_vocabulary`.
-- **In progress, exact point:** Locking & pushing docs commit, tagging `sads-checkpoint-contract-lock-*`, installing Android 16 (API 36) SDK, then building Component Preview.
-- **Next action:** Install `platforms/android-36` + `build-tools/36.0.0`, scaffold clean Android 16 Compose project, build & render 4 Compose `@Preview` screens + debug Preview APK for OnePlus 11R, stop at Preview Approval Gate.
-- **Non-negotiable owner rules:**
-  - Communicate & sign off in plain Bengali (owner is a non-coder senior graphic designer); show visual proof, never raw code diffs.
-  - **100% English UI** with Latin tabular digits (`0:42 • 3`); **adaptive System / Light / Dark + Dynamic Color** (`D-13`).
-  - Strict **Promito Bangla** (`বাংলা একাডেমি প্রমিত বানানরীতি`) for dictated Bangla output (`D-06`).
-  - Unified modes + **`Output Language: Auto | English | Bangla`** (one-shot translate+polish), in-app **`Tone`**, **`Edit Clipboard`**, **`Original/Final` + Re-roll** (`D-14`).
-  - Clean, unique, latest Android 16 Material 3 Expressive native feel; Material Symbols only; **zero emoji** anywhere.
-  - SADS orchestrator always on; approval-gated chunks; local 30+ day history only; `allowBackup="false"` + `dataExtractionRules`; Tink+Keystore encrypted BYO keys; public GitHub Releases with verified auto-update.
-- **Risks / do-not-touch:** Never re-run Chunk 0; never commit API keys/keystores/`.sads/`/`.apk`; never touch `docs/chunk0/*.json` raw evidence; never edit `AGENTS.md` SADS block without permission; never start Chunk 1 WindowManager overlay or AudioRecord before Preview approval.
-- **Verify by:** `git status -sb`, `git tag -l`, markdown link check, `sads-gate.mjs --project . --trust-project`.
-- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Contract Lock v1.0 finalized with `D-14`. Untested: Android Gradle build (starting next).
+  - Chunk 0 verified (`docs/CHUNK0-RESULTS.md`): `gemini-transcribe-1` 2.37–2.66s. Do not re-run.
+  - Contract Lock v1.0 (`2fb8d3a`, pushed to `origin/main`, tag `sads-checkpoint-contract-lock-20261228-1256`): `D-01`, `D-09` (S1–S15 failure matrix), `D-10`, `D-11/D-13` (English-only UI + adaptive themes), `D-12`, `D-14` (`Output Language: Auto|EN|BN`, in-app `Tone`, `Edit Clipboard`, `Original/Final` + Re-roll, Chunk 4 Snippets).
+  - Android 16 Component Preview scaffolded (Gradle 9.1.0, AGP 9.0.1, Kotlin 2.3.20, Compose BOM `2026.03.01`, `compileSdk 36`, `targetSdk 36`, `minSdk 31`, `allowBackup="false"`, `dataExtractionRules` cloud+D2D excluded, `enableOnBackInvokedCallback="true"`).
+  - `./gradlew :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL in 5s` (0 errors, 0 Kotlin warnings); Preview APK at `app/build/outputs/apk/debug/app-debug.apk` (gitignored).
+  - 8 Light/Dark Compose renders copied to `docs/previews/chunk1/*.png` and visually verified (zero clipping, matra-safe Promito Bangla `প্রচণ্ড` / `।` clean, single Material Symbols set, zero emoji).
+- **In progress, exact point:** Stopped at **Component Preview Approval Gate**.
+- **Next action:** Wait for owner's Preview approval (or visual corrections). If approved: push preview commit if authorized, create pre-Chunk-1 checkpoint tag, and build Chunk 1 (WindowManager Floating Voice Orb + S1–S15 gestures + AudioRecord 16kHz PCM segments + Bluetooth `setCommunicationDevice()` + Quick Settings tile + OxygenOS onboarding).
+- **Risks / notes:** `material3:1.5.0` (`MaterialExpressiveTheme`) requires `compileSdk 37` + `AGP 9.1.0` (deferred; using stable `MaterialTheme` + custom `BoloMotion` springs on API 36). `gradlew` has a 3-line macOS Homebrew JDK 21 fallback when `$JAVA_HOME` is unset. Never commit `local.properties`, `.apk`, API keys, keystores, or `.sads/`.
+- **Verify by:** `git status -sb`, `node "<sads-skill-dir>/scripts/sads-gate.mjs" --project . --trust-project`, `./gradlew :app:assembleDebug :app:lintDebug`.
+- **Sign-off:** Antigravity (Gemini), 2026-12-28 — Component Preview complete & visually verified; awaiting owner approval.

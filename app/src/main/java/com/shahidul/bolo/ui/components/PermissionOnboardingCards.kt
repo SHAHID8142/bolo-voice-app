@@ -1,0 +1,151 @@
+package com.shahidul.bolo.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.shahidul.bolo.R
+import com.shahidul.bolo.ui.theme.BoloRadius
+import com.shahidul.bolo.ui.theme.BoloSpacing
+import com.shahidul.bolo.ui.theme.BoloStatusColors
+import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
+
+data class PermissionItemSpec(
+    @param:DrawableRes val iconRes: Int,
+    val title: String,
+    val reason: String,
+    val status: PermissionStatus,
+)
+
+object Chunk1PermissionCatalog {
+    val previewItems = listOf(
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_mic,
+            title = "Microphone",
+            reason = "Capture speech segments at 16\u00A0kHz.",
+            status = PermissionStatus.GRANTED,
+        ),
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_layers,
+            title = "Display over other apps",
+            reason = "Keep the floating voice orb available everywhere.",
+            status = PermissionStatus.PENDING,
+        ),
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_notifications,
+            title = "Notifications",
+            reason = "Required indicator while recording is active.",
+            status = PermissionStatus.GRANTED,
+        ),
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_bluetooth,
+            title = "Bluetooth headset mic",
+            reason = "Optional auto-routing; falls back to phone mic.",
+            status = PermissionStatus.DENIED_FALLBACK,
+        ),
+        PermissionItemSpec(
+            iconRes = R.drawable.ic_ms_battery,
+            title = "OxygenOS Battery & Auto-launch",
+            reason = "Prevent OnePlus from stopping the idle floating orb.",
+            status = PermissionStatus.PENDING,
+        ),
+    )
+}
+
+@Composable
+fun PermissionOnboardingList(
+    items: List<PermissionItemSpec> = Chunk1PermissionCatalog.previewItems,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = LocalBoloDarkTheme.current
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BoloRadius.Sheet),
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Column {
+            items.forEachIndexed { index, item ->
+                val (badgeBg, badgeFg) = when (item.status) {
+                    PermissionStatus.GRANTED -> if (isDark) {
+                        BoloStatusColors.SuccessContainerDark to BoloStatusColors.SuccessDark
+                    } else {
+                        BoloStatusColors.SuccessContainerLight to BoloStatusColors.SuccessLight
+                    }
+                    PermissionStatus.PENDING -> scheme.primaryContainer to scheme.onPrimaryContainer
+                    PermissionStatus.DENIED_FALLBACK -> if (isDark) {
+                        BoloStatusColors.WarnAmberContainerDark to BoloStatusColors.WarnAmberDark
+                    } else {
+                        BoloStatusColors.WarnAmberContainerLight to BoloStatusColors.WarnAmberLight
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 68.dp)
+                        .padding(horizontal = BoloSpacing.Large, vertical = BoloSpacing.Medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
+                ) {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = null,
+                        tint = scheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = scheme.onSurface,
+                        )
+                        Text(
+                            text = item.reason,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        color = badgeBg,
+                    ) {
+                        Text(
+                            text = item.status.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = badgeFg,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                if (index < items.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = BoloSpacing.Large),
+                        color = scheme.outlineVariant.copy(alpha = 0.55f),
+                    )
+                }
+            }
+        }
+    }
+}

@@ -23,7 +23,7 @@
 | `applicationId` | `com.shahidul.bolo` *(LOCKED, `D-01`)* | Immutable once v1 installs on OnePlus 11R — changing breaks in-app updates |
 | `compileSdk` / `targetSdk` | `36` (Android 16) | Verified target for OnePlus 11R (Android 16 / OxygenOS) |
 | `minSdk` | `31` (Android 12) | Clean modern `AudioManager.setCommunicationDevice`, `dataExtractionRules`, Dynamic Color |
-| Language / UI | Kotlin + Jetpack Compose + Material 3 Expressive (`material3` 1.5+ via Compose BOM) | Checked 2026-12-28: `MaterialExpressiveTheme` + `MotionScheme` stable in `material3:1.5.0+` |
+| Language / UI | Kotlin `2.3.20` + Jetpack Compose BOM `2026.03.01` (`material3` 1.4.x + custom `BoloMotion` calibrated springs) | `material3:1.5.0` requires `compileSdk 37` + `AGP 9.1.0`; deferred until SDK 37 is targeted |
 | UI Language & Theme | **100% English UI** (Latin digits `0:42 • 3`); **Adaptive Theme** (`System` default / `Light` / `Dark` + Dynamic Color) | Dictation & transcript output auto-detect Bangla (strict Promito Bangla) + English + Banglish |
 | Signing | Single release keystore stored **only** in GitHub Actions Secrets | Local debug builds use separate `.debug` suffix (`com.shahidul.bolo.debug`) so debug never collides with installed release |
 | Icons / Emoji | Material Symbols vector assets only; **0 emoji** in strings/resources | Enforced in code review & lint checks |

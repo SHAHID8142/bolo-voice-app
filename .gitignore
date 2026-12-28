@@ -1,3 +1,18 @@
 .env
 *.key
 .sads/
+
+# Android & Gradle
+local.properties
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+.cxx/
+captures/
+.DS_Store
