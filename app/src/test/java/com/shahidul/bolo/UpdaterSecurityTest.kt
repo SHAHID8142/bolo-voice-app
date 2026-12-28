@@ -29,7 +29,7 @@ class UpdaterSecurityTest {
               "tag_name": "v0.2.0",
               "draft": false,
               "prerelease": false,
-              "body": "Chunk 2 Gemini Promito Bangla pipeline",
+              "body": "**Full Changelog**: https://github.com/SHAHID8142/bolo-voice-app/commits/v0.2.0",
               "published_at": "2026-12-28T10:00:00Z",
               "assets": [
                 {
@@ -50,6 +50,10 @@ class UpdaterSecurityTest {
         assertEquals("v0.2.0", parsed.tagName)
         assertEquals(200L, parsed.versionCode)
         assertEquals("bolo-v0.2.0.apk", parsed.apkAssetName)
+        assertEquals(
+            "Full Changelog: https://github.com/SHAHID8142/bolo-voice-app/commits/v0.2.0",
+            parsed.releaseNotes,
+        )
     }
 
     @Test

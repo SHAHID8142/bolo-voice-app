@@ -103,7 +103,7 @@ object UpdateContractParser {
             return Result.failure(SecurityException("Release is missing mandatory SHA256SUMS.txt."))
         }
 
-        val notes = root.optString("body", "").trim().ifBlank { "Signed Bolo update $tagName." }
+        val notes = sanitizeReleaseNotes(root.optString("body", ""), tagName)
         val publishedAt = root.optString("published_at", "").trim()
 
         return Result.success(
@@ -148,5 +148,17 @@ object UpdateContractParser {
             computedHex.lowercase(Locale.US).toByteArray(Charsets.US_ASCII),
             expectedHex.lowercase(Locale.US).toByteArray(Charsets.US_ASCII),
         )
+    }
+
+    private fun sanitizeReleaseNotes(rawBody: String, tagName: String): String {
+        val cleaned = rawBody
+            .replace("**", "")
+            .replace("`", "")
+            .lineSequence()
+            .map { it.trimStart().replace(Regex("^#{1,4}\\s*"), "") }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+            .trim()
+        return cleaned.ifBlank { "Signed Bolo update $tagName." }
     }
 }
