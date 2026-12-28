@@ -86,7 +86,7 @@ Each gesture has a distinct trigger window to prevent accidental recording, acci
 3. **Accumulate or undo:** Hold again to append more segments. Tap **Undo** to delete the last segment in one tap.
 4. **Hands-free lock:** Slide up while holding to keep recording hands-free; tap stop when done with that segment.
 5. **Send once:** Tap **Send** — all segments are joined, compressed, and sent in a single request to preserve full spoken context and quota.
-6. **Delivery:** Resulting text pastes directly at the active cursor via Accessibility Service (Chunk 3). If pasting is unavailable or blocked, text stays on the clipboard with a brief English toast ("Copied to clipboard — paste it").
+6. **Delivery:** Resulting text copies straight onto the Android clipboard with a brief English toast ("Copied to clipboard — paste it.") so the user pastes cleanly at their cursor without requiring Accessibility permissions. *(Superseded cursor auto-paste via `D-18` so Google Play Protect Enhanced Fraud Protection never blocks sideload installs or 1-tap updates.)*
 
 ### 2.4 Quick Mode
 For short one-liners: tap **Quick Dictate** in the Quick Ball menu — speak, stop/release, and it transcribes and delivers immediately without a segment queue.
@@ -204,10 +204,10 @@ Requested **only when needed**, explained in plain English, with graceful degrad
 | 4 | Chunk 1 | **Bluetooth (`BLUETOOTH_CONNECT`)** *(optional)* | Uses phone mic cleanly; headset auto-routing activates once granted |
 | 5 | Chunk 1 | **OxygenOS Battery Exemption + Auto-Launch** | Direct deep-link to OnePlus battery/auto-launch screens; warns button may close in background |
 | 6 | Chunk 2 | **Gemini API Key + Live Test + Privacy Notice** | Recording/segments still work locally; sending blocked until key added |
-| 7 | Chunk 3 | **Accessibility Service + Android 13–16 Restricted Settings Guide** | App works fully via clipboard fallback (no auto-paste at cursor) |
-| 8 | Chunk 4 | **Install Unknown Apps (`REQUEST_INSTALL_PACKAGES`)** | Requested only when owner initiates an in-app GitHub Release update |
+| 7 | Chunk 1/3 | **Android 13–16 Restricted Settings Guide (Overlay)** | Shown only when `Display over other apps` is off; guides `App Info → ⋮ → Allow restricted settings` |
+| 8 | Chunk 1B | **Install Unknown Apps (`REQUEST_INSTALL_PACKAGES`)** | Requested only when owner initiates an in-app GitHub Release update |
 
-> **Android 13–16 Sideloaded Restricted Settings Walkthrough (Chunk 3):** Because Bolo is sideloaded from GitHub Releases (not Google Play), Android blocks Accessibility Service with *"Restricted setting — For your security, this setting is currently unavailable."* Onboarding must guide the owner through the exact 4-step system flow in plain English: (1) Tap Accessibility once to trigger Android's restriction log → (2) Open App Info → (3) Tap `⋮` → **"Allow restricted settings"** → (4) Return to Accessibility and toggle Bolo on.
+> **Android 13–16 Sideloaded Restricted Settings Walkthrough:** Because Bolo is sideloaded from GitHub Releases (not Google Play), Android 15/16 may restrict `Display over other apps` on OnePlus 11R. Onboarding guides the owner cleanly: (1) Tap Display over other apps once → (2) Open App Info → (3) Tap `⋮` → **"Allow restricted settings"** → (4) Return and allow Display over other apps. *(Note: `BIND_ACCESSIBILITY_SERVICE` was intentionally removed per `D-18` because Google Play Protect Enhanced Fraud Protection hard-blocks sideloaded APKs declaring Accessibility.)*
 
 ### 6.3 Foreground Services & OxygenOS Survivability
 - **Microphone FGS (`FOREGROUND_SERVICE_MICROPHONE`):** Runs **only during active recording**. Per Android 15/16 rules, starting from the background is permitted only when `RECORD_AUDIO` is granted AND a visible `SYSTEM_ALERT_WINDOW` overlay window is currently on screen.
@@ -218,10 +218,9 @@ Requested **only when needed**, explained in plain English, with graceful degrad
 - **Bluetooth Headset Mic:** Uses modern Android 12–16 **`AudioManager.availableCommunicationDevices` + `setCommunicationDevice()`** (`TYPE_BLUETOOTH_SCO` / `TYPE_BLE_HEADSET`) in `MODE_IN_COMMUNICATION` while recording, cleanly restored via `clearCommunicationDevice()` on stop (never deprecated `startBluetoothSco()`). Mid-recording disconnect falls back cleanly to phone mic without losing the segment.
 - **Audio Focus & Calls:** Requests transient exclusive audio focus during capture (pauses media cleanly). Incoming phone call or focus loss pauses/stops the active segment safely with zero data loss.
 
-### 6.5 Cursor-Safe Auto-Paste (Chunk 3)
-- Accessibility Service locates the focused editable node and executes **`ACTION_PASTE`** (inserts at the cursor position without erasing existing text in WhatsApp, Muse, or browsers — never blind `ACTION_SET_TEXT` overwrite).
-- **Hard Security Floor:** Explicitly checks `node.isPassword` and password input types (`TYPE_TEXT_VARIATION_PASSWORD`, `WEB_PASSWORD`, `VISIBLE_PASSWORD`, `NUMBER_PASSWORD`) — **never** pastes into password or OTP fields.
-- If target field rejects paste (or Accessibility was auto-disabled after an OS update), text remains safely on the clipboard and Bolo alerts the user in plain English with a quick settings shortcut if Accessibility went off.
+### 6.5 Clipboard-First Delivery (`D-18`)
+- Final dictated text writes directly onto `ClipboardManager` and remains available across apps with a crisp English toast ("Copied to clipboard — paste it.").
+- `BIND_ACCESSIBILITY_SERVICE` is intentionally **not** declared (`D-18`, owner pivot 2026-12-28) so sideloaded APK installs and 1-tap in-app GitHub Release updates never trigger Google Play Protect's Enhanced Fraud Protection hard block. *(Full Chunk 3 auto-paste code remains safely preserved on tag `sads-checkpoint-chunk3-20261228-1706` if Play Store distribution is ever chosen.)*
 
 ---
 
@@ -297,9 +296,8 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
 - **[x] Chunk 2 — Two-Stage Gemini Pipeline, Promito Bangla, Translate+Polish, Manual Modes & Clipboard (DONE & APPROVED, 2026-12-28)**
   - Key settings (multiple keys, Tink + Keystore encryption, live Test button, `x-goog-api-key` header, free-tier privacy notice), Ogg/Opus ~24kbps encoding, Stage 1 `gemini-transcribe-1` (`POST /v1beta/interactions` + `transcription_config.custom_vocabulary`), Stage 2 Flash (`thinkingBudget: 0`, strict Promito Bangla + `Output Language: Auto | English | Bangla` + `Tone: Casual | Neutral | Formal` + all 8 built-in Manual Modes + Custom Modes + `Edit / Reply Clipboard` + `Original/Final` + 1-tap `Re-roll`), spoken-instruction override, fallback chain, PT-reset quota meter, clipboard output, and dimmed orb unclipped shadow fix (`45a6565`, `72505e6`, checkpoint `sads-checkpoint-chunk2-20261228-1637`). *(Quick Ball custom 3-slot re-pinning deferred as non-blocking follow-up.)*
 
-- **[ ] Chunk 3 — Accessibility Auto-Paste at Cursor (IN PROGRESS)**
-  - Accessibility Service with cursor-preserving `ACTION_PASTE`, password-field hard block, Android 13–16 sideloaded Restricted Settings Bangla walkthrough, OS-update disable detector, clipboard fallback toast.
-  - *Gate:* Speak over WhatsApp and Muse; text inserts cleanly at cursor without overwriting earlier text; password field strictly blocked.
+- **[x] Chunk 3 — Sideload Release Compatibility Pivot (`D-18` — SUPERSEDED BY OWNER, 2026-12-28)**
+  - Originally built & verified `BoloPasteAccessibilityService` + password/PIN hard block (`sads-checkpoint-chunk3-20261228-1706`). During physical OnePlus 11R testing, Google Play Protect Enhanced Fraud Protection blocked sideloading any APK with `BIND_ACCESSIBILITY_SERVICE` (`"App blocked to protect your device"` with no `"Install anyway"`). Owner chose **`D-18` (Path 2)**: remove `BIND_ACCESSIBILITY_SERVICE` completely, retain clipboard-first delivery + Android 15/16 Restricted Settings card for `Display over other apps`, and publish clean sideloadable/1-tap-updatable **`v0.3.2`**.
 
 - **[ ] Chunk 4 — 30-Day Local History, Offline Queue, Snippets & 1-Week Burn-In**
   - Room 30-day history (search, filter, pin, copy, share, `Original/Final` toggle, re-process in another Mode/Language/Tone), optional **Voice Snippets**, retention settings, verified zero-backup (`dataExtractionRules` + `allowBackup="false"`), Quick mode, fullscreen video/game hide, WorkManager offline queue, 1-week real OnePlus 11R burn-in. *(In-App Updater & GitHub Actions Release moved to Chunk 1B per `D-17`.)*

@@ -163,11 +163,10 @@ IDLE
 1. **Foreground Service Compliance (Android 15/16, verified 2026-12-28):**
    - `MicRecordingService`: `android:foregroundServiceType="microphone"`, `android:exported="false"`. Started ONLY when `RECORD_AUDIO` is granted AND either Bolo's activity is in foreground OR `SYSTEM_ALERT_WINDOW` floating overlay is currently visible on screen. Stops immediately when recording stops.
    - `OverlayKeepAliveService`: `android:foregroundServiceType="specialUse"` with `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="persistent_floating_voice_dictation_button" />`, `android:exported="false"`, silent low-importance notification channel.
-2. **Accessibility Service (`BoloPasteAccessibilityService`, Chunk 3):**
-   - Minimal event scope (`typeWindowStateChanged` / focused input retrieval only; `canRetrieveWindowContent="true"` ONLY to locate `FOCUS_INPUT` editable node — never reads, stores, or transmits screen text!).
-   - **Hard Password Block:** Refuses paste if `node.isPassword` OR inputType includes any password variation (`PASSWORD`, `WEB_PASSWORD`, `VISIBLE_PASSWORD`, `NUMBER_PASSWORD`).
-   - **Cursor-Preserving Paste:** Writes text to `ClipboardManager`, then invokes `node.performAction(AccessibilityNodeInfo.ACTION_PASTE)`. Falls back to clipboard-only + concise English toast if `performAction` returns `false`.
-   - **Sideloaded Restricted Settings UX:** Onboarding checks if service is disabled and provides the exact 4-step English guide to tap `App Info → ⋮ → Allow restricted settings` (verified 2026-12-28).
+2. **Clipboard-First Delivery & Play Protect Compatibility (`D-18`, Pivot 2026-12-28):**
+   - `BIND_ACCESSIBILITY_SERVICE` is **removed** from `AndroidManifest.xml` (`D-18`) so sideloaded APK installs and 1-tap GitHub Release self-updates bypass Google Play Protect's Enhanced Fraud Protection hard block.
+   - Final text copies reliably to `ClipboardManager` with concise English toast feedback (`DeliveryMessageFormatter`).
+   - Onboarding retains the Android 15/16 Restricted Settings walkthrough (`App Info → ⋮ → Allow restricted settings`) whenever `Display over other apps` (`SYSTEM_ALERT_WINDOW`) is not yet granted.
 3. **In-App GitHub Release Updater (Chunk 4):**
    - Endpoint: `https://api.github.com/repos/SHAHID8142/bolo-voice-app/releases/latest` with `If-None-Match: <lastUpdateEtag>`.
    - Required release assets: `bolo-vX.Y.Z.apk` + `SHA256SUMS.txt`.

@@ -4,9 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.util.Base64
-import com.shahidul.bolo.accessibility.AutoPasteReport
-import com.shahidul.bolo.accessibility.BoloPasteAccessibilityService
-import com.shahidul.bolo.accessibility.PasteOutcome
 import com.shahidul.bolo.audio.StoredSegment
 import com.shahidul.bolo.data.ApiKeyVault
 import com.shahidul.bolo.data.BoloSettings
@@ -18,7 +15,6 @@ import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -40,36 +36,19 @@ data class DictationDeliveryResult(
     val durationMs: Long,
     val segmentCount: Int,
     val isClipboardEdit: Boolean = false,
-    val pasteOutcome: PasteOutcome = PasteOutcome.OWN_APP_SKIPPED,
-    val targetPackage: String? = null,
 )
 
 object DeliveryMessageFormatter {
-    fun formatToast(result: DictationDeliveryResult?, fallbackError: String?): String {
-        if (result == null) return fallbackError ?: "Could not send audio."
-        return when (result.pasteOutcome) {
-            PasteOutcome.PASTED_AT_CURSOR -> "Pasted at cursor (also on clipboard)."
-            PasteOutcome.PASSWORD_BLOCKED -> "Password field blocked — copied to clipboard only."
-            PasteOutcome.SERVICE_AUTO_DISABLED ->
-                "Auto-paste was turned off by system — copied to clipboard. Re-enable in Bolo."
-            else -> "Copied to clipboard — paste it."
-        }
-    }
+    fun formatToast(result: DictationDeliveryResult?, fallbackError: String?): String =
+        if (result != null) "Copied to clipboard \u2014 paste it." else (fallbackError ?: "Could not send audio.")
 
     fun formatStatusNotice(result: DictationDeliveryResult): String {
         val sec = String.format(Locale.US, "%.1fs", result.totalElapsedMs / 1000.0)
-        return when (result.pasteOutcome) {
-            PasteOutcome.PASTED_AT_CURSOR -> "Pasted at cursor ($sec) — also kept on clipboard."
-            PasteOutcome.PASSWORD_BLOCKED ->
-                "Password/PIN field protected ($sec) — auto-paste blocked; copied to clipboard only."
-            PasteOutcome.SERVICE_AUTO_DISABLED ->
-                "Copied to clipboard ($sec). Auto-paste was turned off by system — tap Setup to re-enable."
-            else -> when (result.stage2Status) {
-                Stage2Status.FALLBACK_STAGE1_ONLY ->
-                    "Copied Stage 1 transcript ($sec). Flash was busy — tap Re-roll to polish."
-                Stage2Status.SKIPPED_INSTANT_RAW -> "Copied raw transcript to clipboard ($sec)."
-                Stage2Status.APPLIED -> "Copied to clipboard ($sec)."
-            }
+        return when (result.stage2Status) {
+            Stage2Status.FALLBACK_STAGE1_ONLY ->
+                "Copied Stage 1 transcript ($sec). Flash was busy \u2014 tap Re-roll to polish."
+            Stage2Status.SKIPPED_INSTANT_RAW -> "Copied raw transcript to clipboard ($sec)."
+            Stage2Status.APPLIED -> "Copied to clipboard ($sec)."
         }
     }
 }
@@ -189,7 +168,6 @@ class DictationPipeline(
             durationMs = previous.durationMs,
             segmentCount = previous.segmentCount,
             startAllMs = startAllMs,
-            allowAutoPaste = false,
         )
         return PipelineOutcome.Delivered(delivered)
     }
@@ -313,7 +291,6 @@ class DictationPipeline(
         durationMs: Long,
         segmentCount: Int,
         startAllMs: Long,
-        allowAutoPaste: Boolean = true,
     ): DictationDeliveryResult {
         val customMode: CustomModeSpec? = vocabModesStore.findCustomMode(settings.activeModeId)
         val modeLabel = customMode?.label
@@ -326,7 +303,7 @@ class DictationPipeline(
             settings.outputLanguage == OutputLanguage.AUTO
 
         if (skipStage2) {
-            val report = deliverText(rawTranscript, settings.accessibilityWasEnabled, allowAutoPaste)
+            copyToClipboard(rawTranscript)
             return DictationDeliveryResult(
                 rawTranscript = rawTranscript,
                 finalText = rawTranscript,
@@ -342,8 +319,6 @@ class DictationPipeline(
                 totalElapsedMs = (System.currentTimeMillis() - startAllMs).coerceAtLeast(1L),
                 durationMs = durationMs,
                 segmentCount = segmentCount,
-                pasteOutcome = report.outcome,
-                targetPackage = report.targetPackage,
             )
         }
 
@@ -359,7 +334,7 @@ class DictationPipeline(
                 clipboardContext = clipboardContext,
             )
             if (res is GeminiCallResult.Success) {
-                val report = deliverText(res.text, settings.accessibilityWasEnabled, allowAutoPaste)
+                copyToClipboard(res.text)
                 return DictationDeliveryResult(
                     rawTranscript = rawTranscript,
                     finalText = res.text,
@@ -376,15 +351,13 @@ class DictationPipeline(
                     durationMs = durationMs,
                     segmentCount = segmentCount,
                     isClipboardEdit = !clipboardContext.isNullOrBlank(),
-                    pasteOutcome = report.outcome,
-                    targetPackage = report.targetPackage,
                 )
             }
             if (res is GeminiCallResult.NetworkFailure) break
         }
 
         // Contract §4: Stage 2 failed/timed out -> immediately deliver Stage 1 transcript (zero lost speech!)
-        val report = deliverText(rawTranscript, settings.accessibilityWasEnabled, allowAutoPaste)
+        copyToClipboard(rawTranscript)
         return DictationDeliveryResult(
             rawTranscript = rawTranscript,
             finalText = rawTranscript,
@@ -401,26 +374,7 @@ class DictationPipeline(
             durationMs = durationMs,
             segmentCount = segmentCount,
             isClipboardEdit = !clipboardContext.isNullOrBlank(),
-            pasteOutcome = report.outcome,
-            targetPackage = report.targetPackage,
         )
-    }
-
-    /**
-     * Always copies text to ClipboardManager first (Contract §5 retention), then attempts cursor-safe
-     * ACTION_PASTE via AccessibilityService when allowed.
-     */
-    private suspend fun deliverText(
-        text: String,
-        accessibilityWasEnabled: Boolean,
-        allowAutoPaste: Boolean,
-    ): AutoPasteReport {
-        copyToClipboard(text)
-        if (!allowAutoPaste) return AutoPasteReport(PasteOutcome.OWN_APP_SKIPPED)
-        delay(35L)
-        return withContext(Dispatchers.Main.immediate) {
-            BoloPasteAccessibilityService.attemptPasteAtCursor(context, accessibilityWasEnabled)
-        }
     }
 
     private suspend fun callStage2Once(

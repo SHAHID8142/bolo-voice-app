@@ -51,7 +51,6 @@ internal fun SetupTabContent(
     quota: DailyQuotaSnapshot,
     vocab: List<String>,
     onPermissionRowClick: (Int) -> Unit,
-    onOpenAccessibilitySettings: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onSelectTheme: (BoloThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
@@ -110,12 +109,12 @@ internal fun SetupTabContent(
             items = permissions.toDisplayItems(),
             onItemClick = { idx, _ -> onPermissionRowClick(idx) },
         )
-        AccessibilityAndRestrictedCard(
-            slabBg = slabBg,
-            permissions = permissions,
-            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-            onOpenAppInfo = onOpenAppInfo,
-        )
+        if (!permissions.hasOverlay) {
+            RestrictedSettingsUnlockCard(
+                slabBg = slabBg,
+                onOpenAppInfo = onOpenAppInfo,
+            )
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {

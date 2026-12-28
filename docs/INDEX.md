@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Chunk 3 Approved & Released (v0.3.0)` — signed Release `v0.3.0` live on GitHub Releases; ready for **Chunk 4** (`2026-12-28`)
+- **Current Phase:** `D-18 Pivot & Release v0.3.2` — Accessibility removed (`পথ ২`) for Play Protect-clean browser install & 1-tap self-updates; ready for **Chunk 4** (`2026-12-28`)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -48,4 +48,4 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- **Ready for Chunk 4:** After testing `bolo-v0.3.0.apk` on OnePlus 11R, approve starting **Chunk 4 (Room 30-day history, Search, Retry Queue & Voice Snippets)**.
+- **Ready for Chunk 4:** After installing signed **`bolo-v0.3.2.apk`** on OnePlus 11R, approve starting **Chunk 4 (Room 30-day history, Search, Retry Queue & Voice Snippets)**.

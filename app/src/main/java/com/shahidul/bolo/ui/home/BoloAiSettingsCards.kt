@@ -44,6 +44,42 @@ import com.shahidul.bolo.ui.theme.BoloStatusColors
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
 @Composable
+internal fun RestrictedSettingsUnlockCard(
+    slabBg: Color,
+    onOpenAppInfo: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(BoloRadius.SlabOuter),
+        color = slabBg,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+        ) {
+            Text(
+                text = "Android 15/16 Restricted Settings unlock",
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+            )
+            Text(
+                text = "If Display over other apps is greyed out on OnePlus / Android 16:\n1. Tap Display over other apps once\n2. Tap Open App Info below\n3. Tap \u22ee (top-right) \u2192 Allow restricted settings",
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = onOpenAppInfo,
+                shape = RoundedCornerShape(BoloRadius.Pill),
+                modifier = Modifier.heightIn(min = BoloSpacing.MinTouchTarget),
+            ) {
+                Text("Open App Info")
+            }
+        }
+    }
+}
+
+@Composable
 internal fun GeminiApiKeysSection(
     slabBg: Color,
     keys: List<StoredApiKey>,

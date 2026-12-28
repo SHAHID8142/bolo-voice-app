@@ -331,3 +331,16 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - GitHub Actions `.github/workflows/release.yml` (`Run 52286406173`, `2m54s`) published [`v0.3.1`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.1): `bolo-v0.3.1.apk` (`2,932,671 B`, SHA-256 `a547b755d1012291dddc3f210740698d49ec69267b1ae692d2dad86a11c4e968`) + `SHA256SUMS.txt` (`82 B`), `apksigner verify` `v2=true, v3=false` PASS.
   - **Live Android 16 1-Tap Update Test (`emulator-5554`):** Launched `Bolo v0.3.0` (`Build 300`) → `Setup → App updates → Check` detected `v0.3.1` → `Download` verified SHA-256 + cert → `Install` opened `com.google.android.packageinstaller` (`Update this app? Bolo`) → `Update` upgraded cleanly in-place to `com.shahidul.bolo` `versionCode=301`, `versionName=0.3.1` (`Build 301`).
 - **Next Step:** Owner installs `bolo-v0.3.1.apk` on OnePlus 11R (or connects via USB `adb` if OxygenOS still rejects with a hidden `INSTALL_FAILED_*` code), then proceed to **Chunk 4**.
+
+
+---
+
+## 2026-12-28 17:51 +06:00 — `D-18` Pivot: Remove `BIND_ACCESSIBILITY_SERVICE` & Release Clean `v0.3.2`
+- **Trigger:** Physical OnePlus 11R screenshot proved Google Play Protect Enhanced Fraud Protection (`App blocked to protect your device` with only `Got it`, no `Install anyway`) hard-blocks sideloading any APK declaring `BIND_ACCESSIBILITY_SERVICE`. Owner chose `"পথ ২"` (`D-18`).
+- **Pivot & Cleanup Applied (Rollback preserved on `sads-checkpoint-chunk3-20261228-1706`):**
+  - Updated `docs/DECISIONS.md` (`D-18`), `docs/PLAN.md`, `docs/CONTRACT.md`, `docs/BUILD-STATE.md`, `docs/INDEX.md`, `HANDOFF.md`.
+  - Removed `BoloPasteAccessibilityService`, `AccessibilityPasteGuard`, `accessibility_service_config.xml`, `BIND_ACCESSIBILITY_SERVICE` manifest entry, `BoloAccessibilitySetupCard.kt`, `accessibilityWasEnabled` pref, and Accessibility tests (`AccessibilityPasteGuardTest`, `AccessibilityAutoPasteInstrumentedTest`, unused `androidTestImplementation` dependencies).
+  - Retained clean clipboard-first delivery (`DeliveryMessageFormatter`), `SYSTEM_ALERT_WINDOW` Restricted Settings guide (`RestrictedSettingsUnlockCard`), and Markdown-cleaned updater notes (`v0.3.2`).
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 1m 28s` (`103 actionable tasks: 103 executed`; `17/17` unit tests PASS: `DictationStateMachineTest` 5/5, `GeminiPipelineTest` 7/7, `UpdaterSecurityTest` 5/5; `lintDebug` 0 errors; `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`; all Kotlin files `< 500` lines, max `488`).
+- **Next Step:** Commit, tag `v0.3.2`, publish via `.github/workflows/release.yml`, verify live APK on Android 16 + hand over to owner for OnePlus 11R install before Chunk 4.

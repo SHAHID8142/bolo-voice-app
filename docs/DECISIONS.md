@@ -110,3 +110,9 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 - **Date Decided:** 2026-12-28 (owner selected Chunk 1B via interactive decision prompt)
 - **Status:** **Approved & LOCKED**
 - **Decision:** Move the GitHub Actions signed Release CI workflow (`vX.Y.Z` tags publishing `bolo-vX.Y.Z.apk` + `SHA256SUMS.txt`) and the verified Android in-app updater (ETag daily WorkManager check + manual Setup check + 3-gate integrity verification: anti-downgrade `versionCode`, SHA-256 digest match, `PackageManager` signing certificate SHA-256 match + `FileProvider` install) forward from Chunk 4 to **Chunk 1B**, so the owner receives 1-tap verified updates on OnePlus 11R starting from Chunk 2 onward.
+
+
+### D-18 — Pivot: Remove Accessibility Auto-Paste (`BIND_ACCESSIBILITY_SERVICE`) for Clean Sideload & 1-Tap Updates
+- **Date Decided:** 2026-12-28 (owner selected `"পথ ২"`)
+- **Status:** **Approved & LOCKED** *(supersedes Chunk 3 Accessibility auto-paste in `PLAN.md` §6.5, §10 & `CONTRACT.md` §5.2; preserved on tag `sads-checkpoint-chunk3-20261228-1706`)*
+- **Decision:** Remove `BoloPasteAccessibilityService` and `BIND_ACCESSIBILITY_SERVICE` from the app so sideloaded GitHub Releases (`v0.3.2+`) and 1-tap in-app updates install cleanly on OnePlus 11R (Android 16 / Bangladesh region) without being hard-blocked by Google Play Protect's Enhanced Fraud Protection (*"App blocked to protect your device"* with no *"Install anyway"* button). Dictation delivers reliably to `ClipboardManager` (plus optional in-app share/copy and Restricted Settings guide kept solely for `SYSTEM_ALERT_WINDOW`).
