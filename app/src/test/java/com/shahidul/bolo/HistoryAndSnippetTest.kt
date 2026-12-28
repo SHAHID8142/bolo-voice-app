@@ -3,7 +3,9 @@ package com.shahidul.bolo
 import com.shahidul.bolo.ai.DictationPipeline
 import com.shahidul.bolo.ai.SnippetExpander
 import com.shahidul.bolo.ai.VoiceSnippetRule
+import com.shahidul.bolo.data.BoloSettings
 import com.shahidul.bolo.data.db.HistoryRepository
+import com.shahidul.bolo.ui.components.RecordingFinishAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +48,10 @@ class HistoryAndSnippetTest {
     @Test
     fun stage2FallbackChainIncludesBackupFlashModelsWithoutDuplicates() {
         assertEquals(
+            listOf("gemini-3.5-flash-lite", "gemini-3.5-flash"),
+            DictationPipeline.stage2FallbackChain(BoloSettings.DEFAULT_STAGE2_MODEL),
+        )
+        assertEquals(
             listOf("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"),
             DictationPipeline.stage2FallbackChain("gemini-3.8-flash"),
         )
@@ -53,6 +59,7 @@ class HistoryAndSnippetTest {
             listOf("gemini-3.5-flash", "gemini-3.5-flash-lite"),
             DictationPipeline.stage2FallbackChain("gemini-3.5-flash"),
         )
+        assertEquals(RecordingFinishAction.READY_PILL, BoloSettings().finishAction)
         assertTrue(HistoryRepository.SOURCE_OFFLINE_QUEUE == "OFFLINE_QUEUE")
     }
 }

@@ -32,6 +32,7 @@ import com.shahidul.bolo.data.DailyQuotaSnapshot
 import com.shahidul.bolo.data.StoredApiKey
 import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
 import com.shahidul.bolo.ui.components.PermissionOnboardingList
+import com.shahidul.bolo.ui.components.RecordingFinishAction
 import com.shahidul.bolo.ui.components.expressiveSlabShape
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
@@ -68,6 +69,7 @@ internal fun SetupTabContent(
     onToggleInstantRaw: (Boolean) -> Unit,
     onToggleSpokenInstructions: (Boolean) -> Unit,
     onSelectRetentionDays: (Int) -> Unit,
+    onSelectFinishAction: (RecordingFinishAction) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -132,6 +134,43 @@ internal fun SetupTabContent(
             onDownloadUpdate = onDownloadUpdate,
             onInstallUpdate = onInstallUpdate,
         )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {
+        Text(
+            text = "Floating Orb behavior",
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(BoloRadius.SlabOuter),
+            color = slabBg,
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
+            ) {
+                Text(
+                    text = "After recording finishes",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    text = settings.finishAction.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                ConnectedSegmentedPill(
+                    items = RecordingFinishAction.entries.map { it.shortLabel },
+                    selectedIndex = RecordingFinishAction.entries.indexOf(settings.finishAction),
+                    onSelect = { idx -> onSelectFinishAction(RecordingFinishAction.entries[idx]) },
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(BoloSpacing.Small)) {

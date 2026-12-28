@@ -79,7 +79,7 @@ class OpusAudioEncoder(
         if (outputFile.exists()) outputFile.delete()
         val format = MediaFormat.createAudioFormat(mimeType, SAMPLE_RATE, CHANNELS).apply {
             setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 8192)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, PCM_CHUNK_BYTES)
             if (isAac) {
                 setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             }
@@ -96,7 +96,7 @@ class OpusAudioEncoder(
             muxer = MediaMuxer(outputFile.absolutePath, muxerFormat)
 
             val bufferInfo = MediaCodec.BufferInfo()
-            val pcmChunk = ByteArray(8192)
+            val pcmChunk = ByteArray(PCM_CHUNK_BYTES)
             var totalBytesFed = 0L
             var inputDone = false
             var outputDone = false
@@ -109,7 +109,7 @@ class OpusAudioEncoder(
             try {
                 while (!outputDone) {
                     if (!inputDone) {
-                        val inIdx = codec.dequeueInputBuffer(0L)
+                        val inIdx = codec.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                         if (inIdx >= 0) {
                             val inBuf = codec.getInputBuffer(inIdx)!!
                             inBuf.clear()
@@ -187,6 +187,8 @@ class OpusAudioEncoder(
     companion object {
         private const val SAMPLE_RATE = 16_000
         private const val CHANNELS = 1
+        private const val PCM_CHUNK_BYTES = 32_768
+        private const val DEQUEUE_TIMEOUT_US = 1_500L
         private const val EOS_TIMEOUT_US = 2_000L
     }
 }

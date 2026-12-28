@@ -283,6 +283,7 @@ class MainActivity : ComponentActivity() {
                         BoloSessionHolder.prefs.setRetentionDays(days)
                         scope.launch { BoloSessionHolder.historyRepo.pruneExpired(days) }
                     },
+                    onSelectFinishAction = { BoloSessionHolder.prefs.setFinishAction(it) },
                     onHistorySearchQueryChange = { historySearchQuery = it },
                     onRetryQueuedSession = { sessionId ->
                         if (retryingSessionId == null) {

@@ -9,7 +9,26 @@ enum class OrbUiState(val label: String) {
     SLIDE_LOCK_ACTIVE("Lock"),
     SLIDE_CANCEL_ACTIVE("Cancel"),
     SEGMENTS_READY("Ready"),
+    SENDING("Sending"),
     LIMIT_WARNING("9:00 Warn"),
+}
+
+enum class RecordingFinishAction(val label: String, val shortLabel: String, val description: String) {
+    READY_PILL(
+        label = "Ready pill (multi-segment)",
+        shortLabel = "Ready pill",
+        description = "Shows 0:04 pill on the orb. Hold to add more clips or tap orb to Send / Undo.",
+    ),
+    AUTO_SEND(
+        label = "Auto-send immediately",
+        shortLabel = "Auto-send",
+        description = "Immediately processes and copies to clipboard when you release or stop recording.",
+    ),
+    AUTO_OPEN_MENU(
+        label = "Auto-open Send menu",
+        shortLabel = "Auto-open",
+        description = "Opens Send / Undo / Discard right beside the orb as soon as recording stops.",
+    ),
 }
 
 enum class OutputLanguage(val shortLabel: String, val fullLabel: String) {

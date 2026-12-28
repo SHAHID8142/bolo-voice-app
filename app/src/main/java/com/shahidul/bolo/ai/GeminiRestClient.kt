@@ -73,9 +73,11 @@ class GeminiRestClient {
             setRequestProperty("Accept", "application/json")
             // Contract §4: header-only auth, never ?key= in URL
             setRequestProperty("x-goog-api-key", apiKey.trim())
+            setRequestProperty("Connection", "keep-alive")
             extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
         }
 
+        var hadTransportError = false
         try {
             val payloadBytes = jsonPayload.toByteArray(Charsets.UTF_8)
             conn.setFixedLengthStreamingMode(payloadBytes.size)
@@ -89,7 +91,7 @@ class GeminiRestClient {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
 
-            when (code) {
+            return@withContext when (code) {
                 in 200..299 -> {
                     val extracted = extractCandidateText(responseText)
                     if (extracted.isNullOrBlank()) {
@@ -119,16 +121,23 @@ class GeminiRestClient {
                 }
             }
         } catch (timeout: java.net.SocketTimeoutException) {
+            hadTransportError = true
             GeminiCallResult.NetworkFailure(
                 message = "Request timed out after ${timeoutMs / 1000}s — try mobile data or another Flash model.",
                 isTimeout = true,
             )
         } catch (host: java.net.UnknownHostException) {
+            hadTransportError = true
             GeminiCallResult.NetworkFailure("No internet connection (DNS unreachable).")
         } catch (io: IOException) {
+            hadTransportError = true
             GeminiCallResult.NetworkFailure("Network error: ${io.message ?: "connection interrupted"}")
         } finally {
-            conn.disconnect()
+            // Only close the underlying socket on transport exceptions; clean stream closure
+            // keeps the TLS 1.3 connection pooled for immediate Stage 2 reuse (~500ms saved).
+            if (hadTransportError) {
+                conn.disconnect()
+            }
         }
     }
 

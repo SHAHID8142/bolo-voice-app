@@ -53,6 +53,7 @@ import com.shahidul.bolo.ui.components.BoloStudioEmblem
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.ManualModesStudio
 import com.shahidul.bolo.ui.components.OutputLanguage
+import com.shahidul.bolo.ui.components.RecordingFinishAction
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloStatusColors
@@ -115,6 +116,7 @@ fun BoloHomeScreen(
     onToggleInstantRaw: (Boolean) -> Unit,
     onToggleSpokenInstructions: (Boolean) -> Unit,
     onSelectRetentionDays: (Int) -> Unit,
+    onSelectFinishAction: (RecordingFinishAction) -> Unit,
     onHistorySearchQueryChange: (String) -> Unit,
     onRetryQueuedSession: (String) -> Unit,
     onDiscardQueuedSession: (String) -> Unit,
@@ -374,6 +376,7 @@ fun BoloHomeScreen(
                                 onToggleInstantRaw = onToggleInstantRaw,
                                 onToggleSpokenInstructions = onToggleSpokenInstructions,
                                 onSelectRetentionDays = onSelectRetentionDays,
+                                onSelectFinishAction = onSelectFinishAction,
                             )
                         }
 

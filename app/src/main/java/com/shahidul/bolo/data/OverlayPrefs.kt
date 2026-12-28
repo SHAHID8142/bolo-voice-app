@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
+import com.shahidul.bolo.ui.components.RecordingFinishAction
 import com.shahidul.bolo.ui.theme.BoloThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,10 +26,11 @@ data class BoloSettings(
     val instantRawOneStep: Boolean = false,
     val spokenInstructionEnabled: Boolean = true,
     val retentionDays: Int = 30,
+    val finishAction: RecordingFinishAction = RecordingFinishAction.READY_PILL,
 ) {
     companion object {
         const val DEFAULT_STAGE1_MODEL = "gemini-transcribe-1"
-        const val DEFAULT_STAGE2_MODEL = "gemini-3.8-flash"
+        const val DEFAULT_STAGE2_MODEL = "gemini-3.5-flash-lite"
     }
 }
 
@@ -43,31 +45,48 @@ class OverlayPrefs(context: Context) {
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<BoloSettings> = _settings.asStateFlow()
 
-    private fun load(): BoloSettings = BoloSettings(
-        themeMode = BoloThemeMode.entries.find { it.name == prefs.getString(KEY_THEME, null) }
-            ?: BoloThemeMode.SYSTEM,
-        dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true),
-        activeModeId = prefs.getString(KEY_MODE_ID, "polish") ?: "polish",
-        outputLanguage = OutputLanguage.entries.find { it.name == prefs.getString(KEY_OUTPUT_LANG, null) }
-            ?: OutputLanguage.AUTO,
-        tone = BoloTone.entries.find { it.name == prefs.getString(KEY_TONE, null) }
-            ?: BoloTone.NEUTRAL,
-        dockedRight = prefs.getBoolean(KEY_DOCKED_RIGHT, true),
-        yFraction = prefs.getFloat(KEY_Y_FRACTION, 0.62f).coerceIn(0.08f, 0.88f),
-        overlayDesired = prefs.getBoolean(KEY_OVERLAY_DESIRED, false),
-        hideInFullscreen = prefs.getBoolean(KEY_HIDE_FULLSCREEN, true),
-        stage1Model = prefs.getString(KEY_STAGE1_MODEL, BoloSettings.DEFAULT_STAGE1_MODEL)
-            ?.trim()?.ifBlank { BoloSettings.DEFAULT_STAGE1_MODEL }
-            ?: BoloSettings.DEFAULT_STAGE1_MODEL,
-        stage2Model = prefs.getString(KEY_STAGE2_MODEL, BoloSettings.DEFAULT_STAGE2_MODEL)
+    private fun load(): BoloSettings {
+        val migratedFlashLite = prefs.getBoolean(KEY_MIGRATED_FLASH_LITE_V1, false)
+        var loadedStage2 = prefs.getString(KEY_STAGE2_MODEL, BoloSettings.DEFAULT_STAGE2_MODEL)
             ?.trim()?.ifBlank { BoloSettings.DEFAULT_STAGE2_MODEL }
-            ?: BoloSettings.DEFAULT_STAGE2_MODEL,
-        instantRawOneStep = prefs.getBoolean(KEY_INSTANT_RAW, false),
-        spokenInstructionEnabled = prefs.getBoolean(KEY_SPOKEN_INSTR, true),
-        retentionDays = prefs.getInt(KEY_RETENTION_DAYS, 30).let {
-            if (it in setOf(30, 60, 90, 0)) it else 30
-        },
-    )
+            ?: BoloSettings.DEFAULT_STAGE2_MODEL
+        if (!migratedFlashLite) {
+            if (loadedStage2 == "gemini-3.8-flash") {
+                loadedStage2 = BoloSettings.DEFAULT_STAGE2_MODEL
+                prefs.edit()
+                    .putString(KEY_STAGE2_MODEL, loadedStage2)
+                    .putBoolean(KEY_MIGRATED_FLASH_LITE_V1, true)
+                    .apply()
+            } else {
+                prefs.edit().putBoolean(KEY_MIGRATED_FLASH_LITE_V1, true).apply()
+            }
+        }
+        return BoloSettings(
+            themeMode = BoloThemeMode.entries.find { it.name == prefs.getString(KEY_THEME, null) }
+                ?: BoloThemeMode.SYSTEM,
+            dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true),
+            activeModeId = prefs.getString(KEY_MODE_ID, "polish") ?: "polish",
+            outputLanguage = OutputLanguage.entries.find { it.name == prefs.getString(KEY_OUTPUT_LANG, null) }
+                ?: OutputLanguage.AUTO,
+            tone = BoloTone.entries.find { it.name == prefs.getString(KEY_TONE, null) }
+                ?: BoloTone.NEUTRAL,
+            dockedRight = prefs.getBoolean(KEY_DOCKED_RIGHT, true),
+            yFraction = prefs.getFloat(KEY_Y_FRACTION, 0.62f).coerceIn(0.08f, 0.88f),
+            overlayDesired = prefs.getBoolean(KEY_OVERLAY_DESIRED, false),
+            hideInFullscreen = prefs.getBoolean(KEY_HIDE_FULLSCREEN, true),
+            stage1Model = prefs.getString(KEY_STAGE1_MODEL, BoloSettings.DEFAULT_STAGE1_MODEL)
+                ?.trim()?.ifBlank { BoloSettings.DEFAULT_STAGE1_MODEL }
+                ?: BoloSettings.DEFAULT_STAGE1_MODEL,
+            stage2Model = loadedStage2,
+            instantRawOneStep = prefs.getBoolean(KEY_INSTANT_RAW, false),
+            spokenInstructionEnabled = prefs.getBoolean(KEY_SPOKEN_INSTR, true),
+            retentionDays = prefs.getInt(KEY_RETENTION_DAYS, 30).let {
+                if (it in setOf(30, 60, 90, 0)) it else 30
+            },
+            finishAction = RecordingFinishAction.entries.find { it.name == prefs.getString(KEY_FINISH_ACTION, null) }
+                ?: RecordingFinishAction.READY_PILL,
+        )
+    }
 
     fun setThemeMode(mode: BoloThemeMode) = edit {
         putString(KEY_THEME, mode.name)
@@ -147,6 +166,11 @@ class OverlayPrefs(context: Context) {
         }
     }
 
+    fun setFinishAction(action: RecordingFinishAction) = edit {
+        putString(KEY_FINISH_ACTION, action.name)
+        _settings.update { it.copy(finishAction = action) }
+    }
+
     private inline fun edit(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()
     }
@@ -167,5 +191,7 @@ class OverlayPrefs(context: Context) {
         private const val KEY_INSTANT_RAW = "instant_raw_one_step"
         private const val KEY_SPOKEN_INSTR = "spoken_instruction_enabled"
         private const val KEY_RETENTION_DAYS = "retention_days"
+        private const val KEY_FINISH_ACTION = "recording_finish_action"
+        private const val KEY_MIGRATED_FLASH_LITE_V1 = "migrated_flash_lite_v1"
     }
 }

@@ -1,16 +1,15 @@
-# Handoff — Bolo / বলো (state as of 2026-12-28 18:30 +06:00)
+# Handoff — Bolo / বলো (state as of 2026-12-28 19:25 +06:00)
 
 From: Antigravity  
-To: Owner Gate Review (**Chunk 4 Gate → Release `v0.4.0` → Chunk 5**)  
-Owner approvals pending: **Chunk 4 Gate (`Approve` / `release v0.4.0`)**.
+To: Next session (**Chunk 5 — Launchers, Backup/Import & Ship**)  
+Owner approvals pending: **Start Chunk 5** after verifying **`v0.4.1`** on OnePlus 11R.
 
 - **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color**, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** **Chunk 4 Implementation & Live Emulator Verification Complete — Awaiting Owner Gate Approval**.
+- **State:** **Chunk 4 (`v0.4.0` + `v0.4.1` `D-20`) Complete & Released → Ready for Chunk 5**.
 - **Done + evidence:**
-  - `OverlayKeepAliveService` strictly hides floating orb, Quick Ball, and overlay control bar whenever `appInForeground == true` (verified via live Android 16 `dumpsys window`: `mViewVisibility=0x8` `GONE` while recording in-app).
-  - Replaced top pills with Material 3 4-tab bottom `NavigationBar` (`Home | History | Modes | Setup`), focused `Voice Studio` Home (`BoloDictateTab.kt`), and dedicated `History` (`BoloHistoryTab.kt` + `HistoryQueueAndSheet.kt`) with instant SQL `LIKE` Search, filters (`All | Pinned | Queued`), 1-tap Re-process sheet, local-only Room storage banner, and `30d | 60d | 90d | Forever` retention picker.
-  - Added Room `2.8.5` + KSP `2.3.6` (`bolo.db`), `OfflineQueueRetryWorker` (`WorkManager` `CONNECTED` constraint + `outbox/` safe segment storage), deterministic `SnippetExpander` + `VoiceSnippetsSection`, `AQ.... or AIza...` key label + `25_000 ms` timeout, and Stage 2 automatic `503`/timeout backup Flash fallback (`gemini-3.5-flash-lite` -> `gemini-3.5-flash`).
-  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` PASS (`22/22` JVM tests PASS, zero warnings, `lintDebug` 0 errors, `3,223,913 B` release APK, `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`, all Kotlin files `< 500` lines).
-- **Next action:** Upon owner approval, push commits + tag **`v0.4.0`** to cut signed GitHub Release for OnePlus 11R burn-in, then start **Chunk 5 (Launchers + Final Polish)**.
+  - `D-20` Option 1 (`OverlayKeepAliveService.kt`, `OverlayWindowHosts.kt`, `FloatingVoiceOrb.kt`, `QuickBallMenu.kt`): removed fixed bottom overlay `barView` over other apps, added in-orb `SENDING` spinner, anchored `QuickBallMenu` cleanly above/below the orb, and added customizable `After recording finishes` (`Ready pill | Auto-send | Auto-open`) in `Setup`.
+  - Latency optimization (`OverlayPrefs.kt`, `DictationPipeline.kt`, `DeliveryModels.kt`, `GeminiRestClient.kt`, `OpusAudioEncoder.kt`): default Stage 2 switched to `gemini-3.5-flash-lite` (auto-migrating uncustomized `gemini-3.8-flash` defaults once), `7s` Stage 2 timeout, TLS `keep-alive` pooling, `32 KB` / `1.5ms` `OpusAudioEncoder` loop, concurrent snippet loading during Stage 1, and per-stage latency telemetry (`STT X.Xs + Polish Y.Ys`).
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` PASS (`23/23` JVM tests PASS, `lintDebug` 0 errors, `3,240,297 B` release APK, max Kotlin file `495` lines) + live Android 16 `v041-launcher-quickball.png` verified.
+- **Next action:** Wait for owner OnePlus 11R confirmation on `v0.4.1` and `"Start Chunk 5"`, then implement Launchers (QS Tile + Hold Home), Backup/Import JSON (excluding keys), and Ship audit.
 - **Verify by:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` and `node /Users/maryamahad/.gemini/config/skills/sads/scripts/sads-gate.mjs --project . --trust-project`.
-- **Sign-off:** Antigravity, 2026-12-28 — Chunk 4 PASS at local Gate (`Owner approval: pending`).
+- **Sign-off:** Antigravity, 2026-12-28 — `D-20` Option 1 + speed upgrade PASS (`v0.4.1`).

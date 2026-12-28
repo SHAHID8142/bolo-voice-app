@@ -177,12 +177,15 @@ class MicRecordingService : Service() {
             val capture = recorder.stop()
             btRouter.release()
 
+            val autoSendPref = BoloSessionHolder.prefs.settings.value.finishAction ==
+                com.shahidul.bolo.ui.components.RecordingFinishAction.AUTO_SEND
             val shouldAutoSendQuick = BoloSessionHolder.stateMachine.finishSegment(
                 filePath = capture.filePath,
                 durationMs = capture.durationMs,
                 peakRms = capture.peakRms,
                 cancelled = cancelled,
                 interruptionNotice = interruptionNotice,
+                autoSendOnFinish = autoSendPref,
             )
             if (shouldAutoSendQuick) {
                 val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)

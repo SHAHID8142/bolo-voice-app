@@ -145,7 +145,7 @@ IDLE
   - Payload: inline base64 Ogg/Opus audio (`mime_type: audio/ogg` or verified supported Opus container — live schema verified at start of Chunk 2 before wiring!) + `transcription_config` with `mode` (`smart` or `verbatim`) and `custom_vocabulary` (ordered terms from `custom_vocab`, verified in Chunk 2 against `MUQIME`, `SADS`, `ChatGPT`).
   - Timeout: 30s connect/read per attempt.
 - **Stage 2 — Promito Bangla & Mode Formatter (Text-Only):**
-  - Default model: `gemini-3.8-flash` (editable in Settings).
+  - Default model: `gemini-3.5-flash-lite` (verified low-latency model, editable in Settings; automatic fallback chain handles `503`/timeout across keys).
   - Skipped ONLY if user selected `Raw` AND enabled `instantRawOneStep` in Settings.
   - Payload: Stage 1 text only (plus optional clipboard snippet for **Edit / Reply Clipboard** mode) + tight system instruction enforcing:
     1. **Output Language (`AUTO | ENGLISH | BANGLA` — `D-14`):** `AUTO` keeps Bangla as Bangla, English as English, Banglish naturally mixed. `ENGLISH` transcribes + translates + polishes into fluent English in one call (0 extra API calls). `BANGLA` translates + polishes into strict **বাংলা একাডেমি প্রমিত বানানরীতি** (proper Bangla dari `।`, natural *চলিত* register, never archaic *সাধু*).
@@ -154,7 +154,7 @@ IDLE
     4. Apply selected Mode rules (`Raw`, `Polish`, `Prompt`, `Article`, `Message & Email`, `Summary & Bullets`, `Dev Feedback`, `Social Post`, or Custom instruction) — never invent facts not present in the transcript.
     5. When `Polish` + `spokenInstructionEnabled`, detect and obey leading spoken framing instructions and strip the framing phrase from output.
   - Generation config: **`thinkingBudget: 0`** (or minimal non-thinking config supported by model — verified in Chunk 2!) to target ~1–2s response and eliminate Chunk 0's 5,934-token latency spike.
-  - Timeout: 15s. On timeout/503/429 after key fallback → immediately deliver Stage 1 transcript with `stage2_status = FALLBACK_STAGE1_ONLY`.
+  - Timeout: 7s per Stage 2 attempt with pooled Keep-Alive TLS reuse across Stage 1 -> Stage 2. On timeout/503/429 after fallback chain → immediately deliver Stage 1 transcript with `stage2_status = FALLBACK_STAGE1_ONLY`.
 
 ---
 

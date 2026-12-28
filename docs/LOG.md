@@ -373,3 +373,17 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 - **Live Android 16 1-Tap In-App Update (`emulator-5554`):**
   - `Bolo v0.3.2` (`Build 302`) `Setup -> App updates -> Check` found `v0.4.0` -> `Download` displayed `"Verified SHA-256 & signing certificate. Ready to install v0.4.0."` -> `Install` opened `com.google.android.packageinstaller` (`Update this app?`) -> upgraded in-place to signed `com.shahidul.bolo` `versionCode=400`, `versionName=0.4.0`, and cold-launched `Voice Studio` + 4-tab `NavigationBar` in `420ms` with zero R8 crash.
 - **Next Step:** Owner updates to `v0.4.0` on OnePlus 11R and replies `"Start Chunk 5"` (Launchers + Backup/Import + Final Ship polish) after real-device testing.
+
+
+---
+
+## 2026-12-28 19:24 +06:00 — `D-20` Single Movable Orb Redesign & Pipeline Speed Optimization (`v0.4.1`)
+- **Trigger:** Owner tested `v0.4.0` on physical OnePlus 11R (`media_1798462729476_95bcb1bb.jpg`), reported the immovable bottom overlay `barView` blocks screen view redundantly while the movable orb already displays live status, chose **Option 1**, and asked to speed up processing.
+- **Changes Applied:**
+  - **Single Movable Overlay Orb (`OverlayKeepAliveService.kt`, `OverlayWindowHosts.kt`, `FloatingVoiceOrb.kt`, `QuickBallMenu.kt`):** Completely removed `barView` (`controlBarParams`) from external overlay rendering; added `OrbUiState.SENDING` spinner inside the movable orb; anchored `QuickBallMenu` dynamically above or below the orb's actual screen frame using `BOTTOM`/`TOP` gravity with contextual `Send Now`, `Undo`, `Discard`, or `Stop & Save`. `RecordingControlBar` stays strictly inside Bolo's in-app `Voice Studio`.
+  - **Customizable Finish Behavior (`BoloModels.kt`, `OverlayPrefs.kt`, `BoloSetupTab.kt`, `DictationStateMachine.kt`, `MicRecordingService.kt`):** Added `RecordingFinishAction` (`READY_PILL` | `AUTO_SEND` | `AUTO_OPEN_MENU`) selector under `Setup -> Floating Orb behavior`.
+  - **Processor / Pipeline Speed (`OverlayPrefs.kt`, `DictationPipeline.kt`, `DeliveryModels.kt`, `GeminiRestClient.kt`, `OpusAudioEncoder.kt`):** Upgraded Stage 2 default to `gemini-3.5-flash-lite` (with one-time auto-migration from default `gemini-3.8-flash`), lowered Stage 2 timeout to `7s`, enabled TLS `Connection: keep-alive` socket reuse, eliminated `OpusAudioEncoder` `0L` busy-wait polling (`32 KB` buffer + `1.5ms` dequeue timeout), preloaded Room snippets concurrently during Stage 1, and added `STT X.Xs + Polish Y.Ys` latency display.
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 1m 41s` (`23/23` JVM tests PASS: `DictationStateMachineTest` 7/7, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; `lintDebug` 0 errors; `3,240,297 B` release APK; max Kotlin file `495` lines).
+  - Live Android 16 (`emulator-5554`): `dumpsys window` verified zero bottom `barView` window; `v041-launcher-quickball.png` shows orb-anchored Quick Ball cleanly above the orb leaving bottom launcher icons/dock unobstructed.
+- **Next Step:** Tag and publish **`v0.4.1`** via signed GitHub Actions workflow (`release.yml`), verify release APK checksum & signature, and verify in-app update readiness.

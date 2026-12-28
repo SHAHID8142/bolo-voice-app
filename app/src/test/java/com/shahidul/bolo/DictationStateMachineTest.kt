@@ -148,4 +148,22 @@ class DictationStateMachineTest {
         store.deleteOutboxSession(sid)
         assertFalse(java.io.File(moved[0].filePath).exists())
     }
+
+    @Test
+    fun autoSendOnFinishTriggersImmediateSendWhenValidClipCompletes() = runTest {
+        val store = SegmentDiskStore(tempFolder.root)
+        val sm = DictationStateMachine(store)
+
+        val f = sm.beginSegment(locked = false, quickMode = false)!!
+        f.writeBytes(ByteArray(3200) { 4 })
+        val shouldAutoSend = sm.finishSegment(
+            filePath = f.absolutePath,
+            durationMs = 1_500L,
+            peakRms = 0.45f,
+            cancelled = false,
+            autoSendOnFinish = true,
+        )
+        assertTrue(shouldAutoSend)
+        assertEquals(DictationPhase.SEGMENTS_READY, sm.state.value.phase)
+    }
 }

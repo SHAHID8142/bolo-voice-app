@@ -174,7 +174,7 @@ class DictationStateMachine(
 
     /**
      * Finalizes the active recording clip. Discards clips under 300ms, silent clips, or slide-cancels (Contract S6).
-     * Returns true if Quick Mode should trigger immediate bundle preparation.
+     * Returns true if Quick Mode or RecordingFinishAction.AUTO_SEND should trigger immediate send.
      */
     suspend fun finishSegment(
         filePath: String,
@@ -182,6 +182,7 @@ class DictationStateMachine(
         peakRms: Float,
         cancelled: Boolean,
         interruptionNotice: String? = null,
+        autoSendOnFinish: Boolean = false,
     ): Boolean = mutex.withLock {
         val cur = _state.value
         if (!cur.isRecording) return@withLock false
@@ -240,7 +241,7 @@ class DictationStateMachine(
                 else -> null
             },
         )
-        cur.isQuickMode && !hitCap
+        (cur.isQuickMode || autoSendOnFinish) && !hitCap
     }
 
     suspend fun undoLastSegment() = mutex.withLock {

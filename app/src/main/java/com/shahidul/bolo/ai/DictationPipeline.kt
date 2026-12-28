@@ -15,48 +15,9 @@ import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import java.util.Locale
-
-enum class Stage2Status { APPLIED, SKIPPED_INSTANT_RAW, FALLBACK_STAGE1_ONLY }
-
-data class DictationDeliveryResult(
-    val rawTranscript: String,
-    val finalText: String,
-    val modeId: String,
-    val modeLabel: String,
-    val outputLanguage: OutputLanguage,
-    val tone: BoloTone,
-    val stage1Model: String,
-    val stage1KeyLabel: String,
-    val stage2Model: String?,
-    val stage2KeyLabel: String?,
-    val stage2Status: Stage2Status,
-    val totalElapsedMs: Long,
-    val durationMs: Long,
-    val segmentCount: Int,
-    val isClipboardEdit: Boolean = false,
-)
-
-object DeliveryMessageFormatter {
-    fun formatToast(result: DictationDeliveryResult?, fallbackError: String?): String =
-        if (result != null) "Copied to clipboard \u2014 paste it." else (fallbackError ?: "Could not send audio.")
-
-    fun formatStatusNotice(result: DictationDeliveryResult): String {
-        val sec = String.format(Locale.US, "%.1fs", result.totalElapsedMs / 1000.0)
-        return when (result.stage2Status) {
-            Stage2Status.FALLBACK_STAGE1_ONLY ->
-                "Copied Stage 1 transcript ($sec). Flash was busy \u2014 tap Re-roll to polish."
-            Stage2Status.SKIPPED_INSTANT_RAW -> "Copied raw transcript to clipboard ($sec)."
-            Stage2Status.APPLIED -> "Copied to clipboard ($sec)."
-        }
-    }
-}
-
-sealed interface PipelineOutcome {
-    data class Delivered(val result: DictationDeliveryResult) : PipelineOutcome
-    data class FailedRetryable(val message: String, val keepSegmentsOnDisk: Boolean) : PipelineOutcome
-}
 
 /**
  * Orchestrates Bolo's 2-stage Gemini pipeline + automatic fallback chain (Contract §4, PLAN §4.2):
@@ -106,37 +67,50 @@ class DictationPipeline(
                 )
             }
 
-            val base64Audio = withContext(Dispatchers.IO) {
-                Base64.encodeToString(encoded.file.readBytes(), Base64.NO_WRAP)
-            }
-            val customVocab = vocabModesStore.vocab.value
-            val stage1 = runStage1Chain(
-                base64Audio = base64Audio,
-                mimeType = encoded.mimeType,
-                keys = keys,
-                settings = settings,
-                customVocab = customVocab,
-            )
-
-            return when (stage1) {
-                is Stage1Outcome.Failed -> PipelineOutcome.FailedRetryable(
-                    message = stage1.message,
-                    keepSegmentsOnDisk = true,
+            return coroutineScope {
+                val snippetsDeferred = async(Dispatchers.IO) {
+                    runCatching { snippetProvider() }.getOrDefault(emptyList())
+                }
+                val base64Audio = withContext(Dispatchers.IO) {
+                    Base64.encodeToString(encoded.file.readBytes(), Base64.NO_WRAP)
+                }
+                val customVocab = vocabModesStore.vocab.value
+                val s1Start = System.currentTimeMillis()
+                val stage1 = runStage1Chain(
+                    base64Audio = base64Audio,
+                    mimeType = encoded.mimeType,
+                    keys = keys,
+                    settings = settings,
+                    customVocab = customVocab,
                 )
-                is Stage1Outcome.Success -> {
-                    val delivered = completeStage2AndDeliver(
-                        rawTranscript = stage1.transcript,
-                        stage1Model = stage1.modelUsed,
-                        stage1KeyLabel = stage1.keyUsed.label,
-                        keys = keys,
-                        settings = settings,
-                        customVocab = customVocab,
-                        clipboardContext = clipboardContext,
-                        durationMs = encoded.totalDurationMs,
-                        segmentCount = segments.size,
-                        startAllMs = startAllMs,
-                    )
-                    PipelineOutcome.Delivered(delivered)
+                val s1Elapsed = (System.currentTimeMillis() - s1Start).coerceAtLeast(1L)
+
+                when (stage1) {
+                    is Stage1Outcome.Failed -> {
+                        snippetsDeferred.cancel()
+                        PipelineOutcome.FailedRetryable(
+                            message = stage1.message,
+                            keepSegmentsOnDisk = true,
+                        )
+                    }
+                    is Stage1Outcome.Success -> {
+                        val preloadedSnippets = snippetsDeferred.await()
+                        val delivered = completeStage2AndDeliver(
+                            rawTranscript = stage1.transcript,
+                            stage1Model = stage1.modelUsed,
+                            stage1KeyLabel = stage1.keyUsed.label,
+                            stage1ElapsedMs = s1Elapsed,
+                            keys = keys,
+                            settings = settings,
+                            customVocab = customVocab,
+                            snippets = preloadedSnippets,
+                            clipboardContext = clipboardContext,
+                            durationMs = encoded.totalDurationMs,
+                            segmentCount = segments.size,
+                            startAllMs = startAllMs,
+                        )
+                        PipelineOutcome.Delivered(delivered)
+                    }
                 }
             }
         } finally {
@@ -174,13 +148,16 @@ class DictationPipeline(
             return PipelineOutcome.FailedRetryable("Add a Gemini API key in Setup first.", keepSegmentsOnDisk = false)
         }
         val startAllMs = System.currentTimeMillis()
+        val preloadedSnippets = runCatching { snippetProvider() }.getOrDefault(emptyList())
         val delivered = completeStage2AndDeliver(
             rawTranscript = rawTranscript,
             stage1Model = stage1Model,
             stage1KeyLabel = stage1KeyLabel,
+            stage1ElapsedMs = 0L,
             keys = keys,
             settings = settings,
             customVocab = vocabModesStore.vocab.value,
+            snippets = preloadedSnippets,
             clipboardContext = null,
             durationMs = durationMs,
             segmentCount = segmentCount,
@@ -301,9 +278,11 @@ class DictationPipeline(
         rawTranscript: String,
         stage1Model: String,
         stage1KeyLabel: String,
+        stage1ElapsedMs: Long,
         keys: List<StoredApiKey>,
         settings: BoloSettings,
         customVocab: List<String>,
+        snippets: List<VoiceSnippetRule>,
         clipboardContext: String?,
         durationMs: Long,
         segmentCount: Int,
@@ -313,8 +292,6 @@ class DictationPipeline(
         val modeLabel = customMode?.label
             ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
             ?: "Polish"
-
-        val snippets = runCatching { snippetProvider() }.getOrDefault(emptyList())
 
         val skipStage2 = clipboardContext.isNullOrBlank() &&
             settings.activeModeId == "raw" &&
@@ -339,12 +316,15 @@ class DictationPipeline(
                 totalElapsedMs = (System.currentTimeMillis() - startAllMs).coerceAtLeast(1L),
                 durationMs = durationMs,
                 segmentCount = segmentCount,
+                stage1ElapsedMs = stage1ElapsedMs,
+                stage2ElapsedMs = 0L,
             )
         }
 
-        // Run Stage 2 text-only Flash across configured model + backup Flash models (handling 503/timeout spikes)
+        // Run Stage 2 text-only Flash across configured model + low-latency backup models
         val stage2Models = stage2FallbackChain(settings.stage2Model)
         var hardOffline = false
+        val s2Start = System.currentTimeMillis()
         for (stage2Model in stage2Models) {
             for (key in keys) {
                 val res = callStage2Once(
@@ -357,6 +337,7 @@ class DictationPipeline(
                     clipboardContext = clipboardContext,
                 )
                 if (res is GeminiCallResult.Success) {
+                    val s2Elapsed = (System.currentTimeMillis() - s2Start).coerceAtLeast(1L)
                     val expanded = SnippetExpander.expand(res.text, snippets)
                     copyToClipboard(expanded)
                     return DictationDeliveryResult(
@@ -375,6 +356,8 @@ class DictationPipeline(
                         durationMs = durationMs,
                         segmentCount = segmentCount,
                         isClipboardEdit = !clipboardContext.isNullOrBlank(),
+                        stage1ElapsedMs = stage1ElapsedMs,
+                        stage2ElapsedMs = s2Elapsed,
                     )
                 }
                 if (res is GeminiCallResult.NetworkFailure && !res.isTimeout) {
@@ -404,6 +387,8 @@ class DictationPipeline(
             durationMs = durationMs,
             segmentCount = segmentCount,
             isClipboardEdit = !clipboardContext.isNullOrBlank(),
+            stage1ElapsedMs = stage1ElapsedMs,
+            stage2ElapsedMs = 0L,
         )
     }
 
@@ -475,8 +460,8 @@ class DictationPipeline(
     }
 
     companion object {
-        private const val STAGE1_TIMEOUT_MS = 30_000
-        private const val STAGE2_TIMEOUT_MS = 15_000
+        private const val STAGE1_TIMEOUT_MS = 22_000
+        private const val STAGE2_TIMEOUT_MS = 7_000
         private const val MAX_INLINE_AUDIO_BYTES = 19L * 1024L * 1024L
 
         fun stage2FallbackChain(primaryModel: String): List<String> =

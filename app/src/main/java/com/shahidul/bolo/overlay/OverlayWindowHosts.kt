@@ -86,8 +86,30 @@ internal object OverlayWindowGeometry {
         y = startY
     }
 
-    fun quickBallParams(context: Context): WindowManager.LayoutParams {
+    /**
+     * Anchors Quick Ball exactly above or below the floating orb's actual screen frame using
+     * BOTTOM gravity (when above) or TOP gravity (when below), so varying card heights never
+     * overlap the orb itself or block the bottom keyboard/chat box (D-20).
+     */
+    fun quickBallParams(
+        context: Context,
+        windowManager: WindowManager,
+        orbTopPx: Int,
+        orbHeightPx: Int,
+        orbYFraction: Float,
+    ): WindowManager.LayoutParams {
         val dm = context.resources.displayMetrics
+        val bounds = safeBounds(context, windowManager)
+        val availH = bounds.height().coerceAtLeast(1)
+        val estOrbH = if (orbHeightPx > 0) orbHeightPx else (96 * dm.density).toInt()
+        val relTop = if (orbHeightPx > 0) {
+            (orbTopPx - bounds.top).coerceIn(0, availH)
+        } else {
+            (availH * orbYFraction.coerceIn(0.08f, 0.88f)).toInt()
+        }
+        val relBottom = (relTop + estOrbH).coerceIn(0, availH)
+        val showAbove = relTop >= availH / 2
+        val overlapTrim = (8 * dm.density).toInt()
         return WindowManager.LayoutParams(
             (dm.widthPixels * 0.90f).toInt().coerceAtMost((360 * dm.density).toInt()),
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -95,22 +117,13 @@ internal object OverlayWindowGeometry {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-            y = (104 * dm.density).toInt()
-        }
-    }
-
-    fun controlBarParams(context: Context): WindowManager.LayoutParams {
-        val dm = context.resources.displayMetrics
-        return WindowManager.LayoutParams(
-            (dm.widthPixels * 0.92f).toInt().coerceAtMost((380 * dm.density).toInt()),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-            y = (28 * dm.density).toInt()
+            if (showAbove) {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                y = (availH - relTop - overlapTrim).coerceAtLeast(0)
+            } else {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+                y = (relBottom - overlapTrim).coerceAtLeast(0)
+            }
         }
     }
 

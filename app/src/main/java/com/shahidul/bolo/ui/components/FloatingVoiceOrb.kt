@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -129,6 +130,7 @@ fun FloatingVoiceOrb(
             OrbUiState.SLIDE_LOCK_ACTIVE -> StudioObsidianTop
             OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilionContainer
             OrbUiState.SEGMENTS_READY -> if (isDark) StudioObsidianTop else StudioAlabasterTop
+            OrbUiState.SENDING -> if (isDark) StudioObsidianTop else StudioAlabasterTop
             OrbUiState.LIMIT_WARNING -> amberContainer
         },
         animationSpec = BoloMotion.calmSpring(),
@@ -141,6 +143,7 @@ fun FloatingVoiceOrb(
         OrbUiState.SLIDE_LOCK_ACTIVE -> StudioAlabasterInk
         OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilion
         OrbUiState.SEGMENTS_READY -> if (isDark) StudioAlabasterInk else StudioObsidianInk
+        OrbUiState.SENDING -> if (isDark) StudioAlabasterInk else StudioObsidianInk
         OrbUiState.LIMIT_WARNING -> amber
     }
 
@@ -235,6 +238,41 @@ fun FloatingVoiceOrb(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
+                }
+            }
+        }
+
+        OrbUiState.SENDING -> {
+            val pillShape = RoundedCornerShape(BoloRadius.Capsule)
+            Surface(
+                modifier = modifier
+                    .height(BoloSpacing.MinTouchTarget)
+                    .boloFloatingShadow(shape = pillShape, isDark = isDark)
+                    .semantics { contentDescription = "Sending dictation to Gemini" },
+                shape = pillShape,
+                color = containerColor,
+                border = BorderStroke(
+                    1.dp,
+                    if (isDark) Color.White.copy(alpha = 0.12f) else StudioObsidianInk.copy(alpha = 0.10f),
+                ),
+                shadowElevation = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = StudioVermilionSpark,
+                        trackColor = Color.Transparent,
+                    )
+                    Text(
+                        text = "Sending...",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = contentColor,
+                    )
                 }
             }
         }

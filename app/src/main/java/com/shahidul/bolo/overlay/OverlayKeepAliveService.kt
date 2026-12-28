@@ -29,11 +29,10 @@ import com.shahidul.bolo.ai.DeliveryMessageFormatter
 import com.shahidul.bolo.session.BoloSessionHolder
 import com.shahidul.bolo.session.DictationPhase
 import com.shahidul.bolo.session.DictationStateMachine
-import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.FloatingVoiceOrb
 import com.shahidul.bolo.ui.components.OrbUiState
 import com.shahidul.bolo.ui.components.QuickBallMenu
-import com.shahidul.bolo.ui.components.RecordingControlBar
+import com.shahidul.bolo.ui.components.RecordingFinishAction
 import com.shahidul.bolo.ui.theme.BoloTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,14 +41,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Persistent Android 16 specialUse overlay service hosting Bolo's Floating Voice Orb,
- * Quick Ball menu, and Segment Control Bar (Contract S1–S5, S8, S15).
+ * Persistent Android 16 specialUse overlay service hosting Bolo's single movable Floating Voice Orb
+ * and orb-anchored Quick Ball menu (Contract S1–S5, S8, S15; D-20 removes bottom overlay bar).
  */
 class OverlayKeepAliveService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -59,9 +55,9 @@ class OverlayKeepAliveService : Service() {
     private var orbHost: FrameLayout? = null
     private var orbParams: WindowManager.LayoutParams? = null
     private var menuHost: FrameLayout? = null
-    private var barView: ComposeView? = null
     private var isDraggingOrb = false
     private var lastMenuOutsideDismissMs = 0L
+    private var lastPhaseObserved = DictationPhase.IDLE
     private val orbIdleDimmed = MutableStateFlow(false)
     private var idleDimJob: Job? = null
 
@@ -101,7 +97,7 @@ class OverlayKeepAliveService : Service() {
         if (orbHost == null) {
             lifecycleOwner.onResume()
             attachOrbWindow()
-            observeSessionForControlBar()
+            observeSessionForSingleOrb()
             observeForegroundVisibility()
             scheduleIdleDim()
             BoloSessionHolder.setOverlayRunning(true)
@@ -133,6 +129,7 @@ class OverlayKeepAliveService : Service() {
                 val dimmed by orbIdleDimmed.collectAsState()
                 val orbUiState = when {
                     session.isSlideCancelArmed -> OrbUiState.SLIDE_CANCEL_ACTIVE
+                    session.phase == DictationPhase.PREPARING_SEND -> OrbUiState.SENDING
                     session.isWarningActive && session.isRecording -> OrbUiState.LIMIT_WARNING
                     session.phase == DictationPhase.RECORDING_LOCKED -> OrbUiState.SLIDE_LOCK_ACTIVE
                     session.phase == DictationPhase.RECORDING_HELD -> OrbUiState.RECORDING_HELD
@@ -160,22 +157,38 @@ class OverlayKeepAliveService : Service() {
             isDockedRight = { BoloSessionHolder.prefs.settings.value.dockedRight },
             onTapMenu = {
                 wakeOrbAndScheduleDim()
-                if (BoloSessionHolder.stateMachine.state.value.phase == DictationPhase.RECORDING_LOCKED) {
-                    MicRecordingService.stopAndSave(this)
-                } else {
-                    toggleQuickBallMenu()
+                val phase = BoloSessionHolder.stateMachine.state.value.phase
+                when (phase) {
+                    DictationPhase.RECORDING_LOCKED -> MicRecordingService.stopAndSave(this)
+                    DictationPhase.PREPARING_SEND -> Unit
+                    else -> toggleQuickBallMenu()
                 }
             },
-            onDragMove = { dx, dy -> wakeOrbAndScheduleDim(); isDraggingOrb = true; dismissQuickBallMenu(); moveOrbBy(dx, dy) },
-            onDragRelease = { isDraggingOrb = false; snapAndSaveOrbEdge(); scheduleIdleDim() },
-            onHoldStart = { wakeOrbAndScheduleDim(); dismissQuickBallMenu(); if (!MicRecordingService.startRecording(this, locked = false)) showMicRequiredToast() },
-            onSlideCueChange = { cancelArmed, lockArmed -> serviceScope.launch { BoloSessionHolder.stateMachine.setSlideCues(cancelArmed, lockArmed) } },
+            onDragMove = { dx, dy ->
+                wakeOrbAndScheduleDim()
+                isDraggingOrb = true
+                dismissQuickBallMenu()
+                moveOrbBy(dx, dy)
+            },
+            onDragRelease = {
+                isDraggingOrb = false
+                snapAndSaveOrbEdge()
+                scheduleIdleDim()
+            },
+            onHoldStart = {
+                wakeOrbAndScheduleDim()
+                dismissQuickBallMenu()
+                if (!MicRecordingService.startRecording(this, locked = false)) showMicRequiredToast()
+            },
+            onSlideCueChange = { cancelArmed, lockArmed ->
+                serviceScope.launch { BoloSessionHolder.stateMachine.setSlideCues(cancelArmed, lockArmed) }
+            },
             onSlideLockCommit = { MicRecordingService.lockHandsFree(this) },
-            onHoldRelease = { cancelled -> if (cancelled) MicRecordingService.cancel(this) else MicRecordingService.stopAndSave(this) },
+            onHoldRelease = { cancelled ->
+                if (cancelled) MicRecordingService.cancel(this) else MicRecordingService.stopAndSave(this)
+            },
         )
 
-        // Wrap ComposeView so parent FrameLayout deterministically intercepts all touch events
-        // before AndroidComposeView can swallow them (fixes Android 16 overlay tap/drag/hold).
         val host = OrbTouchHost(this, touchController).apply {
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
@@ -186,7 +199,6 @@ class OverlayKeepAliveService : Service() {
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                 ),
             )
-            // Contract S3: reserve system-gesture back exclusion zone (<=200dp vertical) around docked orb
             addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                 val maxExclusionPx = (196 * resources.displayMetrics.density).toInt()
                 val h = v.height.coerceAtMost(maxExclusionPx)
@@ -203,50 +215,51 @@ class OverlayKeepAliveService : Service() {
         windowManager.addView(host, params)
     }
 
-    private fun observeSessionForControlBar() {
+    /**
+     * Drives single-orb dimming/waking and RecordingFinishAction.AUTO_OPEN_MENU without any
+     * bottom overlay window over other apps (D-20).
+     */
+    private fun observeSessionForSingleOrb() {
         serviceScope.launch {
-            val needsBarFlow = BoloSessionHolder.stateMachine.state
-                .map { session ->
-                    session.phase == DictationPhase.RECORDING_LOCKED ||
-                        session.phase == DictationPhase.SEGMENTS_READY ||
-                        session.phase == DictationPhase.LIMIT_REACHED ||
-                        session.phase == DictationPhase.PREPARING_SEND
-                }
-                .distinctUntilChanged()
+            BoloSessionHolder.stateMachine.state.collect { session ->
+                val prev = lastPhaseObserved
+                val cur = session.phase
+                lastPhaseObserved = cur
 
-            combine(needsBarFlow, BoloSessionHolder.appInForeground) { needsBar, inApp ->
-                needsBar && !inApp
-            }
-                .distinctUntilChanged()
-                .collect { showBar ->
-                    if (showBar) {
-                        wakeOrbAndScheduleDim()
-                        showControlBar()
-                    } else {
-                        dismissControlBar()
-                        scheduleIdleDim()
-                    }
+                val isBusy = session.isRecording || session.segmentCount > 0 || cur == DictationPhase.PREPARING_SEND
+                if (isBusy) {
+                    orbIdleDimmed.value = false
+                    idleDimJob?.cancel()
+                } else {
+                    scheduleIdleDim()
                 }
+
+                val finishedRecording = prev == DictationPhase.RECORDING_HELD || prev == DictationPhase.RECORDING_LOCKED
+                if (finishedRecording &&
+                    cur == DictationPhase.SEGMENTS_READY &&
+                    !BoloSessionHolder.appInForeground.value &&
+                    BoloSessionHolder.prefs.settings.value.finishAction == RecordingFinishAction.AUTO_OPEN_MENU
+                ) {
+                    openQuickBallMenuIfClosed()
+                }
+            }
         }
     }
 
     /**
-     * Strictly hides the floating orb, Quick Ball, and control bar whenever Bolo's own UI is active
-     * in the foreground (D-19) — even while recording in-app — so overlays never overlap Home controls.
+     * Strictly hides the floating orb & Quick Ball whenever Bolo's own UI is in foreground (D-19).
      */
     private fun observeForegroundVisibility() {
         serviceScope.launch {
-            BoloSessionHolder.appInForeground
-                .collect { inApp ->
-                    if (inApp) {
-                        dismissQuickBallMenu()
-                        dismissControlBar()
-                        orbHost?.visibility = View.GONE
-                    } else {
-                        orbHost?.visibility = View.VISIBLE
-                        wakeOrbAndScheduleDim()
-                    }
+            BoloSessionHolder.appInForeground.collect { inApp ->
+                if (inApp) {
+                    dismissQuickBallMenu()
+                    orbHost?.visibility = View.GONE
+                } else {
+                    orbHost?.visibility = View.VISIBLE
+                    wakeOrbAndScheduleDim()
                 }
+            }
         }
     }
 
@@ -271,17 +284,27 @@ class OverlayKeepAliveService : Service() {
             dismissQuickBallMenu()
             return
         }
-        // Prevent orb tap from immediately re-opening a menu that was just closed by ACTION_OUTSIDE
-        if (SystemClock.uptimeMillis() - lastMenuOutsideDismissMs < 250L) {
-            return
-        }
-        val params = OverlayWindowGeometry.quickBallParams(this)
+        openQuickBallMenuIfClosed()
+    }
+
+    private fun openQuickBallMenuIfClosed() {
+        if (menuHost != null || BoloSessionHolder.appInForeground.value) return
+        if (SystemClock.uptimeMillis() - lastMenuOutsideDismissMs < 250L) return
+
+        val params = OverlayWindowGeometry.quickBallParams(
+            context = this,
+            windowManager = windowManager,
+            orbTopPx = orbParams?.y ?: 0,
+            orbHeightPx = orbHost?.height ?: 0,
+            orbYFraction = BoloSessionHolder.prefs.settings.value.yFraction,
+        )
 
         val composeView = ComposeView(this).apply {
             setViewTreeLifecycleOwner(lifecycleOwner)
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
                 val settings by BoloSessionHolder.prefs.settings.collectAsState()
+                val session by BoloSessionHolder.stateMachine.state.collectAsState()
                 BoloTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
                     QuickBallMenu(
                         activeModeId = settings.activeModeId,
@@ -289,6 +312,10 @@ class OverlayKeepAliveService : Service() {
                         onSelectMode = { BoloSessionHolder.prefs.setActiveMode(it) },
                         onSelectLanguage = { BoloSessionHolder.prefs.setOutputLanguage(it) },
                         onActionClick = { action -> handleQuickBallAction(action) },
+                        segmentCount = session.segmentCount,
+                        pendingTimerText = DictationStateMachine.formatDuration(session.totalDurationMs),
+                        isRecordingLocked = session.phase == DictationPhase.RECORDING_LOCKED,
+                        isSending = session.phase == DictationPhase.PREPARING_SEND,
                         modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
                     )
                 }
@@ -318,6 +345,10 @@ class OverlayKeepAliveService : Service() {
     private fun handleQuickBallAction(action: String) {
         dismissQuickBallMenu()
         when (action) {
+            "stop_locked" -> MicRecordingService.stopAndSave(this)
+            "send" -> sendActiveSegments()
+            "undo" -> serviceScope.launch { BoloSessionHolder.stateMachine.undoLastSegment() }
+            "discard" -> serviceScope.launch { BoloSessionHolder.stateMachine.discardSession() }
             "quick" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = true)) showMicRequiredToast()
             "tap_toggle" -> if (!MicRecordingService.startRecording(this, locked = true, quickMode = false)) showMicRequiredToast()
             "edit_clipboard" -> {
@@ -343,56 +374,7 @@ class OverlayKeepAliveService : Service() {
         }
     }
 
-    private fun showMicRequiredToast() =
-        showToast("Microphone permission is required. Open Setup in Bolo.")
-
-    private fun showControlBar() {
-        if (barView != null) return
-        val params = OverlayWindowGeometry.controlBarParams(this)
-
-        val view = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(lifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
-            setContent {
-                val settings by BoloSessionHolder.prefs.settings.collectAsState()
-                val session by BoloSessionHolder.stateMachine.state.collectAsState()
-                val customModes by BoloSessionHolder.vocabModesStore.customModes.collectAsState()
-                val modeLabel = customModes.find { it.id == settings.activeModeId }?.label
-                    ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
-                    ?: "Polish"
-                BoloTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
-                    RecordingControlBar(
-                        timerText = DictationStateMachine.formatDuration(session.totalDurationMs),
-                        segmentCount = session.segmentCount,
-                        activeModeLabel = modeLabel,
-                        outputLanguage = settings.outputLanguage,
-                        isSending = session.phase == DictationPhase.PREPARING_SEND,
-                        isLimitWarning = session.isWarningActive,
-                        isRecording = session.isRecording,
-                        liveWaveBars = session.liveWaveBars,
-                        onUndo = { serviceScope.launch { BoloSessionHolder.stateMachine.undoLastSegment() } },
-                        onStop = {
-                            if (session.isRecording) {
-                                MicRecordingService.stopAndSave(this@OverlayKeepAliveService)
-                            } else {
-                                serviceScope.launch { BoloSessionHolder.stateMachine.discardSession() }
-                            }
-                        },
-                        onSend = { sendFromControlBar(session.isRecording) },
-                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
-                    )
-                }
-            }
-        }
-        barView = view
-        windowManager.addView(view, params)
-    }
-
-    private fun sendFromControlBar(currentlyRecording: Boolean) {
-        if (currentlyRecording) {
-            MicRecordingService.stopAndSave(this)
-            return
-        }
+    private fun sendActiveSegments() {
         serviceScope.launch {
             val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
             val state = BoloSessionHolder.stateMachine.state.value
@@ -405,6 +387,9 @@ class OverlayKeepAliveService : Service() {
             showToast(msg)
         }
     }
+
+    private fun showMicRequiredToast() =
+        showToast("Microphone permission is required. Open Setup in Bolo.")
 
     private fun moveOrbBy(dx: Float, dy: Float) {
         val params = orbParams ?: return
@@ -433,7 +418,6 @@ class OverlayKeepAliveService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // Contract S5: restore normalized (edge, yFraction) safely on rotation/split-screen
         val params = orbParams ?: return
         val view = orbHost ?: return
         val prefs = BoloSessionHolder.prefs.settings.value
@@ -452,14 +436,8 @@ class OverlayKeepAliveService : Service() {
         menuHost = null
     }
 
-    private fun dismissControlBar() {
-        barView?.let { runCatching { windowManager.removeView(it) } }
-        barView = null
-    }
-
     override fun onDestroy() {
         dismissQuickBallMenu()
-        dismissControlBar()
         orbHost?.let { runCatching { windowManager.removeView(it) } }
         orbHost = null
         lifecycleOwner.onDestroy()
