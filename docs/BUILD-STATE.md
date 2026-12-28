@@ -12,19 +12,19 @@
 - **Checks:** PASS — `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`22/22` JVM unit tests PASS across `DictationStateMachineTest` 6/6, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; zero compiler warnings; `lintDebug` 0 errors; `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`; `3,223,913 B` R8 release APK; all Kotlin files `< 500` lines; live emulator `dumpsys window` `mViewVisibility=0x8` proves zero overlay conflict while recording in-app)
 - **Check command:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
 - **Evidence:** Implemented Option A Navigation (`Home | History | Modes | Setup`), focused `Voice Studio` Home redesign, strict in-app overlay suppression (`OverlayKeepAliveService` combines `appInForeground` into `orbHost` & `RecordingControlBar`), Room `2.8.5` (`bolo.db` excluded from cloud backup), instant full-text History Search + Filters + Pin + Re-process Bottom Sheet, `OfflineQueueRetryWorker`, deterministic `SnippetExpander`, `AQ.... or AIza...` key label + `25s` timeout + Stage 2 `503` Flash fallback (`gemini-3.5-flash-lite` / `gemini-3.5-flash`), and `30d | 60d | 90d | Forever` retention picker
-- **Evidence commit:** 875b838740ef
-- **Owner approval:** pending
+- **Evidence commit:** 82937351667c
+- **Owner approval:** approved (2026-12-28 — owner approved Chunk 4 Gate)
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
 ## Decision Inbox (Awaiting Owner Approval)
 
 | Decision | Options | Recommended Default | Blocks |
 |---|---|---|---|
-| **Chunk 4 Gate & Publish `v0.4.0`** | Reply **"Approve"** or **"release v0.4.0"** to approve Chunk 4 Gate and cut the signed GitHub Release | Verify Chunk 4 screenshots & approve to publish `v0.4.0` for OnePlus 11R burn-in | Cutting **`v0.4.0`** release tag & starting **Chunk 5 (Launchers + Final Polish)** |
+| **Start Chunk 5 (Launchers & Final Ship Polish)** | After installing **`v0.4.0`** on OnePlus 11R and finishing burn-in checks, reply **"Start Chunk 5"** | Update via Bolo `Setup -> App updates` on OnePlus 11R, test Home/History/Overlay, then proceed | Starting **Chunk 5** implementation |
 
 ## Signed Release Status
 
-- **Latest GitHub Release:** `v0.3.2` (`versionCode=302`, `D-18` Play Protect-clean baseline). Chunk 4 (`v0.4.0`) awaits owner approval at Gate before tagging.
+- **Latest GitHub Release:** `v0.4.0` (`versionCode=400`, Chunk 4 Home Studio redesign, Room 30+ day History Search, Offline Queue & Voice Snippets, `v2` signing).
 
 ## Chunk Roadmap Status
 
@@ -37,9 +37,9 @@
 | 1B | Brand v1 (`D-16`) + Verified GitHub Updater + Shadow & Perf Polish | `DONE & APPROVED` | `sads-checkpoint-chunk1b-20261228-1441` |
 | 2 | 2-stage Gemini Promito Bangla, Translate+Polish, Key Vault, Quota, Custom Vocab/Modes | `DONE & APPROVED` | `sads-checkpoint-chunk2-20261228-1637` |
 | 3 (Pivot `D-18`) | Superseded by `D-18`: Accessibility removed for Play Protect sideload compatibility; Clipboard-first + Overlay Restricted Settings retained | `DONE & APPROVED` | `sads-checkpoint-chunk3-20261228-1706` / `v0.3.2` |
-| **4 (`D-19`)** | **Room 30-day History, Search, Offline Retry Queue, Voice Snippets, `Home \| History \| Modes \| Setup` Navigation, Zero In-App Overlay Overlap, Stage 2 `503` Fallback** | **`AWAITING OWNER GATE`** | `sads-checkpoint-pivot-d18-20261228-1752` (rollback base) |
-| 5 | Launchers (QS Tile + Hold Home), Backup/Import, Final 1-week polish & Ship | `NOT STARTED` | Blocked on Chunk 4 Gate |
+| **4 (`D-19`)** | **Room 30-day History, Search, Offline Retry Queue, Voice Snippets, `Home \| History \| Modes \| Setup` Navigation, Zero In-App Overlay Overlap, Stage 2 `503` Fallback** | **`DONE & APPROVED`** | `sads-checkpoint-chunk4-20261228-1832` / `v0.4.0` |
+| 5 | Launchers (QS Tile + Hold Home), Backup/Import, Final 1-week polish & Ship | `READY` | Awaiting `v0.4.0` OnePlus 11R burn-in confirmation |
 
 ## Unpushed / Dirty State Note
 
-- Committed locally on `main`; awaiting owner Gate approval before tagging/pushing `v0.4.0`.
+- Pushed cleanly to `origin/main` with `v0.4.0` signed release tag.
