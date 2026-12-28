@@ -58,16 +58,48 @@ data class BoloModeSpec(
 )
 
 object BoloModeCatalog {
-    val all: List<BoloModeSpec> = listOf(
-        BoloModeSpec("raw", "Raw", "Exact words, fillers removed", R.drawable.ic_ms_notes, true),
-        BoloModeSpec("polish", "Polish", "Clean, clear paragraphs", R.drawable.ic_ms_tune, true),
-        BoloModeSpec("prompt", "Prompt", "Structured AI prompt", R.drawable.ic_ms_code, true),
+    /** T13: the three priority modes pinned by default in Quick Ball and the Home selector. */
+    const val EVERYDAY_ID = "everyday"
+    const val PROMPT_AGENT_ID = "prompt_agent"
+    const val BANGLA_COMPOSE_ID = "bangla_compose"
+
+    val priorityModes: List<BoloModeSpec> = listOf(
+        BoloModeSpec(
+            EVERYDAY_ID,
+            "Everyday",
+            "Natural Bangla, English or Banglish for chats and posts",
+            R.drawable.ic_ms_tune,
+            true,
+        ),
+        BoloModeSpec(
+            PROMPT_AGENT_ID,
+            "Prompt Agent",
+            "Structured English prompt for AI coding agents",
+            R.drawable.ic_ms_code,
+            true,
+        ),
+        BoloModeSpec(
+            BANGLA_COMPOSE_ID,
+            "Bangla Compose",
+            "Long-form Promito Bangla writing",
+            R.drawable.ic_ms_article,
+            true,
+        ),
+    )
+
+    /** Every extra mode stays available under `More` and stays compatible with Room history. */
+    val extraModes: List<BoloModeSpec> = listOf(
+        BoloModeSpec("raw", "Raw", "Exact words, fillers removed", R.drawable.ic_ms_notes),
+        BoloModeSpec("polish", "Polish", "Clean, clear paragraphs", R.drawable.ic_ms_tune),
+        BoloModeSpec("prompt", "Prompt (classic)", "Structured AI prompt", R.drawable.ic_ms_code),
         BoloModeSpec("article", "Article", "Headline and structured sections", R.drawable.ic_ms_article),
         BoloModeSpec("email", "Email & Msg", "Polite body and sign-off", R.drawable.ic_ms_mail),
         BoloModeSpec("summary", "Summary", "Bullets and action items", R.drawable.ic_ms_list),
         BoloModeSpec("dev_feedback", "Dev Feedback", "Problem, observed, expected", R.drawable.ic_ms_bug),
         BoloModeSpec("social", "Social Post", "Calm, scannable post", R.drawable.ic_ms_share),
     )
+
+    val all: List<BoloModeSpec> = priorityModes + extraModes
 
     val pinnedDefaults: List<BoloModeSpec> = all.filter { it.isPinnedDefault }
 }

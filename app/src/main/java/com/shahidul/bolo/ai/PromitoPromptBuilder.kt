@@ -2,6 +2,7 @@ package com.shahidul.bolo.ai
 
 import com.shahidul.bolo.data.CustomModeSpec
 import com.shahidul.bolo.data.CustomVocabAndModesStore
+import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
 import org.json.JSONArray
@@ -166,8 +167,14 @@ object PromitoPromptBuilder {
         // T10: tightened for lower token count and faster Stage 2.
         appendLine("Output ONLY the final ready-to-paste text. No preamble, no explanation, no code fences.")
         appendLine("Bangla orthography: follow Bangla Academy Promito Bananriti (বাংলা একাডেমি প্রমিত বানানরীতি). End Bangla sentences with dari (।), never ASCII (.). Use natural Cholito (চলিত রীতি), never archaic Sadhu. Fix phonetic spellings (প্রচণ্ড, তৈরি, কী/কি). Keep English brands, code and technical terms in Latin.")
+        // T13: Prompt Agent always answers in English, whatever the Output Language chip says.
+        val effectiveLanguage = if (modeId == BoloModeCatalog.PROMPT_AGENT_ID) {
+            OutputLanguage.ENGLISH
+        } else {
+            outputLanguage
+        }
         append("Output language: ")
-        when (outputLanguage) {
+        when (effectiveLanguage) {
             OutputLanguage.AUTO ->
                 appendLine("keep the speaker's mix — Bangla as Promito Bangla, English as English, Banglish stays natural.")
             OutputLanguage.ENGLISH ->
@@ -202,6 +209,19 @@ object PromitoPromptBuilder {
             return "- Custom mode '${customMode.label}': ${customMode.instruction}"
         }
         return when (modeId) {
+            BoloModeCatalog.EVERYDAY_ID ->
+                "Everyday mode: natural, flowing Bangla, English or Banglish exactly as a real person would type it in a chat or social post. Remove fillers, stutters and false starts; fix spelling and punctuation; keep the speaker's authentic human tone. No headings, no bullet lists."
+            BoloModeCatalog.PROMPT_AGENT_ID -> buildString {
+                append("Prompt Agent mode: always produce a precise, structured English prompt for an AI or coding agent (Claude, ChatGPT, Gemini, Cursor). ")
+                append("Detect the intent and use exactly one skeleton: ")
+                append("Bug Fix -> Problem / Current Behavior / Expected Behavior / Constraints / Requested Output. ")
+                append("Feature or Build -> Goal / Context / Requirements / Constraints / Deliverable. ")
+                append("Planning or General -> Objective / Context / Key Requirements / Output Format. ")
+                append("Apply the speaker's self-corrections and keep only the final intent. ")
+                append("Never add filler such as 'Act as a world-class engineer', and never invent facts, libraries or requirements.")
+            }
+            BoloModeCatalog.BANGLA_COMPOSE_ID ->
+                "Bangla Compose mode: long-form Bangla writing in strict Bangla Academy Promito Bananriti, with accurate punctuation (। , ? ! — quotes) and clean paragraphs or short subheadings where they help. Never invent facts or details."
             "raw" -> "- Raw mode: Keep the speaker's exact words and sentence order with minimal edits; fix only Promito Bangla spelling, punctuation (।), and custom vocabulary casing."
             "polish" -> buildString {
                 append("Polish mode: drop fillers, stutters and false starts; tighten grammar and punctuation, stay 100% faithful.")
