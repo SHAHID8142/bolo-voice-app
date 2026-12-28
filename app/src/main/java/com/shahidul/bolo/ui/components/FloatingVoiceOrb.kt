@@ -114,6 +114,7 @@ fun FloatingVoiceOrb(
     dockedRight: Boolean = true,
     liveWaveBars: List<Int> = BoloDefaultWaveformEnvelope,
     dimmed: Boolean = false,
+    tucked: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalBoloDarkTheme.current
@@ -160,10 +161,20 @@ fun FloatingVoiceOrb(
                 StudioObsidianInk.copy(alpha = 0.14f)
             }
 
+            // T14: tucked edge handle sits at ~48% alpha and shrinks to a compact handle.
             val restAlpha by animateFloatAsState(
-                targetValue = if (dimmed) 0.78f else 1f,
+                targetValue = when {
+                    tucked -> com.shahidul.bolo.overlay.OrbTuckPolicy.TUCKED_ALPHA
+                    dimmed -> 0.78f
+                    else -> 1f
+                },
                 animationSpec = BoloMotion.calmSpring(),
                 label = "orbRestAlpha",
+            )
+            val orbDiameter by androidx.compose.animation.core.animateDpAsState(
+                targetValue = if (tucked) 42.dp else 58.dp,
+                animationSpec = BoloMotion.calmSpring(),
+                label = "orbTuckDiameter",
             )
             // Apply dimmed alpha OUTSIDE caller bleed padding so HWUI/Skia allocates any offscreen
             // SaveLayer around the full shadow bleed rather than clipping to the 58dp circle box.
@@ -174,22 +185,34 @@ fun FloatingVoiceOrb(
                     Modifier
                 },
             ) {
-                Box(
-                    modifier = modifier
-                        .size(58.dp)
-                        .boloFloatingShadow(shape = CircleShape, isDark = isDark)
-                        .clip(CircleShape)
-                        .background(orbBrush)
-                        .border(1.dp, rimColor, CircleShape)
-                        .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BoloStudioEmblem(
-                        barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
-                        sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
-                        showSparkHalo = true,
-                        modifier = Modifier.size(30.dp),
-                    )
+                Box {
+                    Box(
+                        modifier = modifier
+                            .size(orbDiameter)
+                            .boloFloatingShadow(shape = CircleShape, isDark = isDark)
+                            .clip(CircleShape)
+                            .background(orbBrush)
+                            .border(1.dp, rimColor, CircleShape)
+                            .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BoloStudioEmblem(
+                            barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
+                            sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
+                            showSparkHalo = !tucked,
+                            modifier = Modifier.size(if (tucked) 22.dp else 30.dp),
+                        )
+                    }
+                    // T14: a subtle accent dot stays visible while tucked when segments are pending.
+                    if (tucked && segmentCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(StudioVermilionSpark),
+                        )
+                    }
                 }
             }
         }

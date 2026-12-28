@@ -59,6 +59,7 @@ class OverlayKeepAliveService : Service() {
     private var lastMenuOutsideDismissMs = 0L
     private var lastPhaseObserved = DictationPhase.IDLE
     private val orbIdleDimmed = MutableStateFlow(false)
+    private val orbTucked = MutableStateFlow(false)
     private var idleDimJob: Job? = null
 
     override fun onCreate() {
@@ -127,6 +128,7 @@ class OverlayKeepAliveService : Service() {
                 val settings by BoloSessionHolder.prefs.settings.collectAsState()
                 val session by BoloSessionHolder.stateMachine.state.collectAsState()
                 val dimmed by orbIdleDimmed.collectAsState()
+                val tucked by orbTucked.collectAsState()
                 val orbUiState = when {
                     session.isSlideCancelArmed -> OrbUiState.SLIDE_CANCEL_ACTIVE
                     session.phase == DictationPhase.PREPARING_SEND -> OrbUiState.SENDING
@@ -145,6 +147,7 @@ class OverlayKeepAliveService : Service() {
                         dockedRight = settings.dockedRight,
                         liveWaveBars = session.liveWaveBars,
                         dimmed = dimmed,
+                        tucked = tucked,
                         // 20-28dp bleed keeps outer dimmed graphicsLayer unclipped around dropShadow
                         modifier = Modifier.padding(start = 22.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
                     )
@@ -200,10 +203,13 @@ class OverlayKeepAliveService : Service() {
                 ),
             )
             addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                val maxExclusionPx = (196 * resources.displayMetrics.density).toInt()
-                val h = v.height.coerceAtMost(maxExclusionPx)
-                if (v.width > 0 && h > 0) {
-                    ViewCompat.setSystemGestureExclusionRects(v, listOf(Rect(0, 0, v.width, h)))
+                // T14: narrow ~48dp exclusion band so the Android 16 side-back gesture still works
+                // beside the orb, tucked or awake.
+                val exclusionPx = (OrbTuckPolicy.GESTURE_EXCLUSION_DP * resources.displayMetrics.density).toInt()
+                val h = v.height.coerceAtMost(exclusionPx)
+                val w = v.width.coerceAtMost(exclusionPx)
+                if (w > 0 && h > 0) {
+                    ViewCompat.setSystemGestureExclusionRects(v, listOf(Rect(0, 0, w, h)))
                 }
                 if (!isDraggingOrb) {
                     snapOrbHorizontallyIfDocked()
@@ -229,6 +235,7 @@ class OverlayKeepAliveService : Service() {
                 val isBusy = session.isRecording || session.segmentCount > 0 || cur == DictationPhase.PREPARING_SEND
                 if (isBusy) {
                     orbIdleDimmed.value = false
+                    applyTuck(false)
                     idleDimJob?.cancel()
                 } else {
                     scheduleIdleDim()
@@ -265,6 +272,7 @@ class OverlayKeepAliveService : Service() {
 
     private fun wakeOrbAndScheduleDim() {
         orbIdleDimmed.value = false
+        applyTuck(false)
         scheduleIdleDim()
     }
 
@@ -273,10 +281,41 @@ class OverlayKeepAliveService : Service() {
         idleDimJob = serviceScope.launch {
             delay(IDLE_DIM_DELAY_MS)
             val s = BoloSessionHolder.stateMachine.state.value
-            if (!s.isRecording && s.segmentCount == 0 && menuHost == null) {
+            val quickBallOpen = menuHost != null
+            if (!s.isRecording && s.segmentCount == 0 && !quickBallOpen) {
                 orbIdleDimmed.value = true
             }
+            // T14: after 3.5 s of true idle the orb tucks half off its snapped edge.
+            if (OrbTuckPolicy.shouldTuck(s.phase, s.segmentCount, quickBallOpen)) {
+                applyTuck(true)
+            }
         }
+    }
+
+    /**
+     * T14: slides the orb half off its snapped edge and shrinks the window's touchable width so
+     * taps beside the tucked handle fall straight through to the app underneath.
+     */
+    private fun applyTuck(tucked: Boolean) {
+        if (orbTucked.value == tucked) return
+        orbTucked.value = tucked
+        val host = orbHost ?: return
+        val params = orbParams ?: return
+        val dm = resources.displayMetrics
+        val orbPx = (58 * dm.density).toInt()
+        val bleedPx = (42 * dm.density).toInt()
+        val bounds = OverlayWindowGeometry.safeBounds(this, windowManager)
+        val dockedRight = BoloSessionHolder.prefs.settings.value.dockedRight
+        if (tucked) {
+            val tuckedWidth = OrbTuckPolicy.tuckedWindowWidthPx(orbPx, bleedPx)
+            params.width = tuckedWidth
+            params.x = OrbTuckPolicy.tuckedX(dockedRight, bounds.left, bounds.right, tuckedWidth)
+        } else {
+            params.width = WindowManager.LayoutParams.WRAP_CONTENT
+            params.x = if (dockedRight) bounds.right - (orbPx + bleedPx) else bounds.left
+        }
+        runCatching { windowManager.updateViewLayout(host, params) }
+        if (!tucked) snapOrbHorizontallyIfDocked()
     }
 
     private fun toggleQuickBallMenu() {
@@ -290,6 +329,8 @@ class OverlayKeepAliveService : Service() {
     private fun openQuickBallMenuIfClosed() {
         if (menuHost != null || BoloSessionHolder.appInForeground.value) return
         if (SystemClock.uptimeMillis() - lastMenuOutsideDismissMs < 250L) return
+        // T14: an open Quick Ball menu always keeps the orb awake.
+        applyTuck(false)
 
         val params = OverlayWindowGeometry.quickBallParams(
             context = this,

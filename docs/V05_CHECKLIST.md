@@ -20,7 +20,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T11 | Speed boost part 2 (long-segment background pre-transcription) | [x] | |
 | T12 | Deterministic Promito Bangla post-processor | [x] | |
 | T13 | 3 priority core modes + keep extra modes under More | [x] | |
-| T14 | Floating orb edge auto-tuck | [ ] | |
+| T14 | Floating orb edge auto-tuck | [x] | |
 | T15 | Orb live status ring & fullscreen landscape auto-hide | [ ] | |
 | T16 | Home screen redesign (Bolo Studio) | [ ] | |
 | T17 | History screen redesign (3-line cards + detail sheet) | [ ] | |
