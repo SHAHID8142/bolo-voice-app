@@ -1,6 +1,7 @@
 package com.shahidul.bolo.ai
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,7 +15,11 @@ sealed interface GeminiCallResult {
     data class QuotaOrAuthFailure(val httpCode: Int, val message: String) : GeminiCallResult
     data class ServerFailure(val httpCode: Int, val message: String) : GeminiCallResult
     data class BadRequest(val httpCode: Int, val message: String) : GeminiCallResult
-    data class NetworkFailure(val message: String, val isTimeout: Boolean = false) : GeminiCallResult
+    data class NetworkFailure(
+        val message: String,
+        val isTimeout: Boolean = false,
+        val retryable: Boolean = false,
+    ) : GeminiCallResult
 }
 
 /**
@@ -56,7 +61,36 @@ class GeminiRestClient {
         extraHeaders = mapOf("Api-Revision" to INTERACTIONS_API_REVISION),
     )
 
+    /**
+     * T03: silent retry wrapper. Stale HTTP/2 `EOFException`, socket timeouts, transient IO and
+     * 5xx are retried up to twice with 500 ms -> 1500 ms backoff. 429/403 rotate the API key in the
+     * caller instead of retrying the same key.
+     */
     private suspend fun postJson(
+        endpoint: String,
+        apiKey: String,
+        jsonPayload: String,
+        timeoutMs: Int,
+        extraHeaders: Map<String, String>,
+    ): GeminiCallResult = withContext(Dispatchers.IO) {
+        var attempt = 0
+        var last: GeminiCallResult = GeminiCallResult.NetworkFailure("Request did not start.")
+        while (attempt <= NetworkRetryPolicy.MAX_RETRIES) {
+            last = postJsonOnce(endpoint, apiKey, jsonPayload, timeoutMs, extraHeaders)
+            if (!isSilentlyRetryable(last) || attempt == NetworkRetryPolicy.MAX_RETRIES) break
+            delay(NetworkRetryPolicy.backoffMs(attempt))
+            attempt++
+        }
+        last
+    }
+
+    private fun isSilentlyRetryable(result: GeminiCallResult): Boolean = when (result) {
+        is GeminiCallResult.ServerFailure -> NetworkRetryPolicy.shouldRetryHttp(result.httpCode)
+        is GeminiCallResult.NetworkFailure -> result.retryable
+        else -> false
+    }
+
+    private suspend fun postJsonOnce(
         endpoint: String,
         apiKey: String,
         jsonPayload: String,
@@ -128,13 +162,17 @@ class GeminiRestClient {
             GeminiCallResult.NetworkFailure(
                 message = "Request timed out after ${timeoutMs / 1000}s — try mobile data or another Flash model.",
                 isTimeout = true,
+                retryable = true,
             )
         } catch (host: java.net.UnknownHostException) {
             hadTransportError = true
-            GeminiCallResult.NetworkFailure("No internet connection (DNS unreachable).")
+            GeminiCallResult.NetworkFailure("No internet connection (DNS unreachable).", retryable = false)
         } catch (io: IOException) {
             hadTransportError = true
-            GeminiCallResult.NetworkFailure("Network error: ${io.message ?: "connection interrupted"}")
+            GeminiCallResult.NetworkFailure(
+                message = "Network error: ${io.message ?: "connection interrupted"}",
+                retryable = NetworkRetryPolicy.shouldRetryTransport(io),
+            )
         } finally {
             // Only close the underlying socket on transport exceptions; clean stream closure
             // keeps the TLS 1.3 connection pooled for immediate Stage 2 reuse (~500ms saved).
