@@ -146,3 +146,19 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
 - **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `e5a0a36ed1a2`).
 - **Checkpoint & Push:** Pushing Chunk 1 + gate closure to `origin/main` and tagging `sads-checkpoint-chunk1-20261228-1352`.
 - **Next Step:** Awaiting owner choice between **Option A (Chunk 1B: Release Keystore + GitHub Actions + Verified In-App Updater)** vs **Option B (Chunk 2: Gemini 2-Stage Promito Bangla + Translate & Polish)**.
+
+---
+
+## 2026-12-28 14:06 +06:00 — Concept 1 Upgraded Brand Identity (Android 16 Adaptive Icon + Floating Voice Orb)
+- **Agent / Model:** Antigravity (Gemini)
+- **Task:** Owner chose Concept 1 and asked to upgrade and apply it across App Icon & Floating Voice Orb (`D-16`).
+- **Changes:**
+  - Added Android 16 Adaptive Icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `mipmap-anydpi-v26/ic_launcher*.xml`) and 24dp monochrome system mark (`ic_bolo_mark_mono.xml`); removed obsolete `ic_launcher_bolo.xml`.
+  - Upgraded `FloatingVoiceOrb.kt` with bespoke `BoloStudioEmblem` (exact 1:1 optical gap with launcher icon), vivid Acoustic Vermilion held-recording pill, and obsidian+Vermilion hands-free locked capsule.
+  - Added 40dp studio brand badge to `BoloHomeScreen.kt` header and extracted `BoloSetupTab.kt` (keeping `BoloHomeScreen.kt` cleanly at ~415 lines, all files < 500 lines).
+  - Updated `AndroidManifest.xml` & `BoloNotifications.kt` to use the unified Bolo marks.
+- **Verification Evidence:**
+  - `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL in 5s` (4/4 unit tests PASS, 0 errors, 0 Kotlin warnings, 0 lint errors).
+  - Re-rendered all 8 Compose Preview PNGs (`RENDER_STATUS: completed`, updated `docs/previews/chunk1/orb-light.png` & `orb-dark.png` inspected via `read_file`).
+  - Installed on live Android 16 emulator (`emulator-5554`), verified live App Drawer Adaptive Icon (`brand-launcher-icon.png`), live Floating Orb Idle (`chunk1-overlay-live.png`), live Hands-Free Locked pill + bar (`chunk1-recording-bar-live.png`), and live Home header (`chunk1-app.png`) with `FINAL_BRAND_ZERO_CRASHES`.
+- **Next Step:** Owner reviews live upgraded icons/orb and confirms push + next chunk (**Option A: Chunk 1B Updater** vs **Option B: Chunk 2 Gemini**).

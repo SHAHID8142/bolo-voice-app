@@ -60,7 +60,7 @@ object BoloNotifications {
         )
 
         return NotificationCompat.Builder(context, CHANNEL_OVERLAY_IDLE)
-            .setSmallIcon(R.drawable.ic_ms_mic)
+            .setSmallIcon(R.drawable.ic_bolo_mark_mono)
             .setContentTitle("Bolo floating orb is ready")
             .setContentText("Hold the orb to speak, or tap to open Quick Ball.")
             .setOngoing(true)
@@ -79,7 +79,7 @@ object BoloNotifications {
         )
 
         return NotificationCompat.Builder(context, CHANNEL_MIC_ACTIVE)
-            .setSmallIcon(R.drawable.ic_ms_mic)
+            .setSmallIcon(R.drawable.ic_bolo_mark_mono)
             .setContentTitle("Bolo is listening")
             .setContentText("Recording 16 kHz audio via $micSource")
             .setOngoing(true)

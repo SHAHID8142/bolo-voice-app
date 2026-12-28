@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!--
+        Bolo Concept 1 Upgraded — Acoustic Studio Pulse (Bindu Spark)
+        All geometry sits strictly inside the r<=30dp Android 16 Adaptive Icon safe circle.
+    -->
+    <!-- Subtle acoustic studio glow under the Vermilion Bindu spark -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#FFE84528"
+        android:pathData="M72.4,29.6a7.6,7.6 0 1,0 0,15.2a7.6,7.6 0 1,0 0,-15.2z" />
+
+    <!-- 5 rising precision-sculpted rounded acoustic bars (warm alabaster #F7F6F2) -->
+    <!-- Bar 1 (cx=31.2, y=48.6..59.4, w=4.4, r=2.2) -->
+    <path
+        android:fillColor="#FFF7F6F2"
+        android:pathData="M31.2,48.6A2.2,2.2 0 0,1 33.4,50.8V57.2A2.2,2.2 0 0,1 29.0,57.2V50.8A2.2,2.2 0 0,1 31.2,48.6Z" />
+    <!-- Bar 2 (cx=39.0, y=44.2..63.8, w=4.4, r=2.2) -->
+    <path
+        android:fillColor="#FFF7F6F2"
+        android:pathData="M39.0,44.2A2.2,2.2 0 0,1 41.2,46.4V61.6A2.2,2.2 0 0,1 36.8,61.6V46.4A2.2,2.2 0 0,1 39.0,44.2Z" />
+    <!-- Bar 3 (cx=46.8, y=39.4..68.6, w=4.4, r=2.2) -->
+    <path
+        android:fillColor="#FFF7F6F2"
+        android:pathData="M46.8,39.4A2.2,2.2 0 0,1 49.0,41.6V66.4A2.2,2.2 0 0,1 44.6,66.4V41.6A2.2,2.2 0 0,1 46.8,39.4Z" />
+    <!-- Bar 4 (cx=54.6, y=35.0..73.0, w=4.4, r=2.2) -->
+    <path
+        android:fillColor="#FFF7F6F2"
+        android:pathData="M54.6,35.0A2.2,2.2 0 0,1 56.8,37.2V70.8A2.2,2.2 0 0,1 52.4,70.8V37.2A2.2,2.2 0 0,1 54.6,35.0Z" />
+    <!-- Bar 5 (cx=62.4, y=31.0..77.0, w=4.4, r=2.2) -->
+    <path
+        android:fillColor="#FFF7F6F2"
+        android:pathData="M62.4,31.0A2.2,2.2 0 0,1 64.6,33.2V74.8A2.2,2.2 0 0,1 60.2,74.8V33.2A2.2,2.2 0 0,1 62.4,31.0Z" />
+
+    <!-- Acoustic Vermilion Bindu Spark dot (cx=72.4, cy=37.2, r=4.8) -->
+    <path
+        android:fillColor="#FFE84528"
+        android:pathData="M72.4,32.4a4.8,4.8 0 1,0 0,9.6a4.8,4.8 0 1,0 0,-9.6z" />
+</vector>

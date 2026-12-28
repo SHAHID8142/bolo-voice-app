@@ -2,6 +2,7 @@ package com.shahidul.bolo.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,9 +39,68 @@ import com.shahidul.bolo.ui.theme.BoloStatusColors
 import com.shahidul.bolo.ui.theme.BoloTimerStyle
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
 
+private val StudioObsidianTop = Color(0xFF1F252A)
+private val StudioObsidianBottom = Color(0xFF121619)
+private val StudioAlabasterTop = Color(0xFFFCFBF8)
+private val StudioAlabasterBottom = Color(0xFFF1EFE9)
+private val StudioAlabasterInk = Color(0xFFF7F6F2)
+private val StudioObsidianInk = Color(0xFF14181B)
+private val StudioVermilionActive = Color(0xFFE03E22)
+private val StudioVermilionSpark = Color(0xFFE84528)
+
 /**
- * Tactile Floating Voice Orb (Direction A: Expressive Acoustic Studio).
- * Morphs from a sculpted edge-snapped orb into a 14-bar Acoustic Vermilion recording capsule.
+ * Bespoke Bolo Concept 1 ("Acoustic Studio Pulse — Bindu Spark") geometric emblem.
+ * 5 precision-sculpted rising soundwave bars paired with an Acoustic Vermilion bindu spark dot.
+ */
+@Composable
+fun BoloStudioEmblem(
+    barColor: Color,
+    sparkColor: Color = StudioVermilionSpark,
+    showSparkHalo: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val barWidth = w * 0.088f
+        val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
+        val step = w * 0.156f
+        val startX = w * 0.055f
+        val heightFractions = floatArrayOf(0.22f, 0.40f, 0.58f, 0.75f, 0.90f)
+        val centerY = h * 0.50f
+
+        for (i in heightFractions.indices) {
+            val barH = h * heightFractions[i]
+            val x = startX + (i * step)
+            drawRoundRect(
+                color = barColor,
+                topLeft = Offset(x, centerY - barH / 2f),
+                size = Size(barWidth, barH),
+                cornerRadius = radius,
+            )
+        }
+
+        // Exact launcher-icon harmonic spacing between bar 5 and the Acoustic Vermilion Bindu Spark
+        val sparkCenter = Offset(w * 0.910f, h * 0.235f)
+        val sparkRadius = w * 0.086f
+        if (showSparkHalo) {
+            drawCircle(
+                color = sparkColor.copy(alpha = 0.24f),
+                radius = sparkRadius * 1.58f,
+                center = sparkCenter,
+            )
+        }
+        drawCircle(
+            color = sparkColor,
+            radius = sparkRadius,
+            center = sparkCenter,
+        )
+    }
+}
+
+/**
+ * Tactile Floating Voice Orb (Direction A + Concept 1 Acoustic Studio Pulse).
+ * Morphs seamlessly from a precision studio orb into a vivid Acoustic Vermilion active waveform capsule.
  */
 @Composable
 fun FloatingVoiceOrb(
@@ -55,11 +120,11 @@ fun FloatingVoiceOrb(
 
     val containerColor by animateColorAsState(
         targetValue = when (state) {
-            OrbUiState.IDLE -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
-            OrbUiState.RECORDING_HELD -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
-            OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.primary
+            OrbUiState.IDLE -> if (isDark) StudioObsidianBottom else StudioAlabasterTop
+            OrbUiState.RECORDING_HELD -> StudioVermilionActive
+            OrbUiState.SLIDE_LOCK_ACTIVE -> StudioObsidianTop
             OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilionContainer
-            OrbUiState.SEGMENTS_READY -> if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+            OrbUiState.SEGMENTS_READY -> if (isDark) StudioObsidianTop else StudioAlabasterTop
             OrbUiState.LIMIT_WARNING -> amberContainer
         },
         animationSpec = BoloMotion.calmSpring(),
@@ -67,41 +132,48 @@ fun FloatingVoiceOrb(
     )
 
     val contentColor = when (state) {
-        OrbUiState.IDLE -> scheme.onSurface
-        OrbUiState.RECORDING_HELD -> scheme.onSurface
-        OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.onPrimary
+        OrbUiState.IDLE -> if (isDark) StudioAlabasterInk else StudioObsidianInk
+        OrbUiState.RECORDING_HELD -> Color.White
+        OrbUiState.SLIDE_LOCK_ACTIVE -> StudioAlabasterInk
         OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilion
-        OrbUiState.SEGMENTS_READY -> scheme.onSurface
+        OrbUiState.SEGMENTS_READY -> if (isDark) StudioAlabasterInk else StudioObsidianInk
         OrbUiState.LIMIT_WARNING -> amber
     }
 
     when (state) {
         OrbUiState.IDLE -> {
+            val orbBrush = if (isDark) {
+                Brush.verticalGradient(listOf(StudioObsidianTop, StudioObsidianBottom))
+            } else {
+                Brush.verticalGradient(listOf(StudioAlabasterTop, StudioAlabasterBottom))
+            }
+            val rimColor = if (isDark) {
+                Color.White.copy(alpha = 0.16f)
+            } else {
+                StudioObsidianInk.copy(alpha = 0.14f)
+            }
+
             Surface(
                 modifier = modifier
                     .size(58.dp)
                     .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
                 shape = CircleShape,
-                color = containerColor,
-                // Subtle edge hairline only on the floating overlay orb so it separates cleanly over arbitrary wallpapers
-                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.75f)),
-                shadowElevation = 6.dp,
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, rimColor),
+                shadowElevation = 8.dp,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(scheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ms_mic),
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .background(orbBrush)
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BoloStudioEmblem(
+                        barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
+                        sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
+                        showSparkHalo = true,
+                        modifier = Modifier.size(30.dp),
+                    )
                 }
             }
         }
@@ -115,18 +187,22 @@ fun FloatingVoiceOrb(
                     },
                 shape = RoundedCornerShape(BoloRadius.Capsule),
                 color = containerColor,
+                border = BorderStroke(
+                    1.dp,
+                    if (isDark) Color.White.copy(alpha = 0.12f) else StudioObsidianInk.copy(alpha = 0.10f),
+                ),
                 shadowElevation = 6.dp,
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 8.dp),
+                    modifier = Modifier.padding(start = 14.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(vermilion),
+                    BoloStudioEmblem(
+                        barColor = contentColor,
+                        sparkColor = StudioVermilionSpark,
+                        showSparkHalo = false,
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = timerText,
@@ -135,12 +211,12 @@ fun FloatingVoiceOrb(
                     )
                     Surface(
                         shape = RoundedCornerShape(BoloRadius.Pill),
-                        color = scheme.surfaceContainerHigh,
+                        color = if (isDark) Color.White.copy(alpha = 0.10f) else scheme.surfaceContainerHigh,
                     ) {
                         Text(
                             text = "$segmentCount seg",
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
+                            color = if (isDark) StudioAlabasterInk.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
@@ -149,11 +225,11 @@ fun FloatingVoiceOrb(
         }
 
         else -> {
-            val activeAccent = when (state) {
+            val activeWaveColor = when (state) {
+                OrbUiState.RECORDING_HELD -> Color.White
+                OrbUiState.SLIDE_LOCK_ACTIVE -> StudioAlabasterInk
                 OrbUiState.SLIDE_CANCEL_ACTIVE -> vermilion
-                OrbUiState.LIMIT_WARNING -> amber
-                OrbUiState.SLIDE_LOCK_ACTIVE -> scheme.onPrimary
-                else -> vermilion
+                else -> amber
             }
             Column(
                 modifier = modifier,
@@ -171,6 +247,11 @@ fun FloatingVoiceOrb(
                     modifier = Modifier.height(58.dp),
                     shape = RoundedCornerShape(BoloRadius.Capsule),
                     color = containerColor,
+                    border = if (state == OrbUiState.SLIDE_LOCK_ACTIVE) {
+                        BorderStroke(1.dp, StudioVermilionSpark.copy(alpha = 0.55f))
+                    } else {
+                        null
+                    },
                     shadowElevation = 8.dp,
                 ) {
                     Row(
@@ -178,25 +259,44 @@ fun FloatingVoiceOrb(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (state == OrbUiState.RECORDING_HELD) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(vermilion),
-                            )
-                        } else {
-                            val iconRes = when (state) {
-                                OrbUiState.SLIDE_CANCEL_ACTIVE -> R.drawable.ic_ms_close
-                                OrbUiState.SLIDE_LOCK_ACTIVE -> R.drawable.ic_ms_lock
-                                else -> R.drawable.ic_ms_warning
+                        when (state) {
+                            OrbUiState.RECORDING_HELD -> {
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                )
                             }
-                            Icon(
-                                painter = painterResource(iconRes),
-                                contentDescription = null,
-                                tint = activeAccent,
-                                modifier = Modifier.size(20.dp),
-                            )
+                            OrbUiState.SLIDE_LOCK_ACTIVE -> {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(StudioVermilionActive),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_ms_lock),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+                            }
+                            else -> {
+                                val iconRes = if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) {
+                                    R.drawable.ic_ms_close
+                                } else {
+                                    R.drawable.ic_ms_warning
+                                }
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = null,
+                                    tint = activeWaveColor,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
 
                         if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) {
@@ -207,7 +307,7 @@ fun FloatingVoiceOrb(
                             )
                         } else {
                             AcousticWaveform(
-                                color = activeAccent,
+                                color = activeWaveColor,
                                 barHeights = liveWaveBars.map { (it * 0.85f).toInt().coerceAtLeast(4) },
                             )
                             Text(
@@ -239,7 +339,7 @@ private fun CuePill(
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(BoloRadius.Pill),
-        color = if (highlighted) scheme.primaryContainer else scheme.surfaceContainerHigh,
+        color = if (highlighted) StudioVermilionActive else scheme.surfaceContainerHigh,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -249,13 +349,13 @@ private fun CuePill(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = if (highlighted) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                tint = if (highlighted) Color.White else scheme.onSurfaceVariant,
                 modifier = Modifier.size(13.dp),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (highlighted) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                color = if (highlighted) Color.White else scheme.onSurfaceVariant,
             )
         }
     }

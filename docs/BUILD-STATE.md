@@ -8,7 +8,7 @@
 - **Plan / PRD:** `docs/PLAN.md` (v2.1, 2026-12-28)
 - **Contract Lock:** `docs/CONTRACT.md` (`1.0 — LOCKED`, 2026-12-28)
 - **Checkpoint:** `sads-checkpoint-chunk1-20261228-1352` (owner-approved Chunk 1 pushed to `origin/main`; previous rollback `sads-checkpoint-preview-20261228-1326`)
-- **Preview evidence:** Live Android 16 emulator (`muqime_pixel` / `emulator-5554`) screenshots `docs/previews/chunk1/chunk1-app.png`, `docs/previews/chunk1/chunk1-overlay-live.png`, `docs/previews/chunk1/chunk1-quickball-live.png`, `docs/previews/chunk1/chunk1-recording-bar-live.png`
+- **Preview evidence:** Live Android 16 emulator (`muqime_pixel` / `emulator-5554`) screenshots `docs/previews/chunk1/brand-launcher-icon.png`, `docs/previews/chunk1/chunk1-app.png`, `docs/previews/chunk1/chunk1-overlay-live.png`, `docs/previews/chunk1/chunk1-quickball-live.png`, `docs/previews/chunk1/chunk1-recording-bar-live.png`, plus upgraded `docs/previews/chunk1/orb-light.png` & `docs/previews/chunk1/orb-dark.png`
 - **Checks:** PASS — `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` (4/4 unit tests PASS, 0 errors, 0 Kotlin warnings, 0 lint errors)
 - **Check command:** `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - **Evidence:** Live emulator screenshots (`docs/previews/chunk1/chunk1-app.png`, `docs/previews/chunk1/chunk1-overlay-live.png`, `docs/previews/chunk1/chunk1-quickball-live.png`, `docs/previews/chunk1/chunk1-recording-bar-live.png`); JUnit report `app/build/test-results/testDebugUnitTest/TEST-com.shahidul.bolo.DictationStateMachineTest.xml` (4/4 PASS); live PCM write (`999,848 B`) → atomic RIFF WAV join (`999,892 B`); Red-Team S13 revoked-mic hold PASS (`ZERO_BOLO_CRASHES`)

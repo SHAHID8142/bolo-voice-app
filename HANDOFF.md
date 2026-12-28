@@ -5,7 +5,7 @@ To: Next agent (or next turn)
 Owner approvals pending: Ordering choice — **Option A (Chunk 1B: Release Keystore + GitHub Actions + Verified In-App Updater)** vs **Option B (Chunk 2: Gemini 2-Stage Promito Bangla + Translate & Polish)**.
 
 - **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color**, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** **Chunk 1 Approved, Closed, Pushed & Checkpointed** (`sads-checkpoint-chunk1-20261228-1352`). Clean working tree on `main` synced with `origin/main`.
+- **State:** **Chunk 1 Approved & Checkpointed** (`sads-checkpoint-chunk1-20261228-1352`), plus **Concept 1 Upgraded Brand Identity (`D-16`)** implemented, tested, and committed locally on `main` (awaiting owner sign-off to push + ordering choice `A` vs `B`).
 - **Done + evidence:**
   - Chunk 0 real-voice test (`docs/CHUNK0-RESULTS.md`), Contract Lock v1.0 (`2fb8d3a`), Direction A Preview (`91e7364`, tag `sads-checkpoint-preview-20261228-1326`), and Chunk 1 (`e5a0a36`, `sads-gate.mjs` exit `0`, tag `sads-checkpoint-chunk1-20261228-1352`).
   - Verified live on `muqime_pixel` (`emulator-5554`): Floating Orb, 0ms Quick Ball, outside-dismiss, right→left drag snap, hands-free recording (`999,848 B` PCM → `999,892 B` RIFF WAV), Red-Team `S13` (`ZERO_BOLO_CRASHES`), 4/4 JUnit tests PASS.

@@ -95,3 +95,12 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
 - **Status:** **Approved & LOCKED** (owner reply `"Approve"`, 2026-12-28)
 - **Decision:** Upgrade Bolo's visual system to Direction A ("Expressive Acoustic Studio"): warm mineral neutral grounds (`#F5F4F0` Light / `#0E1010` Dark), deep slate ink primary, **Acoustic Vermilion** (`#D9381E` Light / `#FF7B66` Dark) strictly for live recording & 14-bar tapered waveform, borderless tonal surface ladder, Android 16 **Connected Segmented Pills** (raised `#2E3535` thumb on `#131616` track in Dark mode), and **Expressive Grouped Slabs** (`24.dp` outer / `6.dp` inner seams, `3.dp` gap, zero horizontal dividers).
 - **Evidence:** Before/After unslop score dropped **`10 → 0`** (S1 = 0, S2 = 0, S3 = 0); 8 renders + live `muqime_pixel` emulator screenshot in `docs/previews/chunk1/`.
+
+
+### D-16 — Brand Identity: Concept 1 Upgraded ("Acoustic Studio Pulse — Bindu Spark")
+- **Date Decided:** 2026-12-28 (owner reply: `"Concept 1 ইস গুড আমার মনে হয় এক্ট আপগ্রেড করে এইটাই বেবহার করা যাবে."`)
+- **Status:** **Implemented — Awaiting Owner Visual Sign-off**
+- **Decision:** Replace the legacy placeholder teal microphone icon and generic Floating Orb mic with the upgraded **Concept 1 ("Acoustic Studio Pulse — Bindu Spark")** mark across every Android 16 surface:
+  - **Android 16 Adaptive App Icon** (`mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml`): radial matte-obsidian studio surface (`#1E2429 → #0D1012`), 5 optically balanced rising alabaster bars (`#F7F6F2`), glowing Acoustic Vermilion Bindu Spark dot (`#E84528`, strictly within `r ≤ 29.7dp` inside the `33dp` safe circle), plus a crisp `<monochrome>` layer for Android 16 Material You Themed Icons.
+  - **Floating Voice Orb (`BoloStudioEmblem`):** Bespoke Canvas mark in Idle + Segments Ready states, vivid Acoustic Vermilion active recording pill (`RECORDING_HELD`), and matte obsidian + Vermilion Lock badge capsule (`SLIDE_LOCK_ACTIVE`).
+  - **Unified System Marks:** `ic_bolo_mark_mono.xml` wired into Quick Settings Tile, Foreground Notifications, and the 40dp Bolo Home header badge; removed legacy `ic_launcher_bolo.xml`.
