@@ -202,3 +202,12 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   5. **Cleaner `Dictate` tab & tactile craft (`BoloHomeScreen.kt`, `BoloExpressive.kt`, `QuickBallMenu.kt`, `RecordingControlBar.kt`, `DictationStateMachine.kt`):** Added 1-tap **Quick dictation preset** slab (`Raw/Polish/Prompt` + `Auto-detect/English/Promito Bangla`), 1-tap `×` notice dismiss, native `CLOCK_TICK` haptics on segmented pills/Quick Ball, and unified two-layer `boloFloatingShadow` across Orb, Quick Ball, and Control Bar.
   6. **Repo & file hygiene:** Added `.kotlin/` to `.gitignore`; all Kotlin source files verified `< 500` lines (`OverlayKeepAliveService.kt` 482, `BoloHomeScreen.kt` 495).
 - **Verification Evidence:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 45s` (9/9 unit tests PASS, 0 errors/warnings); live screenshots `docs/previews/chunk1/chunk1b-app-clean.png` & `chunk1-overlay-live.png` inspected via `read_file`.
+
+---
+
+## 2026-12-28 14:41 +06:00 — Chunk 1B Gate Approved, Closed & Checkpointed
+- **Owner Approval:** `"Approve / and give me the APK"` (2026-12-28) — Chunk 1B + shadow fix + perf/UX polish approved (`8401345..3684a46`).
+- **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `3684a46bec3a`).
+- **Checkpoint & Push:** Pushing Chunk 1B + perf/UX polish + gate closure to `origin/main` and tagging `sads-checkpoint-chunk1b-20261228-1441`.
+- **APK Handed Over:** `app/build/outputs/apk/debug/app-debug.apk` (31 MB debug build, installable immediately on OnePlus 11R); signed `2.1 MB` Release APK available once owner runs 1-time keystore setup (`docs/RELEASE-SIGNING.md`).
+- **Next Step:** Ready to start **Chunk 2** (Gemini 2-stage Promito Bangla + Translate & Polish + Tink/Keystore API Key Vault) on owner's go-ahead.
