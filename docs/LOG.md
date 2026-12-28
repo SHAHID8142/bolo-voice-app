@@ -303,3 +303,17 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Refused cutting an unsigned or debug-key release because Android + `ApkIntegrityVerifier` require persistent certificate continuity for future 1-tap in-app updates, and owner passwords must never enter agent commands/logs/git.
   - `.github/workflows/release.yml` & `Android CI` (`actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, `softprops/action-gh-release@v3`) verified valid & passing (`v7.0.1`, `v6.3.0`, `v6.5.0`, `v3.1.1`).
 - **Next Step:** Owner runs the 2 interactive commands in `docs/RELEASE-SIGNING.md` (creating `~/.bolo-keys/bolo-release.jks` + uploading the 4 GitHub secrets), then agent tags & pushes `v0.3.0` (`versionCode=300`) so GitHub Actions builds and publishes signed `bolo-v0.3.0.apk` + `SHA256SUMS.txt`.
+
+
+---
+
+## 2026-12-28 17:19 +06:00 — Signed GitHub Release `v0.3.0` Published & Live-Verified on Android 16
+- **Agent / Model:** Antigravity
+- **Trigger:** Owner completed 1-time Release Keystore + uploaded all 4 GitHub Secrets and requested `"release v0.3.0 দাও"`.
+- **Preflight & Build:** Verified all 4 secrets present (`gh secret list`: `BOLO_KEYSTORE_BASE64`, `BOLO_KEY_ALIAS`, `BOLO_KEYSTORE_PASSWORD`, `BOLO_KEY_PASSWORD`) without printing values; created and pushed annotated tag `v0.3.0`. GitHub Actions `.github/workflows/release.yml` (`Run 52283175386`) succeeded in `2m55s`.
+- **Live Verification Evidence (EXTRACTED):**
+  - Release URL: `https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.0` (`isDraft: false`, `isPrerelease: false`, `publishedAt: 2026-12-28T11:17:08Z`).
+  - Assets verified: `bolo-v0.3.0.apk` (`2,919,116 B`), `SHA256SUMS.txt` (`82 B`, SHA-256 `1929e2ea7b0f40e12f7db0a810198b1f47d3045c2e57120946b4c04cb555cf1b`), `releases/latest` JSON returns `v0.3.0`.
+  - Downloaded asset checked with `shasum -a 256` (exact match) and `apksigner verify --print-certs` (`CN=Shahidul Islam, O=Bolo, C=BD`, SHA-256 `1c3a73d7a895fe6ae11dfe3831a35a1e7ef70257e8213031ff7bb5448436a0a1`).
+  - Installed `com.shahidul.bolo` (`versionCode=300`, `versionName=0.3.0`) on `emulator-5554` (Android 16), opened `Setup -> App updates -> Check` → live UI displayed `"You're up to date (v0.3.0)."` with zero R8 crashes in `logcat`.
+- **Next Step:** Owner installs `bolo-v0.3.0.apk` once on OnePlus 11R (replacing/separate from `.debug`), then say `"Start Chunk 4"` to begin Room 30-day history, Retry Queue, & Voice Snippets.

@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Chunk 3 Approved` — pushed & checkpointed (`sads-checkpoint-chunk3-20261228-1706`); awaiting owner 1-time keystore setup for signed `v0.3.0` GitHub Release (`2026-12-28`)
+- **Current Phase:** `Chunk 3 Approved & Released (v0.3.0)` — signed Release `v0.3.0` live on GitHub Releases; ready for **Chunk 4** (`2026-12-28`)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -48,5 +48,4 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- **GitHub Release Keystore (owner requested GitHub release):** Run the interactive 2-step setup in [`docs/RELEASE-SIGNING.md`](RELEASE-SIGNING.md) (`keytool` + 4 `gh secret set` commands — keystore never stored in repo or agent logs), then ask to tag & release `v0.3.0`.
-- Proceed to **Chunk 4 (Room 30-day history, Search, Retry Queue & Voice Snippets)** once release is cut or on go-ahead.
+- **Ready for Chunk 4:** After testing `bolo-v0.3.0.apk` on OnePlus 11R, approve starting **Chunk 4 (Room 30-day history, Search, Retry Queue & Voice Snippets)**.

@@ -16,11 +16,15 @@
 - **Owner approval:** approved (2026-12-28 — owner replied "Approved and release on GitHub so I can install/update on my phone")
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
-## Decision Inbox (Awaiting Owner Action)
+## Decision Inbox (Awaiting Owner Approval)
 
 | Decision | Options | Recommended Default | Blocks |
 |---|---|---|---|
-| **One-Time Release Keystore & GitHub Secrets (Owner Requested GitHub Release)** | Run interactive `keytool` + 4 `gh secret set` commands from [`docs/RELEASE-SIGNING.md`](RELEASE-SIGNING.md) locally so passwords stay private to you (`~/.bolo-keys/bolo-release.jks`), then reply to cut `v0.3.0` | Set up persistent Release Keystore now (never use disposable/debug signing keys for GitHub Releases, which break future 1-tap updates) | Publishing signed `bolo-v0.3.0.apk` (`2.8 MB`) + `SHA256SUMS.txt` via `.github/workflows/release.yml` |
+| **Start Chunk 4 (History, Queue & Snippets)** | Reply **"Start Chunk 4"** or inspect `v0.3.0` on OnePlus 11R first | Test `bolo-v0.3.0.apk` on OnePlus 11R, then start Chunk 4 | Beginning **Chunk 4** implementation |
+
+## Signed Release Status
+
+- **Latest GitHub Release:** [`v0.3.0`](https://github.com/SHAHID8142/bolo-voice-app/releases/tag/v0.3.0) (`2026-12-28T11:17:08Z`, `versionCode=300`, `2,919,116 B` R8 APK + `SHA256SUMS.txt`), verified via GitHub Actions `Run 52283175386`, `apksigner`, `shasum`, and live emulator `Check` (`You're up to date (v0.3.0).`).
 
 ## Chunk Roadmap Status
 
