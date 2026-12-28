@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.util.Base64
+import com.shahidul.bolo.audio.SegmentAudioValidator
 import com.shahidul.bolo.audio.StoredSegment
 import com.shahidul.bolo.data.ApiKeyVault
 import com.shahidul.bolo.data.BoloSettings
@@ -49,9 +50,22 @@ class DictationPipeline(
             )
         }
 
+        // T04: validate every segment is closed, readable and above the 300 ms minimum before upload.
+        val validation = withContext(Dispatchers.IO) { SegmentAudioValidator.validate(segments) }
+        if (!validation.isValid) {
+            return PipelineOutcome.FailedRetryable(
+                message = buildString {
+                    append(if (validation.rejected.isEmpty()) "No audio was captured." else validation.rejectionSummary())
+                    append(" Record that part again.")
+                },
+                keepSegmentsOnDisk = false,
+            )
+        }
+        val usableSegments = validation.validSegments.sortedBy { it.index }
+
         val startAllMs = System.currentTimeMillis()
         val encoded = withContext(Dispatchers.IO) {
-            runCatching { encoder.encodeSegments(sessionId, segments) }
+            runCatching { encoder.encodeSegments(sessionId, usableSegments) }
         }.getOrElse { err ->
             return PipelineOutcome.FailedRetryable(
                 message = "Could not compress audio: ${err.message ?: "codec error"}",
@@ -67,6 +81,9 @@ class DictationPipeline(
                 )
             }
 
+            val segments = usableSegments
+            // T04: local segment files are deleted only by the caller AFTER the transcript is
+            // committed to Room (DictationStateMachine.sendWithPipeline -> store.clearSession).
             return coroutineScope {
                 val snippetsDeferred = async(Dispatchers.IO) {
                     runCatching { snippetProvider() }.getOrDefault(emptyList())

@@ -10,7 +10,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T01 | Branch, baseline check & file map | [x] | see git log |
 | T02 | 2–10s send cancellation & long-audio timeouts | [x] | |
 | T03 | Silent network retry, model ID check & HTTP 429 key failover | [x] | |
-| T04 | Audio flush gate, validation & atomic file deletion | [ ] | |
+| T04 | Audio flush gate, validation & atomic file deletion | [x] | |
 | T05 | Multi-segment merge safety & silence trimming | [ ] | |
 | T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [ ] | |
 | T07 | Auto-paste fix part 2 (multi-window node finder) | [ ] | |

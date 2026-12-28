@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -129,7 +130,12 @@ class PcmAudioRecorder(private val context: Context) {
         return true
     }
 
-    suspend fun stop(): RecordingCaptureResult {
+    /**
+     * T04: flush gate. Returns only after the capture coroutine has exited its `use` block, so the
+     * `BufferedOutputStream` is flushed and the segment file is closed on the IO dispatcher before
+     * the segment is marked ready or a Send begins.
+     */
+    suspend fun stop(): RecordingCaptureResult = withContext(Dispatchers.IO) {
         stopped = true
         runCatching { audioRecord?.stop() }
         captureJob?.join()
@@ -139,7 +145,7 @@ class PcmAudioRecorder(private val context: Context) {
         abandonAudioFocus()
 
         val elapsed = (System.currentTimeMillis() - startTimeMs).coerceAtLeast(0L)
-        return RecordingCaptureResult(
+        RecordingCaptureResult(
             filePath = currentFilePath,
             durationMs = elapsed,
             peakRms = peakRms,
