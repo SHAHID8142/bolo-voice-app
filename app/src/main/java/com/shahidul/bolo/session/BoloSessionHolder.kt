@@ -230,6 +230,11 @@ object BoloSessionHolder {
         return outcome
     }
 
+    /** T10: non-blocking, failure-safe Gemini host pre-warm fired when recording begins. */
+    fun prewarmGeminiConnection() {
+        appScope.launch { runCatching { GeminiRestClient.preWarm() } }
+    }
+
     fun setOverlayRunning(running: Boolean) {
         _overlayRunning.value = running
     }

@@ -163,41 +163,28 @@ object PromitoPromptBuilder {
         spokenInstructionEnabled: Boolean,
         hasClipboardContext: Boolean,
     ): String = buildString {
-        appendLine("You are Bolo's precision Bangla-English writing engine. Output ONLY the final ready-to-paste text — zero preamble, zero explanation, zero markdown code fences.")
-        appendLine()
-        appendLine("MANDATORY BANGLA ORTHOGRAPHY (Promito Bangla):")
-        appendLine("- Whenever writing Bangla, strictly follow Bangla Academy Promito Bananriti (বাংলা একাডেমি প্রমিত বানানরীতি).")
-        appendLine("- Always use Bangla dari (।) to end Bangla sentences — NEVER ASCII periods (.) in Bangla prose.")
-        appendLine("- Use natural contemporary Cholito Bangla (চলিত রীতি), never archaic Sadhu forms.")
-        appendLine("- Fix phonetic or non-standard spellings (e.g., প্রচণ্ড not প্রচন্ড, তৈরি not তৈরী, সঠিক কী/কি distinction).")
-        appendLine("- Keep English brand names, software terms, and technical identifiers in exact Latin spelling unless explicitly asked to transliterate.")
-        appendLine()
-        appendLine("OUTPUT LANGUAGE:")
+        // T10: tightened for lower token count and faster Stage 2.
+        appendLine("Output ONLY the final ready-to-paste text. No preamble, no explanation, no code fences.")
+        appendLine("Bangla orthography: follow Bangla Academy Promito Bananriti (বাংলা একাডেমি প্রমিত বানানরীতি). End Bangla sentences with dari (।), never ASCII (.). Use natural Cholito (চলিত রীতি), never archaic Sadhu. Fix phonetic spellings (প্রচণ্ড, তৈরি, কী/কি). Keep English brands, code and technical terms in Latin.")
+        append("Output language: ")
         when (outputLanguage) {
             OutputLanguage.AUTO ->
-                appendLine("- Keep the speaker's natural language(s): Bangla stays Promito Bangla, English stays English, mixed Banglish stays naturally mixed.")
+                appendLine("keep the speaker's mix — Bangla as Promito Bangla, English as English, Banglish stays natural.")
             OutputLanguage.ENGLISH ->
-                appendLine("- Translate and polish the full meaning into fluent, natural English in one step.")
+                appendLine("Translate and polish the full meaning into fluent, natural English.")
             OutputLanguage.BANGLA ->
-                appendLine("- Translate and polish the full meaning into natural, fluent Promito Bangla (চলিত রীতি with proper । punctuation) in one step.")
+                appendLine("Translate and polish the full meaning into natural Promito Bangla with proper । punctuation.")
         }
-        appendLine()
-        appendLine("TONE: ${tone.label} (${toneGuidance(tone)})")
-        appendLine()
+        appendLine("Tone: ${tone.label} — ${toneGuidance(tone)}.")
         if (hasClipboardContext) {
-            appendLine("TASK (EDIT / REPLY CLIPBOARD):")
-            appendLine("- Apply the speaker's <voice_instruction> to <copied_text> (rewrite, polish, translate, or draft a reply as instructed). Never invent unstated facts.")
+            appendLine("Task: apply the <voice_instruction> to <copied_text> (rewrite, polish, translate, or reply as instructed).")
         } else {
-            appendLine("MODE RULES:")
             appendLine(modeGuidance(modeId, customMode, spokenInstructionEnabled))
         }
         if (customVocab.isNotEmpty()) {
-            val vocabSlice = customVocab.take(200).joinToString(", ")
-            appendLine()
-            appendLine("CUSTOM VOCABULARY (fix phonetic mishearings to these exact spellings): $vocabSlice")
+            appendLine("Custom vocabulary (exact spelling): ${customVocab.take(200).joinToString(", ")}")
         }
-        appendLine()
-        appendLine("STRICT FAITHFULNESS: Never invent facts, numbers, names, or promises not present in the input.")
+        append("Faithfulness: never invent facts, numbers, names or promises.")
     }.trim()
 
     private fun toneGuidance(tone: BoloTone): String = when (tone) {
@@ -217,9 +204,9 @@ object PromitoPromptBuilder {
         return when (modeId) {
             "raw" -> "- Raw mode: Keep the speaker's exact words and sentence order with minimal edits; fix only Promito Bangla spelling, punctuation (।), and custom vocabulary casing."
             "polish" -> buildString {
-                append("- Polish mode: Remove fillers, stutters, and false starts; tighten grammar and punctuation while staying 100% faithful to the meaning.")
+                append("Polish mode: drop fillers, stutters and false starts; tighten grammar and punctuation, stay 100% faithful.")
                 if (spokenInstructionEnabled) {
-                    append("\n- Spoken instruction override: If the speaker begins with an explicit formatting directive (e.g., 'rewrite this as a prompt', 'এটি ইমেইল হিসেবে লিখে দাও'), follow that directive and remove the framing phrase from the final output.")
+                    append(" Spoken instruction override: if the speaker opens with a formatting directive, follow it and remove the framing phrase.")
                 }
             }
             "prompt" -> "- Prompt mode: Rewrite into a clear, structured, actionable AI prompt (goal, key constraints, expected output) using only the speaker's real requirements."

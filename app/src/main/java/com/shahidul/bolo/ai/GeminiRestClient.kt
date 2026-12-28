@@ -222,6 +222,23 @@ class GeminiRestClient {
         private const val KEY_TEST_TIMEOUT_MS = 25_000
         private const val CONNECT_TIMEOUT_MS = 20_000
         private const val MIN_READ_TIMEOUT_MS = 15_000
+        private const val PRE_WARM_TIMEOUT_MS = 6_000
+
+        /**
+         * T10: failure-safe DNS + TLS pre-warm. Called when recording starts so the first Send
+         * skips the cold handshake. Never throws, never carries a key.
+         */
+        fun preWarm() {
+            runCatching {
+                val conn = URL(BASE_MODELS_URL).openConnection() as HttpURLConnection
+                conn.requestMethod = "HEAD"
+                conn.connectTimeout = PRE_WARM_TIMEOUT_MS
+                conn.readTimeout = PRE_WARM_TIMEOUT_MS
+                conn.connect()
+                runCatching { conn.inputStream.close() }
+                conn.disconnect()
+            }
+        }
         private const val BASE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
         private const val INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
         private const val INTERACTIONS_API_REVISION = "2026-05-20"

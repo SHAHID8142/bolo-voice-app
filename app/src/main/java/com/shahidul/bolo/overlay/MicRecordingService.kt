@@ -77,6 +77,9 @@ class MicRecordingService : Service() {
             return
         }
 
+        // T10: warm DNS + TLS while the user is speaking (non-blocking, failure-safe).
+        BoloSessionHolder.prewarmGeminiConnection()
+
         val startedForeground = runCatching {
             ServiceCompat.startForeground(
                 this,
