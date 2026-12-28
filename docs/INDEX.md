@@ -4,7 +4,7 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Chunk 2 Gate Pending` — built, unit/lint/R8-tested & live-verified on Android 16 emulator (`2026-12-28`); awaiting owner test & approval on OnePlus 11R (`sads-checkpoint-chunk1b-20261228-1441`)
+- **Current Phase:** `Chunk 2 Approved` — pushed & checkpointed (`sads-checkpoint-chunk2-20261228-1637`); starting **Chunk 3: Accessibility Auto-Paste** (`2026-12-28`)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
 - **Last Updated:** 2026-12-28
 
@@ -48,5 +48,5 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- Owner testing Chunk 2 [`app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk) with a real Gemini API key on OnePlus 11R + confirmation to approve Chunk 2 Gate and start **Chunk 3 (Accessibility Auto-Paste)**.
+- **Starting Chunk 3:** Accessibility cursor-safe `ACTION_PASTE`, password/OTP field hard block, OS-update disable detector, Android 13–16 Restricted Settings guide.
 - Optional one-time Release Keystore setup (`docs/RELEASE-SIGNING.md`) to cut signed GitHub Release APKs (`2.8 MB` R8 release).

@@ -257,3 +257,11 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`: PASS (`17/17` tests PASS, `0` lint/Kotlin errors, R8 `2.8 MB`).
   - Live `emulator-5554` 5.5s dimmed captures in both Light (`docs/previews/chunk2/after-dimmed-light.png`) and Dark (`docs/previews/chunk2/after-dimmed-dark.png`) modes verified visually and via raw RGB pixel scan (`orb_bot (214,208,208)` → `below_3 (223,217,215)` → `below_15 (246,240,238)` → `below_30 (253,246,244)` → `below_50 (255,248,246)`).
   - Compose Preview re-rendered (`8/8 completed`, `ERROR: None`).
+
+---
+
+## 2026-12-28 16:37 +06:00 — Chunk 2 Gate Approved, Closed & Checkpointed
+- **Owner Approval:** `"approve"` (2026-12-28) — Chunk 2 & dimmed idle Floating Orb shadow fix approved (`45a6565`, `72505e6`).
+- **Deterministic Gate:** `sads-gate.mjs --project . --trust-project --allow-cmd "./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease"` → **`SADS GATE: PASS`** (exit `0`, evidence bound to `72505e6060b4`).
+- **Checkpoint & Push:** Pushing Chunk 2 + shadow fix + gate closure to `origin/main` and tagging `sads-checkpoint-chunk2-20261228-1637`.
+- **Next Step:** Begin **Chunk 3 — Accessibility Auto-Paste at Cursor**.
