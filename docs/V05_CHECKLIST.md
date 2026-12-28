@@ -12,7 +12,7 @@ Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → *
 | T03 | Silent network retry, model ID check & HTTP 429 key failover | [x] | |
 | T04 | Audio flush gate, validation & atomic file deletion | [x] | |
 | T05 | Multi-segment merge safety & silence trimming | [x] | |
-| T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [ ] | |
+| T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [x] (focus flags only; accessibility XML blocked by D-18) | |
 | T07 | Auto-paste fix part 2 (multi-window node finder) | [ ] | |
 | T08 | Smart clipboard backup & restore | [ ] | |
 | T09 | Local diagnostics log & device health card | [ ] | |
