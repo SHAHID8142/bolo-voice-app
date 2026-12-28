@@ -12,7 +12,7 @@
 - **Checks:** PASS — `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`22/22` JVM unit tests PASS across `DictationStateMachineTest` 6/6, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; zero compiler warnings; `lintDebug` 0 errors; `ZERO_ACCESSIBILITY_IN_RELEASE_MANIFEST`; `3,223,913 B` R8 release APK; all Kotlin files `< 500` lines; live emulator `dumpsys window` `mViewVisibility=0x8` proves zero overlay conflict while recording in-app)
 - **Check command:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
 - **Evidence:** Implemented Option A Navigation (`Home | History | Modes | Setup`), focused `Voice Studio` Home redesign, strict in-app overlay suppression (`OverlayKeepAliveService` combines `appInForeground` into `orbHost` & `RecordingControlBar`), Room `2.8.5` (`bolo.db` excluded from cloud backup), instant full-text History Search + Filters + Pin + Re-process Bottom Sheet, `OfflineQueueRetryWorker`, deterministic `SnippetExpander`, `AQ.... or AIza...` key label + `25s` timeout + Stage 2 `503` Flash fallback (`gemini-3.5-flash-lite` / `gemini-3.5-flash`), and `30d | 60d | 90d | Forever` retention picker
-- **Evidence commit:** pending
+- **Evidence commit:** 875b838740ef
 - **Owner approval:** pending
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app` (public, owner-authorised for gate pushes)
 
