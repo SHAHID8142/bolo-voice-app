@@ -51,13 +51,30 @@ class SegmentSilenceTrimmerTest {
         // Speech occupies [3000ms, 4000ms) = bytes [96000, 128000)
         val leadingKeptMs = (96_000 - plan.startByte) / 32
         val trailingKeptMs = (plan.endByteExclusive - 128_000) / 32
-        assertTrue("leading pad must be <= ${SegmentSilenceTrimmer.MAX_LEADING_SILENCE_MS}ms", leadingKeptMs <= 50)
-        assertTrue("trailing pad must be <= ${SegmentSilenceTrimmer.MAX_TRAILING_SILENCE_MS}ms", trailingKeptMs <= 300)
+        assertTrue(
+            "leading pad must be <= ${SegmentSilenceTrimmer.MAX_LEADING_SILENCE_MS}ms",
+            leadingKeptMs <= SegmentSilenceTrimmer.MAX_LEADING_SILENCE_MS,
+        )
+        assertTrue(
+            "trailing pad must be <= ${SegmentSilenceTrimmer.MAX_TRAILING_SILENCE_MS}ms",
+            trailingKeptMs <= SegmentSilenceTrimmer.MAX_TRAILING_SILENCE_MS,
+        )
         // Speech itself is never clipped.
         assertTrue(plan.startByte <= 96_000)
         assertTrue(plan.endByteExclusive >= 128_000)
         // Total inter-segment gap budget is ~350 ms.
         assertEquals(350, SegmentSilenceTrimmer.MAX_LEADING_SILENCE_MS + SegmentSilenceTrimmer.MAX_TRAILING_SILENCE_MS)
+    }
+
+    @Test
+    fun streamingFileTrimMatchesInMemoryAcrossLargeChunkBoundary() {
+        // 40,960+ bytes (> 32 KB streaming buffer) with leading silence, speech, trailing silence
+        val audio = pcm(1000 to 0, 500 to 4000, 1000 to 0)
+        val f = File(temp.root, "large_seg.pcm")
+        f.writeBytes(audio)
+        val memPlan = SegmentSilenceTrimmer.planTrim(audio)
+        val filePlan = SegmentSilenceTrimmer.planTrim(f)
+        assertEquals(memPlan, filePlan)
     }
 
     @Test

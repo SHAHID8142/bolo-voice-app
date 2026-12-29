@@ -1,128 +1,59 @@
-# Bolo v0.5 — Reliability & UX Polish Checklist
+# Bolo v0.5 Checklist & File Map (`feat/v0.5-reliability-ux-polish`)
 
-Branch: `feat/v0.5-reliability-ux-polish` (never `main`)
-Baseline (T01): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest` → **BUILD SUCCESSFUL** (28 tasks, 23/23 JVM tests).
+- **Branch:** `feat/v0.5-reliability-ux-polish` (isolated feature branch; `main` untouched per owner `D-21` & branch rules)
+- **Target Device:** OnePlus 11R (Android 16 / OxygenOS 16)
+- **Contract Lock Status:** `docs/CONTRACT.md` v1.0 + `D-18` (Play Protect sideload safety — NO `BIND_ACCESSIBILITY_SERVICE`), `D-19` (Home Studio + Room History), `D-20` (Single movable orb), `D-21` (v0.5 audit recovery & UI/UX polish)
 
-## Task Table
+## File Map
 
-| ID | Task | Status | Commit |
-|---|---|---|---|
-| T01 | Branch, baseline check & file map | [x] | see git log |
-| T02 | 2–10s send cancellation & long-audio timeouts | [x] | |
-| T03 | Silent network retry, model ID check & HTTP 429 key failover | [x] | |
-| T04 | Audio flush gate, validation & atomic file deletion | [x] | |
-| T05 | Multi-segment merge safety & silence trimming | [x] | |
-| T06 | Auto-paste fix part 1 (overlay focus & accessibility XML) | [x] (focus flags only; accessibility XML blocked by D-18) | |
-| T07 | Auto-paste fix part 2 (multi-window node finder) | [SKIPPED] D-18: no AccessibilityService in the app | |
-| T08 | Smart clipboard backup & restore | [SKIPPED] D-18: clipboard IS the delivery path, restoring would erase the transcript | |
-| T09 | Local diagnostics log & device health card | [x] | |
-| T10 | Speed boost part 1 (connection pre-warming) | [x] | |
-| T11 | Speed boost part 2 (long-segment background pre-transcription) | [x] | |
-| T12 | Deterministic Promito Bangla post-processor | [x] | |
-| T13 | 3 priority core modes + keep extra modes under More | [x] | |
-| T14 | Floating orb edge auto-tuck | [x] | |
-| T15 | Orb live status ring & fullscreen landscape auto-hide | [x] | |
-| T16 | Home screen redesign (Bolo Studio) | [x] (top-bar shortcuts, 3-mode selector + More, per-card Refine by Voice) | |
-| T17 | History screen redesign (3-line cards + detail sheet) | [x] | |
-| T18 | Final verification, audit & push | [x] | | |
-
-## T18 Verification Report (branch `feat/v0.5-reliability-ux-polish`)
-
-| Check | Result |
+| Area | Exact Files |
 |---|---|
-| `./gradlew :app:testDebugUnitTest` | **PASS** — 73 tests, 0 failures |
-| `./gradlew :app:lintDebug` | **PASS** — 0 errors |
-| `./gradlew :app:assembleDebug` | **PASS** — `app/build/outputs/apk/debug/app-debug.apk` |
-| Hardcoded API keys | none in `app/src/main` (only a fake key string in `GeminiPipelineTest`) |
-| Emoji in main source | none |
-| Bangla UI labels | none (Bangla only in prompt strings and test fixtures) |
+| Network client & retries | `app/src/main/java/com/shahidul/bolo/ai/GeminiRestClient.kt`, `NetworkRetryPolicy.kt`, `NetworkPrewarmer.kt` |
+| Pipeline & Stage runner | `app/src/main/java/com/shahidul/bolo/ai/DictationPipeline.kt`, `PipelineStageRunner.kt`, `PipelineSupport.kt`, `DeliveryModels.kt`, `PromitoBanglaPostProcessor.kt`, `PromitoPromptBuilder.kt`, `SegmentTranscriptCache.kt` |
+| Audio capture, flush & silence trim | `app/src/main/java/com/shahidul/bolo/audio/AudioSegmentRecorder.kt`, `OpusAudioEncoder.kt`, `SegmentAudioValidator.kt`, `SegmentSilenceTrimmer.kt`, `SegmentDiskStore.kt` |
+| Session state & Foreground services | `app/src/main/java/com/shahidul/bolo/session/DictationStateMachine.kt`, `BoloSessionHolder.kt`, `SendKeepAliveService.kt`, `MicRecordingService.kt`, `OfflineQueueRetryWorker.kt` |
+| Floating Orb & Edge-Tuck Overlay | `app/src/main/java/com/shahidul/bolo/overlay/OverlayKeepAliveService.kt`, `OrbServiceHelpers.kt`, `OrbTuckPolicy.kt`, `OverlayWindowHosts.kt`, `FloatingVoiceOrb.kt`, `QuickBallMenu.kt` |
+| Modes Catalogue | `app/src/main/java/com/shahidul/bolo/ui/components/BoloModels.kt`, `ManualModesStudio.kt`, `BoloPromptAgentSpec` |
+| Home Studio & History & Setup UI | `MainActivity.kt`, `BoloHomeScreen.kt`, `BoloDictateTab.kt`, `StudioEntryCards.kt`, `StudioBottomDock.kt`, `BoloHistoryTab.kt`, `BoloHistoryDetailSheet.kt`, `HistoryQueueAndSheet.kt`, `BoloSetupTab.kt`, `BoloAiSettingsCards.kt`, `BoloDiagnosticsCard.kt` |
 
-### Commit log (oldest first)
+## Task Queue Status (`T01`–`T18` + `D-21` Recovery)
 
-| Task | Commit |
-|---|---|
-| T01 | `3b56ed4` |
-| T02 | `d6fddfe` |
-| T03 | `a893487` |
-| T04 | `1fd92a4` |
-| T05 | `e390832` |
-| T06 | `9dfa593` |
-| T07 | `ae28c0f` (skipped, docs only) |
-| T08 | `938e07b` (skipped, docs only) |
-| T09 | `4d8fdc0` |
-| T10 | `e813365` |
-| T11 | `82d05f1` |
-| T12 | `43d89bc` |
-| T13 | `eb496f9` |
-| T14 | `51550bc` |
-| T15 | `f8e5008` |
-| T16 | `4961511` |
-| T17 | `7cbd571` |
-| T18 | see final commit |
+| ID | Description | Status | Branch Commit | Notes |
+|---|---|---|---|---|
+| T01 | Feature branch, checklist & baseline | `[x]` | `3b56ed4` | Branch `feat/v0.5-reliability-ux-polish` created |
+| T02 | FGS send scope & long-audio OkHttp timeouts | `[x]` | `d6fddfe` | `SendKeepAliveService` + `20s/60s/90s/120s` timeouts |
+| T03 | Silent retry backoff & HTTP 429 key failover | `[x]` | `a893487` | `NetworkRetryPolicy` + unit tests |
+| T04 | Synchronous IO flush gate & post-DB cleanup | `[x]` | `1fd92a4` | `SegmentAudioValidator` + unit tests |
+| T05 | Multi-segment silence trimming | `[x]` | `e390832` | Upgraded to streaming 32 KB buffer + `80ms/270ms` cap in `D-21` |
+| T06 | Overlay focus protection (`FLAG_NOT_FOCUSABLE \| FLAG_NOT_TOUCH_MODAL`) | `[x]` | `9dfa593` | Accessibility XML reverted to respect `D-18` |
+| T07 | Accessibility multi-window Auto-Paste | `[SKIPPED]` | `ae28c0f` | Blocked by locked `D-18` (`BIND_ACCESSIBILITY_SERVICE` Play Protect block) |
+| T08 | Accessibility clipboard restore | `[SKIPPED]` | `938e07b` | Blocked by locked `D-18` (clipboard delivery stays active) |
+| T09 | Local ring-buffer Diagnostics & Device Health card | `[x]` | `4d8fdc0` | Persisted to `bolo_diagnostics_prefs` & `LocalClipboardManager` removed in `D-21` |
+| T10 | Host TLS pre-warming + concise Stage 2 prompt | `[x]` | `e813365` | `NetworkPrewarmer` non-blocking |
+| T11 | Background `>= 8s` segment pre-transcription | `[x]` | `82d05f1` | Fixed contiguous-run chunking & in-flight await in `D-21` |
+| T12 | Deterministic `PromitoBanglaPostProcessor` | `[x]` | `43d89bc` | Pure Kotlin + thorough unit tests |
+| T13 | 3 priority modes (`Everyday`, `Prompt Agent`, `Bangla Compose`) + `More` | `[x]` | `eb496f9` | Added `BoloModeSpec.shortLabel` & `effectiveOutputLanguage` in `D-21` |
+| T14 | Edge auto-tuck Floating Orb & gesture exclusion | `[x]` | `51550bc` | Rebuilt `34dp × 52dp` handle tab, first-tap wake & centered edge rect in `D-21` |
+| T15 | Orb live status ring & fullscreen landscape auto-hide | `[x]` | `f8e5008` | Aligned status ring inside padded `58dp` awake orb box in `D-21` |
+| T16 | Home redesign (`Bolo Studio` feed + bottom Mic dock) | `[x]` | `4961511` | Removed duplicate top-bar icons, added `StudioBottomDock`, `Switch Mode`, `MoreModesBottomSheet` in `D-21` |
+| T17 | History redesign (`3-line` cards + unified `HistoryDetailSheet`) | `[x]` | `7cbd571` | Removed 5-button row & `ReprocessBottomSheet`; added `Retry Queue Now` + unified detail sheet in `D-21` |
+| T18 | Original autonomous summary | `[x]` | `88611b6` | Followed by full `D-21` audit & recovery pass below |
+| **D-21** | **Option A Full Audit, Backend Fixes & UI/UX Recovery** | **`[x]`** | **This HEAD** | **Verified `72/72` unit tests, `0` lint errors, `< 500` lines/file, Android 16 live visual pass** |
 
-### OnePlus 11R manual test checklist
+## Verification Metrics (`D-21` Recovery Commit)
 
-1. Record 2+ minutes in 3 segments, tap Send — the upload must not die after 2-10 s, and the
-   "Bolo is sending your dictation" notification must stay up for the whole send.
-2. Turn on airplane mode mid-send — error notice appears, segments stay on disk, queue banner
-   shows in History.
-3. Tap Send while the orb is collapsed and the Bolo app is closed.
-4. Idle 3.5 s — orb tucks half off its edge, shrinks, and taps beside it pass through to the app.
-   Tap the tucked orb, hold it (records), slide up to lock, slide in to cancel.
-5. Rotate to landscape while a video plays — orb hides; return to portrait — orb returns.
-6. Record >= 8 s, pause, record another short clip, press Undo — the background transcript for
-   the undone segment must not appear in the final result.
-7. Open History — cards show 3 lines max, tap opens the detail sheet, Copy / Pin / Delete /
-   re-process into Everyday, Prompt Agent, Compose all work.
-8. Setup -> Diagnostics & Device Health — shows overlay + battery state, last 10 requests, and
-   Copy diagnostic summary (no keys or audio in the text).
+- `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`: **`BUILD SUCCESSFUL` (`0` Kotlin warnings)**
+- Unit tests: **`72/72` passed (`0` failed, `0` skipped)** across `DictationStateMachineTest`, `GeminiPipelineTest`, `HistoryAndSnippetTest`, `UpdaterSecurityTest`, `NetworkRetryPolicyTest`, `OrbTuckPolicyTest`, `PromitoBanglaPostProcessorTest`, `PromitoPromptAgentTest`, `SegmentAudioValidatorTest`, `SegmentSilenceTrimmerTest`, `SegmentTranscriptCacheTest`, `DiagnosticsStoreTest`
+- Lint: **`0` errors** (`35` non-blocking warnings)
+- Artifacts: `app-debug.apk` (`38,001,929` B), `app-release-unsigned.apk` (`3,338,645` B)
+- Max Kotlin file length (`app/src/main/java`): **`496` lines** (`DictationStateMachine.kt`, every file `< 500` lines)
+- Manifest & security hygiene: **`0`** `BIND_ACCESSIBILITY_SERVICE` entries in debug & release manifests; **`0`** hardcoded API keys; **`0`** emojis in UI strings
 
-## Known Blocking Finding (recorded before T02)
+## OnePlus 11R Device Check List (Before Merging `feat/v0.5-reliability-ux-polish` -> `main`)
 
-**`D-18` (owner-approved, LOCKED, 2026-12-28)** removed `BoloPasteAccessibilityService` and
-`BIND_ACCESSIBILITY_SERVICE` from `AndroidManifest.xml` because Google Play Protect Enhanced
-Fraud Protection hard-blocks sideloaded APKs that declare Accessibility on OnePlus 11R
-(Android 16, BD region) — blocking both installs and 1-tap in-app updates.
-
-There is **no** `accessibility_service_config.xml`, no AccessibilityService class, and no
-auto-paste code in the tree (verified: `grep -ri accessibility app/src` matches only a preview
-screen comment). T06/T07/T08 presuppose that service exists.
-
-Re-adding `BIND_ACCESSIBILITY_SERVICE` would revert a locked owner decision (AGENTS.md:
-"Decision changes update the plan first with owner approval, then code") and re-introduce the
-exact Play Protect block that broke the update path. Owner is away and unattended execution
-cannot obtain that approval, so T06/T07 accessibility parts are **deferred, not silently
-re-added**. Only the contract-safe parts are implemented.
-
-## File Map (verified by grep on branch base `ff578a4`)
-
-| Concern | File(s) |
-|---|---|
-| Gemini / OkHttp network client | `app/src/main/java/com/shahidul/bolo/ai/GeminiRestClient.kt` (uses `HttpURLConnection`, **no OkHttp dep**) |
-| Stage 1/2 prompts & payloads | `ai/PromitoPromptBuilder.kt`, `ai/SnippetExpander.kt`, `ai/DeliveryModels.kt` |
-| Send pipeline & coroutine scope | `ai/DictationPipeline.kt`, `session/DictationStateMachine.kt` (`sendWithPipeline`), `session/BoloSessionHolder.kt` (`appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)`, `sendActiveSession`) |
-| Send entry points | `MainActivity.kt:191` (`rememberCoroutineScope`), `overlay/OverlayKeepAliveService.kt:379`, `overlay/MicRecordingService.kt:191` |
-| Audio recorder | `audio/PcmAudioRecorder.kt` |
-| Segment merger / encoder | `ai/OpusAudioEncoder.kt` (`encodeSegments`), `audio/SegmentDiskStore.kt` |
-| Bluetooth routing | `audio/BluetoothAudioRouter.kt` |
-| AccessibilityService / paste helper | **ABSENT by D-18** — clipboard-only delivery via `DictationPipeline.copyToClipboard` / `readClipboardText` |
-| Floating orb overlay & WindowManager params | `overlay/OverlayWindowHosts.kt`, `overlay/OverlayKeepAliveService.kt`, `overlay/OrbTouchController.kt`, `overlay/OverlayLifecycleOwner.kt`, `ui/components/FloatingVoiceOrb.kt`, `ui/components/QuickBallMenu.kt` |
-| Orb window flags (current) | `OverlayWindowHosts.kt:81` `FLAG_NOT_FOCUSABLE or FLAG_LAYOUT_IN_SCREEN`; `:117` `FLAG_NOT_FOCUSABLE or FLAG_WATCH_OUTSIDE_TOUCH` |
-| Modes & prompts | `ui/components/BoloModels.kt` (`BoloModeCatalog`: raw, polish, prompt, article, email, summary, dev_feedback, social), `ai/PromitoPromptBuilder.kt`, `data/CustomVocabAndModesStore.kt` |
-| Home screen | `ui/home/BoloHomeScreen.kt`, `ui/home/BoloDictateTab.kt`, `ui/home/BoloResultCard.kt`, `ui/home/VoiceSnippetsSection.kt`, `ui/components/RecordingControlBar.kt`, `ui/components/ManualModesStudio.kt` |
-| History screen | `ui/home/BoloHistoryTab.kt`, `ui/home/HistoryQueueAndSheet.kt`, `data/db/HistoryRepository.kt`, `data/db/BoloDaos.kt`, `data/db/HistoryEntities.kt` |
-| Settings screen | `ui/home/BoloSetupTab.kt`, `ui/home/BoloAiSettingsCards.kt`, `ui/home/PermissionHelpers.kt`, `data/OverlayPrefs.kt` |
-| Session/state machine | `session/DictationStateMachine.kt`, `session/BoloSessionHolder.kt` |
-| Offline retry worker | `worker/OfflineQueueRetryWorker.kt` |
-| Manifest | `app/src/main/AndroidManifest.xml` (no `BIND_ACCESSIBILITY_SERVICE`) |
-| Existing tests | `app/src/test/java/com/shahidul/bolo/{DictationStateMachineTest,GeminiPipelineTest,HistoryAndSnippetTest,UpdaterSecurityTest}.kt` |
-
-## Current Model IDs & Timeouts (found in code at T01)
-
-- Stage 1 default: `gemini-transcribe-1` (`data/OverlayPrefs.kt:32` `DEFAULT_STAGE1_MODEL`)
-- Stage 2 default: `gemini-3.5-flash-lite` (`data/OverlayPrefs.kt:33` `DEFAULT_STAGE2_MODEL`; one-time auto-migration from `gemini-3.8-flash`)
-- Stage 2 fallback chain: `[primary, gemini-3.5-flash-lite, gemini-3.5-flash]` (`DictationPipeline.kt:468`)
-- Stage 2 thinking: `thinkingConfig.thinkingBudget = 0` (disabled)
-- Timeouts: `STAGE1_TIMEOUT_MS = 22_000`, `STAGE2_TIMEOUT_MS = 7_000`, `KEY_TEST_TIMEOUT_MS = 25_000`
-- GeminiRestClient: `connectTimeout = timeoutMs`, `readTimeout = timeoutMs`, `Connection: keep-alive`; **no** write/call timeout, no retry, no 429 key failover
-- HTTP client lib: `java.net.HttpURLConnection` (no OkHttp dependency in `app/build.gradle.kts`)
+1. Install debug APK (`app-debug.apk`) over USB or test on OnePlus 11R (Android 16 / OxygenOS 16).
+2. Confirm `Setup -> Diagnostics & Device Health` shows `Clipboard delivery` active, `Display over other apps: Granted`, and tap `Battery optimization` to whitelist if Restricted.
+3. Enable `Orb Active`, switch to Launcher / WhatsApp, wait 4s, verify the sleek `34dp × 52dp` translucent Bolo edge tab appears neatly on the screen edge (no white slit or clipped shadow).
+4. Tap the edge tab once to wake full orb, tap again for Quick Ball (`Everyday | Prompt | Compose | ...`), and long-press orb for >= 10s segment dictation + interleaved Undo/Send.
+5. Check **Home (`Bolo Studio`)**: verify clean single top bar, switch `Prompt` (`Prompt Agent • English (auto)`), record with bottom `Tap to Speak` dock, test `Refine by Voice` + `Switch Mode` + `Cancel` refining context.
+6. Check **History**: verify compact 3-line cards, 1-tap `Copy`, unified `HistoryDetailSheet` (`Final/Original`, `Pin`, `Share`, `Delete`, `Re-process`), and search.

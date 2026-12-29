@@ -1,52 +1,68 @@
 package com.shahidul.bolo.overlay
 
+import android.content.res.Configuration
+import android.graphics.Rect
 import com.shahidul.bolo.session.DictationPhase
 
+data class EdgeRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    fun toAndroidRect(): Rect = Rect(left, top, right, bottom)
+}
+
 /**
- * T14: pure rules for the orb's three-state idle behaviour
- * (`Tucked` <-> `Awake` <-> `Active`).
- *
- *  - `Active`   : recording, sending, or any pending segment. Never tucks.
- *  - `Awake`    : idle but recently touched, or the Quick Ball menu is open.
- *  - `Tucked`   : idle for [IDLE_TUCK_DELAY_MS], so the orb slides half off its snapped edge.
+ * T14 / T15 / D-21: Pure state and geometry rules for Bolo's edge-tucking orb handle,
+ * Android 16 system-gesture exclusion rects, and fullscreen landscape auto-hide.
  */
 object OrbTuckPolicy {
 
     const val IDLE_TUCK_DELAY_MS = 3_500L
 
-    /** Opacity of the tucked edge handle (~45-50 %). */
-    const val TUCKED_ALPHA = 0.48f
+    /** Translucent resting handle alpha (~58% keeps Bolo mark recognizable without blocking apps). */
+    const val TUCKED_ALPHA = 0.58f
 
-    /** Fraction of the orb that stays on screen once tucked. */
-    const val VISIBLE_FRACTION = 0.5f
-
-    /** Narrow Android 16 gesture exclusion band so side-back still works beside the orb. */
+    /** Narrow Android 16 side-back exclusion height around the orb center. */
     const val GESTURE_EXCLUSION_DP = 48
 
-    fun isActive(phase: DictationPhase, segmentCount: Int): Boolean =
+    fun isActive(phase: DictationPhase): Boolean =
         phase == DictationPhase.RECORDING_HELD ||
             phase == DictationPhase.RECORDING_LOCKED ||
-            phase == DictationPhase.PREPARING_SEND ||
-            segmentCount > 0
-
-    /** True when the orb should be in the Tucked state. */
-    fun shouldTuck(phase: DictationPhase, segmentCount: Int, quickBallOpen: Boolean): Boolean =
-        !isActive(phase, segmentCount) && !quickBallOpen
+            phase == DictationPhase.PREPARING_SEND
 
     /**
-     * Width in px of the window while tucked: only the visible half of the orb plus the shadow
-     * bleed is touchable, so taps beside it fall straight through to the app underneath.
+     * Tucks after idle even when segments are buffered (unless actively recording/sending or menu open),
+     * showing a vermilion segment-count badge right on the edge tab handle.
      */
-    fun tuckedWindowWidthPx(orbDiameterPx: Int, bleedPx: Int): Int {
-        val visible = (orbDiameterPx * VISIBLE_FRACTION).toInt().coerceAtLeast(1)
-        return (visible + bleedPx / 2).coerceAtLeast(1)
+    fun shouldTuck(phase: DictationPhase, quickBallOpen: Boolean): Boolean =
+        !isActive(phase) && !quickBallOpen
+
+    /**
+     * Pure JVM-testable geometry for a compact edge-centered exclusion rect inside
+     * [viewWidth] x [viewHeight] on the docked edge so Android 16 side-back stays free elsewhere.
+     */
+    fun computeGestureExclusionBox(
+        viewWidth: Int,
+        viewHeight: Int,
+        dockedRight: Boolean,
+        exclusionPx: Int,
+    ): EdgeRect {
+        val w = exclusionPx.coerceIn(1, viewWidth.coerceAtLeast(1))
+        val h = exclusionPx.coerceIn(1, viewHeight.coerceAtLeast(1))
+        val top = ((viewHeight - h) / 2).coerceAtLeast(0)
+        val bottom = (top + h).coerceAtMost(viewHeight)
+        return if (dockedRight) {
+            EdgeRect((viewWidth - w).coerceAtLeast(0), top, viewWidth, bottom)
+        } else {
+            EdgeRect(0, top, w, bottom)
+        }
     }
 
-    /** X offset that leaves the orb half off the snapped screen edge. */
-    fun tuckedX(dockedRight: Boolean, boundsLeft: Int, boundsRight: Int, visibleWidthPx: Int): Int =
-        if (dockedRight) boundsRight - visibleWidthPx else boundsLeft
+    fun computeGestureExclusionRect(
+        viewWidth: Int,
+        viewHeight: Int,
+        dockedRight: Boolean,
+        exclusionPx: Int,
+    ): Rect = computeGestureExclusionBox(viewWidth, viewHeight, dockedRight, exclusionPx).toAndroidRect()
 
     /** T15: fullscreen landscape videos/games hide the orb until the device returns to portrait. */
     fun shouldHideInFullscreenLandscape(orientation: Int, hideInFullscreen: Boolean): Boolean =
-        hideInFullscreen && orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        hideInFullscreen && orientation == Configuration.ORIENTATION_LANDSCAPE
 }

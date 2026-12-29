@@ -71,4 +71,15 @@ class DiagnosticsStoreTest {
         assertEquals(DiagError.STALE_EOF, DictationPipeline.classifyError("Network error: stale EOF"))
         assertEquals(DiagError.NONE, DiagError.NONE)
     }
+
+    @Test
+    fun serializationRoundTripPreservesAllDiagnosticFields() {
+        val sample = listOf(
+            entry(1, DiagError.HTTP_429, DiagDelivery.QUEUED_OFFLINE),
+            entry(2, DiagError.NONE, DiagDelivery.COPIED_TO_CLIPBOARD),
+        )
+        val json = DiagnosticsStore.serialize(sample)
+        val restored = DiagnosticsStore.deserialize(json)
+        assertEquals(sample, restored)
+    }
 }

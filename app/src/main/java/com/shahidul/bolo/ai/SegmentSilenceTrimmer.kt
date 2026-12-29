@@ -1,6 +1,7 @@
 package com.shahidul.bolo.ai
 
 import java.io.File
+import java.io.FileInputStream
 import kotlin.math.sqrt
 
 /** Half-open byte range `[startByte, endByteExclusive)` of a 16 kHz mono 16-bit PCM file to upload. */
@@ -9,32 +10,29 @@ data class TrimPlan(val startByte: Int, val endByteExclusive: Int) {
 }
 
 /**
- * T05: trims excessive leading/trailing silence from each recorded segment.
+ * T05: streaming edge silence trimmer for 16 kHz mono 16-bit PCM segments.
  *
- * Long silences (from pausing mid-dictation) make `gemini-transcribe-1` drop the speech that
- * follows them. Trimming each edge down to a short pad keeps roughly a ~350 ms gap between
- * consecutive segments after concatenation, while leaving real speech untouched.
+ * Scans frames sequentially with a fixed 32 KB buffer (never loading multi-megabyte PCM files
+ * completely onto the heap) and leaves an ~80 ms lead + ~270 ms trail pad (~350 ms inter-segment gap)
+ * so initial soft Bangla consonants never clip while long silences are stripped.
  */
 object SegmentSilenceTrimmer {
 
     /** 10 ms frame at 16 kHz mono 16-bit. */
     const val FRAME_BYTES = 320
 
-    /** Silence kept before speech so the first phoneme is never clipped. */
-    const val MAX_LEADING_SILENCE_MS = 50
+    /** Gentle pre-roll so soft initial consonants are never clipped. */
+    const val MAX_LEADING_SILENCE_MS = 80
 
-    /** Silence kept after speech; with the leading pad this yields a ~350 ms inter-segment gap. */
-    const val MAX_TRAILING_SILENCE_MS = 300
+    /** Trail pad; combined with next segment lead gives ~350 ms inter-segment gap. */
+    const val MAX_TRAILING_SILENCE_MS = 270
 
     /** ~-43 dBFS: comfortably above phone-mic noise floor, well below normal speech. */
     const val DEFAULT_THRESHOLD_RMS = 220.0
 
     private const val BYTES_PER_MS = 32
+    private const val STREAM_CHUNK_BYTES = FRAME_BYTES * 100 // 32 KB exact multiple of FRAME_BYTES
 
-    /**
-     * Computes the byte range of [pcm] worth uploading, or `null` when no speech was found
-     * (the caller then leaves the segment untouched).
-     */
     fun planTrim(
         pcm: ByteArray,
         maxLeadingSilenceMs: Int = MAX_LEADING_SILENCE_MS,
@@ -53,28 +51,66 @@ object SegmentSilenceTrimmer {
             }
             offset += FRAME_BYTES
         }
-        if (firstSpeech < 0) return null
-
-        val leadPad = maxLeadingSilenceMs * BYTES_PER_MS
-        val trailPad = maxTrailingSilenceMs * BYTES_PER_MS
-        val start = (firstSpeech - leadPad).coerceAtLeast(0)
-        val end = (lastSpeechEnd + trailPad).coerceAtMost(pcm.size)
-        // Sample alignment: 2 bytes per sample.
-        val alignedStart = start and 1.inv()
-        val alignedEnd = end and 1.inv()
-        if (alignedEnd - alignedStart < FRAME_BYTES) return null
-        return TrimPlan(alignedStart, alignedEnd)
+        return buildPlan(pcm.size, firstSpeech, lastSpeechEnd, maxLeadingSilenceMs, maxTrailingSilenceMs)
     }
 
+    /** Streaming file scan using constant ~32 KB heap memory regardless of segment length. */
     fun planTrim(
         file: File,
         maxLeadingSilenceMs: Int = MAX_LEADING_SILENCE_MS,
         maxTrailingSilenceMs: Int = MAX_TRAILING_SILENCE_MS,
         thresholdRms: Double = DEFAULT_THRESHOLD_RMS,
     ): TrimPlan? {
-        if (!file.exists() || file.length() < FRAME_BYTES) return null
-        val pcm = runCatching { file.readBytes() }.getOrNull() ?: return null
-        return planTrim(pcm, maxLeadingSilenceMs, maxTrailingSilenceMs, thresholdRms)
+        val fileSize = file.length()
+        if (!file.exists() || fileSize < FRAME_BYTES) return null
+
+        var firstSpeech = -1
+        var lastSpeechEnd = -1
+        val buf = ByteArray(STREAM_CHUNK_BYTES)
+        var carry = 0
+        var totalOffset = 0
+
+        runCatching {
+            FileInputStream(file).use { fis ->
+                while (true) {
+                    val read = fis.read(buf, carry, buf.size - carry)
+                    if (read <= 0) break
+                    val validBytes = carry + read
+                    var pos = 0
+                    while (pos + FRAME_BYTES <= validBytes) {
+                        if (frameRms(buf, pos) >= thresholdRms) {
+                            val absOffset = totalOffset + pos
+                            if (firstSpeech < 0) firstSpeech = absOffset
+                            lastSpeechEnd = absOffset + FRAME_BYTES
+                        }
+                        pos += FRAME_BYTES
+                    }
+                    totalOffset += pos
+                    carry = validBytes - pos
+                    if (carry > 0) {
+                        System.arraycopy(buf, pos, buf, 0, carry)
+                    }
+                }
+            }
+        }.onFailure { return null }
+
+        return buildPlan(fileSize.toInt(), firstSpeech, lastSpeechEnd, maxLeadingSilenceMs, maxTrailingSilenceMs)
+    }
+
+    private fun buildPlan(
+        totalBytes: Int,
+        firstSpeech: Int,
+        lastSpeechEnd: Int,
+        maxLeadingSilenceMs: Int,
+        maxTrailingSilenceMs: Int,
+    ): TrimPlan? {
+        if (firstSpeech < 0) return null
+        val leadPad = maxLeadingSilenceMs * BYTES_PER_MS
+        val trailPad = maxTrailingSilenceMs * BYTES_PER_MS
+        val start = (firstSpeech - leadPad).coerceAtLeast(0) and 1.inv()
+        val end = (lastSpeechEnd + trailPad).coerceAtMost(totalBytes) and 1.inv()
+        if (end - start < FRAME_BYTES) return null
+        return TrimPlan(start, end)
     }
 
     private fun frameRms(pcm: ByteArray, offset: Int): Double {

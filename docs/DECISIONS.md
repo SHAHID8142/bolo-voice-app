@@ -136,3 +136,14 @@ Append-only Architecture & Product Decision Register (ADR style). Superseded dec
   - **Orb-anchored contextual `QuickBallMenu`:** Position `QuickBallMenu` dynamically above or below the orb's `yFraction` instead of pinned at screen bottom, showing prominent `Send Now` / `Undo` / `Discard` (or `Stop & Save` when locked) whenever active segments exist.
   - **Customizable `"After recording finishes"` (`RecordingFinishAction`):** Owner chooses `Ready pill` (default multi-segment), `Auto-send` (immediate 1-step send on release/stop), or `Auto-open actions` (automatically opens orb-anchored `QuickBallMenu`).
   - **Processor / Pipeline Speed Optimization:** Switch `DEFAULT_STAGE2_MODEL` to verified low-latency `gemini-3.5-flash-lite` (auto-migrating uncustomized `gemini-3.8-flash` defaults once), tighten Stage 2 text timeout to `7s`, reuse pooled Keep-Alive TLS sockets in `GeminiRestClient`, eliminate `OpusAudioEncoder` busy-wait `0L` loops (`32 KB` buffer + `2ms` dequeue wait), and load Voice Snippets concurrently during Stage 1.
+
+
+### D-21 — v0.5 Reliability & UX Polish Audit Recovery (`Option A` on `feat/v0.5-reliability-ux-polish`)
+- **Date Decided:** 2026-12-29 (owner approved `"Option A"` after full audit of `freepi` branch `88611b6`)
+- **Status:** **Approved & LOCKED**
+- **Decision:**
+  - **Preserve `D-18` (Clipboard Delivery):** Keep `BIND_ACCESSIBILITY_SERVICE` excluded (`T07`/`T08` remain deferred) while keeping `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL` focus protection (`T06`).
+  - **Fix `T11` Ordering & Contiguous-Run Integrity + Streaming Silence Trim:** Group uncached segments into contiguous runs so cached long-segment transcripts (`>= 8s`) merge in strict spoken order (also awaiting in-flight jobs); scan PCM chunks streamingly in `SegmentSilenceTrimmer` (`<= 32 KB` buffer instead of whole-file `readBytes()`).
+  - **Persist Local Diagnostics:** Store last 50 secret-free `DiagnosticsStore` records in app-private `SharedPreferences` (`bolo_diagnostics_prefs`, excluded from backup) with non-deprecated clipboard copy.
+  - **Clean Single-Nav `Home` (`Bolo Studio`) & Compact `History`:** Remove duplicate top-bar History/Settings icons; elevate `Everyday | Prompt Agent | Bangla Compose` + `More ▾` sheet in Home Studio with scrollable session/recent dictation cards (`Copy`, `Refine`, `Switch Mode`, `Original / Final`), clear refining preview banner, and thumb-zone bottom Mic dock; enforce true compact 3-line History cards with a single `Copy` button opening one unified `HistoryDetailSheet`.
+  - **Recognizable Edge-Tuck Orb (`T14–T15`):** Replace clipped white sliver with a proper translucent `38dp × 52dp` Bolo edge handle tab on left/right edges, accurate edge-centered `systemGestureExclusionRects`, and properly padded status ring + keep every Kotlin file `< 500` lines.

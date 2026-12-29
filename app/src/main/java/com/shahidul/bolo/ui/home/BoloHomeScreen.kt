@@ -87,6 +87,7 @@ fun BoloHomeScreen(
     onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
     onEditClipboardInApp: () -> Unit,
+    onCancelClipboardEdit: () -> Unit,
     onRefineEntry: (String) -> Unit,
     onStopRecording: () -> Unit,
     onUndoSegment: () -> Unit,
@@ -121,6 +122,7 @@ fun BoloHomeScreen(
     onSelectFinishAction: (RecordingFinishAction) -> Unit,
     onHistorySearchQueryChange: (String) -> Unit,
     onRetryQueuedSession: (String) -> Unit,
+    onRetryAllQueued: () -> Unit,
     onDiscardQueuedSession: (String) -> Unit,
     onToggleHistoryPin: (Long, Boolean) -> Unit,
     onDeleteHistoryEntry: (Long) -> Unit,
@@ -135,7 +137,12 @@ fun BoloHomeScreen(
 
     val activeModeLabel = customModes.find { it.id == settings.activeModeId }?.label
         ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
-        ?: "Polish"
+        ?: "Everyday"
+    val effectiveLanguageLabel = if (settings.activeModeId == BoloModeCatalog.PROMPT_AGENT_ID) {
+        "English (auto)"
+    } else {
+        BoloModeCatalog.effectiveOutputLanguage(settings.activeModeId, settings.outputLanguage).fullLabel
+    }
     val slabBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
 
     val navItems = listOf(
@@ -217,7 +224,7 @@ fun BoloHomeScreen(
                             color = scheme.onBackground,
                         )
                         Text(
-                            text = "$activeModeLabel \u2022 ${settings.outputLanguage.fullLabel}",
+                            text = "$activeModeLabel \u2022 $effectiveLanguageLabel",
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurfaceVariant,
                         )
@@ -264,33 +271,48 @@ fun BoloHomeScreen(
                             )
                         }
                     }
-                    // T16: History and Settings shortcuts in the minimal top bar.
-                    IconButton(
-                        onClick = { onSelectTab(MainActivity.TAB_HISTORY) },
-                        modifier = Modifier.size(BoloSpacing.MinTouchTarget),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ms_history),
-                            contentDescription = "History",
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = { onSelectTab(MainActivity.TAB_SETUP) },
-                        modifier = Modifier.size(BoloSpacing.MinTouchTarget),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ms_settings),
-                            contentDescription = "Settings",
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
                 }
             }
 
             when (selectedTab) {
+                MainActivity.TAB_HOME -> {
+                    Box(modifier = Modifier.weight(1f)) {
+                        DictateTabContent(
+                            slabBg = slabBg,
+                            hasMicPerm = permissions.hasMic,
+                            hasApiKey = apiKeys.isNotEmpty(),
+                            session = session,
+                            recentHistory = recentHistory,
+                            pendingQueueCount = pendingQueue.size,
+                            customModes = customModes,
+                            activeModeId = settings.activeModeId,
+                            activeModeLabel = activeModeLabel,
+                            outputLanguage = settings.outputLanguage,
+                            activeTone = settings.tone,
+                            reprocessingEntryId = reprocessingEntryId,
+                            onStartInAppRecording = onStartInAppRecording,
+                            onEditClipboardInApp = onEditClipboardInApp,
+                            onCancelClipboardEdit = onCancelClipboardEdit,
+                            onRefineEntry = onRefineEntry,
+                            onReprocessHistoryEntry = onReprocessHistoryEntry,
+                            onToggleHistoryPin = onToggleHistoryPin,
+                            onDeleteHistoryEntry = onDeleteHistoryEntry,
+                            onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
+                            onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
+                            onStopRecording = onStopRecording,
+                            onUndoSegment = onUndoSegment,
+                            onDiscardSession = onDiscardSession,
+                            onSendSegments = onSendSegments,
+                            onRerollLastResult = onRerollLastResult,
+                            onCopyText = onCopyText,
+                            onShareText = onShareText,
+                            onSelectMode = onSelectMode,
+                            onSelectLanguage = onSelectLanguage,
+                            onDismissNotices = onDismissNotices,
+                        )
+                    }
+                }
+
                 MainActivity.TAB_HISTORY -> {
                     Box(modifier = Modifier.weight(1f)) {
                         HistoryTabContent(
@@ -303,10 +325,10 @@ fun BoloHomeScreen(
                             retryingSessionId = retryingSessionId,
                             reprocessingEntryId = reprocessingEntryId,
                             customModes = customModes,
-                            activeModeId = settings.activeModeId,
                             activeLanguage = settings.outputLanguage,
                             activeTone = settings.tone,
                             onRetryQueuedSession = onRetryQueuedSession,
+                            onRetryAllQueued = onRetryAllQueued,
                             onDiscardQueuedSession = onDiscardQueuedSession,
                             onTogglePin = onToggleHistoryPin,
                             onDeleteEntry = onDeleteHistoryEntry,
@@ -327,32 +349,6 @@ fun BoloHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
                     ) {
                         when (selectedTab) {
-                            MainActivity.TAB_HOME -> DictateTabContent(
-                                slabBg = slabBg,
-                                hasMicPerm = permissions.hasMic,
-                                hasApiKey = apiKeys.isNotEmpty(),
-                                session = session,
-                                recentHistory = recentHistory,
-                                pendingQueueCount = pendingQueue.size,
-                                activeModeId = settings.activeModeId,
-                                activeModeLabel = activeModeLabel,
-                                outputLanguage = settings.outputLanguage,
-                                onStartInAppRecording = onStartInAppRecording,
-                                onEditClipboardInApp = onEditClipboardInApp,
-                                onRefineEntry = onRefineEntry,
-                                onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
-                                onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
-                                onStopRecording = onStopRecording,
-                                onUndoSegment = onUndoSegment,
-                                onDiscardSession = onDiscardSession,
-                                onSendSegments = onSendSegments,
-                                onRerollLastResult = onRerollLastResult,
-                                onCopyText = onCopyText,
-                                onShareText = onShareText,
-                                onSelectMode = onSelectMode,
-                                onSelectLanguage = onSelectLanguage,
-                                onDismissNotices = onDismissNotices,
-                            )
 
                             MainActivity.TAB_MODES -> {
                                 ManualModesStudio(

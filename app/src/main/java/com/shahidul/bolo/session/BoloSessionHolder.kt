@@ -99,8 +99,9 @@ object BoloSessionHolder {
             stateMachine = DictationStateMachine(diskStore)
             stateMachine.onSegmentInvalidated = { path -> segmentTranscripts.invalidate(path) }
             initialized = true
-            // Offload disk recovery, history retention pruning, notification channels & WorkManager init
+            // Offload disk recovery, diagnostics init, history retention pruning, & WorkManager
             appScope.launch {
+                com.shahidul.bolo.data.DiagnosticsStore.init(appCtx)
                 BoloNotifications.ensureChannels(appCtx)
                 stateMachine.restoreFromDisk()
                 historyRepo.pruneExpired(prefs.settings.value.retentionDays)
@@ -162,10 +163,11 @@ object BoloSessionHolder {
     }
 
     suspend fun sendActiveSession(settings: BoloSettings = prefs.settings.value): DictationDeliveryResult? {
+        val cached = segmentTranscripts.awaitInFlightAndSnapshot()
         return stateMachine.sendWithPipeline(
             pipeline = pipeline,
             settings = settings,
-            cachedTranscripts = segmentTranscripts.snapshot(),
+            cachedTranscripts = cached,
             onDelivered = { res ->
                 historyRepo.recordDelivery(res)
                 // T11: the session is done — drop every cached background transcript.

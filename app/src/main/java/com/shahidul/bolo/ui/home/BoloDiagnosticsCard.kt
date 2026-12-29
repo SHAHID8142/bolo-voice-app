@@ -20,14 +20,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.data.DiagnosticsStore
+import com.shahidul.bolo.session.BoloSessionHolder
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 
@@ -42,7 +41,6 @@ internal fun DiagnosticsAndHealthCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val allEntries by DiagnosticsStore.entries.collectAsState()
     val recent = remember(allEntries) { allEntries.takeLast(10).reversed() }
 
@@ -104,7 +102,12 @@ internal fun DiagnosticsAndHealthCard(
 
                 OutlinedButton(
                     onClick = {
-                        clipboard.setText(AnnotatedString(DiagnosticsStore.buildSummary()))
+                        BoloSessionHolder.pipeline.copyToClipboard(DiagnosticsStore.buildSummary())
+                        android.widget.Toast.makeText(
+                            context,
+                            "Diagnostic summary copied.",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {

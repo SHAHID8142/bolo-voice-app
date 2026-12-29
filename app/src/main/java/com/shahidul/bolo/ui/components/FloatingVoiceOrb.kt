@@ -30,12 +30,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
+import com.shahidul.bolo.overlay.OrbTuckPolicy
 import com.shahidul.bolo.ui.theme.BoloMotion
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
@@ -52,10 +54,6 @@ private val StudioObsidianInk = Color(0xFF14181B)
 private val StudioVermilionActive = Color(0xFFE03E22)
 private val StudioVermilionSpark = Color(0xFFE84528)
 
-/**
- * Bespoke Bolo Concept 1 ("Acoustic Studio Pulse — Bindu Spark") geometric emblem.
- * 5 precision-sculpted rising soundwave bars paired with an Acoustic Vermilion bindu spark dot.
- */
 @Composable
 fun BoloStudioEmblem(
     barColor: Color,
@@ -84,7 +82,6 @@ fun BoloStudioEmblem(
             )
         }
 
-        // Exact launcher-icon harmonic spacing between bar 5 and the Acoustic Vermilion Bindu Spark
         val sparkCenter = Offset(w * 0.910f, h * 0.235f)
         val sparkRadius = w * 0.086f
         if (showSparkHalo) {
@@ -103,8 +100,9 @@ fun BoloStudioEmblem(
 }
 
 /**
- * Tactile Floating Voice Orb (Direction A + Concept 1 Acoustic Studio Pulse).
- * Morphs seamlessly from a precision studio orb into a vivid Acoustic Vermilion active waveform capsule.
+ * Tactile Floating Voice Orb (Direction A + Concept 1 Acoustic Studio Pulse + D-21 Edge Handle).
+ * Renders a compact recognizable Bolo edge handle tab when tucked (`34dp x 52dp`), expanding into the
+ * full `58dp` circular studio orb on wake, or the `0:04 • 1 seg` pill / active waveform capsule.
  */
 @Composable
 fun FloatingVoiceOrb(
@@ -149,78 +147,93 @@ fun FloatingVoiceOrb(
         OrbUiState.LIMIT_WARNING -> amber
     }
 
+    val orbBrush = if (isDark) {
+        Brush.verticalGradient(listOf(StudioObsidianTop, StudioObsidianBottom))
+    } else {
+        Brush.verticalGradient(listOf(StudioAlabasterTop, StudioAlabasterBottom))
+    }
+    val rimColor = if (isDark) Color.White.copy(alpha = 0.16f) else StudioObsidianInk.copy(alpha = 0.14f)
+
+    if (tucked && (state == OrbUiState.IDLE || state == OrbUiState.SEGMENTS_READY)) {
+        val tabAlpha by animateFloatAsState(
+            targetValue = if (segmentCount > 0) 0.78f else OrbTuckPolicy.TUCKED_ALPHA,
+            animationSpec = BoloMotion.calmSpring(),
+            label = "tuckedAlpha",
+        )
+        val tabShape = if (dockedRight) {
+            RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp)
+        } else {
+            RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp)
+        }
+        val edgePadModifier = if (dockedRight) {
+            Modifier.padding(start = 18.dp, end = 0.dp, top = 12.dp, bottom = 16.dp)
+        } else {
+            Modifier.padding(start = 0.dp, end = 18.dp, top = 12.dp, bottom = 16.dp)
+        }
+        Box(modifier = Modifier.graphicsLayer { alpha = tabAlpha }) {
+            Box(
+                modifier = edgePadModifier
+                    .size(width = 34.dp, height = 52.dp)
+                    .boloFloatingShadow(shape = tabShape, isDark = isDark)
+                    .clip(tabShape)
+                    .background(orbBrush)
+                    .border(1.dp, rimColor, tabShape)
+                    .semantics { contentDescription = "Bolo edge handle. Tap to wake or hold to speak." },
+                contentAlignment = Alignment.Center,
+            ) {
+                BoloStudioEmblem(
+                    barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
+                    sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
+                    showSparkHalo = segmentCount > 0,
+                    modifier = Modifier.size(20.dp),
+                )
+                if (segmentCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(if (dockedRight) Alignment.TopStart else Alignment.TopEnd)
+                            .padding(5.dp)
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(StudioVermilionSpark),
+                    )
+                }
+            }
+        }
+        return
+    }
+
     when (state) {
         OrbUiState.IDLE -> {
-            val orbBrush = if (isDark) {
-                Brush.verticalGradient(listOf(StudioObsidianTop, StudioObsidianBottom))
-            } else {
-                Brush.verticalGradient(listOf(StudioAlabasterTop, StudioAlabasterBottom))
-            }
-            val rimColor = if (isDark) {
-                Color.White.copy(alpha = 0.16f)
-            } else {
-                StudioObsidianInk.copy(alpha = 0.14f)
-            }
-
-            // T14: tucked edge handle sits at ~48% alpha and shrinks to a compact handle.
             val restAlpha by animateFloatAsState(
-                targetValue = when {
-                    tucked -> com.shahidul.bolo.overlay.OrbTuckPolicy.TUCKED_ALPHA
-                    dimmed -> 0.78f
-                    else -> 1f
-                },
+                targetValue = if (dimmed) 0.78f else 1f,
                 animationSpec = BoloMotion.calmSpring(),
                 label = "orbRestAlpha",
             )
-            val orbDiameter by androidx.compose.animation.core.animateDpAsState(
-                targetValue = if (tucked) 42.dp else 58.dp,
-                animationSpec = BoloMotion.calmSpring(),
-                label = "orbTuckDiameter",
-            )
-            // Apply dimmed alpha OUTSIDE caller bleed padding so HWUI/Skia allocates any offscreen
-            // SaveLayer around the full shadow bleed rather than clipping to the 58dp circle box.
             Box(
-                modifier = if (restAlpha < 0.999f) {
-                    Modifier.graphicsLayer { alpha = restAlpha }
-                } else {
-                    Modifier
-                },
+                modifier = if (restAlpha < 0.999f) Modifier.graphicsLayer { alpha = restAlpha } else Modifier,
             ) {
-                if (statusRing != OrbStatusRing.NONE) {
-                    OrbStatusRingCanvas(
-                        ring = statusRing,
-                        diameter = orbDiameter + 10.dp,
-                        modifier = Modifier.align(Alignment.Center),
+                Box(
+                    modifier = modifier
+                        .size(58.dp)
+                        .boloFloatingShadow(shape = CircleShape, isDark = isDark)
+                        .clip(CircleShape)
+                        .background(orbBrush)
+                        .border(1.dp, rimColor, CircleShape)
+                        .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (statusRing != OrbStatusRing.NONE) {
+                        OrbStatusRingCanvas(
+                            ring = statusRing,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                    BoloStudioEmblem(
+                        barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
+                        sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
+                        showSparkHalo = true,
+                        modifier = Modifier.size(30.dp),
                     )
-                }
-                Box {
-                    Box(
-                        modifier = modifier
-                            .size(orbDiameter)
-                            .boloFloatingShadow(shape = CircleShape, isDark = isDark)
-                            .clip(CircleShape)
-                            .background(orbBrush)
-                            .border(1.dp, rimColor, CircleShape)
-                            .semantics { contentDescription = "Bolo voice button. Tap for menu, hold to record." },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        BoloStudioEmblem(
-                            barColor = if (isDark) StudioAlabasterInk else StudioObsidianInk,
-                            sparkColor = if (isDark) StudioVermilionSpark else BoloStatusColors.AcousticVermilionLight,
-                            showSparkHalo = !tucked,
-                            modifier = Modifier.size(if (tucked) 22.dp else 30.dp),
-                        )
-                    }
-                    // T14: a subtle accent dot stays visible while tucked when segments are pending.
-                    if (tucked && segmentCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(StudioVermilionSpark),
-                        )
-                    }
                 }
             }
         }
@@ -253,11 +266,7 @@ fun FloatingVoiceOrb(
                         showSparkHalo = false,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(
-                        text = timerText,
-                        style = BoloTimerStyle,
-                        color = contentColor,
-                    )
+                    Text(text = timerText, style = BoloTimerStyle, color = contentColor)
                     Surface(
                         shape = RoundedCornerShape(BoloRadius.Pill),
                         color = if (isDark) Color.White.copy(alpha = 0.10f) else scheme.surfaceContainerHigh,
@@ -299,11 +308,7 @@ fun FloatingVoiceOrb(
                         color = StudioVermilionSpark,
                         trackColor = Color.Transparent,
                     )
-                    Text(
-                        text = "Sending...",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = contentColor,
-                    )
+                    Text(text = "Sending...", style = MaterialTheme.typography.labelLarge, color = contentColor)
                 }
             }
         }
@@ -348,19 +353,11 @@ fun FloatingVoiceOrb(
                     ) {
                         when (state) {
                             OrbUiState.RECORDING_HELD -> {
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White),
-                                )
+                                Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(Color.White))
                             }
                             OrbUiState.SLIDE_LOCK_ACTIVE -> {
                                 Box(
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(CircleShape)
-                                        .background(StudioVermilionActive),
+                                    modifier = Modifier.size(26.dp).clip(CircleShape).background(StudioVermilionActive),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
@@ -372,13 +369,10 @@ fun FloatingVoiceOrb(
                                 }
                             }
                             else -> {
-                                val iconRes = if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) {
-                                    R.drawable.ic_ms_close
-                                } else {
-                                    R.drawable.ic_ms_warning
-                                }
                                 Icon(
-                                    painter = painterResource(iconRes),
+                                    painter = painterResource(
+                                        if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) R.drawable.ic_ms_close else R.drawable.ic_ms_warning
+                                    ),
                                     contentDescription = null,
                                     tint = activeWaveColor,
                                     modifier = Modifier.size(20.dp),
@@ -387,11 +381,7 @@ fun FloatingVoiceOrb(
                         }
 
                         if (state == OrbUiState.SLIDE_CANCEL_ACTIVE) {
-                            Text(
-                                text = "Release to cancel",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = contentColor,
-                            )
+                            Text("Release to cancel", style = MaterialTheme.typography.labelLarge, color = contentColor)
                         } else {
                             AcousticWaveform(
                                 color = activeWaveColor,
@@ -417,46 +407,36 @@ fun FloatingVoiceOrb(
     }
 }
 
-/** T15: calm status ring around the orb (upload, refine, done, queued, error). */
 @Composable
 private fun OrbStatusRingCanvas(
     ring: OrbStatusRing,
-    diameter: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ringColor = when (ring) {
         OrbStatusRing.UPLOADING, OrbStatusRing.REFINING -> scheme.primary
-        OrbStatusRing.DONE -> if (LocalBoloDarkTheme.current) {
-            com.shahidul.bolo.ui.theme.BoloStatusColors.SuccessDark
-        } else {
-            com.shahidul.bolo.ui.theme.BoloStatusColors.SuccessLight
-        }
+        OrbStatusRing.DONE -> if (LocalBoloDarkTheme.current) BoloStatusColors.SuccessDark else BoloStatusColors.SuccessLight
         OrbStatusRing.QUEUED_OFFLINE -> scheme.tertiary
         OrbStatusRing.ERROR -> scheme.error
         OrbStatusRing.NONE -> Color.Transparent
     }
     val ringAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (ring == OrbStatusRing.DONE) 0.95f else 0.65f,
+        targetValue = if (ring == OrbStatusRing.DONE) 0.95f else 0.72f,
         animationSpec = BoloMotion.calmSpring(),
         label = "orbStatusRingAlpha",
     )
-    Canvas(modifier = modifier.size(diameter)) {
+    Canvas(modifier = modifier) {
         val stroke = 2.5.dp.toPx()
         drawCircle(
             color = ringColor.copy(alpha = ringAlpha),
             radius = size.minDimension / 2f - stroke / 2f,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+            style = Stroke(width = stroke),
         )
     }
 }
 
 @Composable
-private fun CuePill(
-    iconRes: Int,
-    label: String,
-    highlighted: Boolean,
-) {
+private fun CuePill(iconRes: Int, label: String, highlighted: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(BoloRadius.Pill),

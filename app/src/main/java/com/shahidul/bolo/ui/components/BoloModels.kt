@@ -65,6 +65,7 @@ data class BoloModeSpec(
     val description: String,
     @param:DrawableRes val iconRes: Int,
     val isPinnedDefault: Boolean = false,
+    val shortLabel: String = label,
 )
 
 object BoloModeCatalog {
@@ -79,21 +80,24 @@ object BoloModeCatalog {
             "Everyday",
             "Natural Bangla, English or Banglish for chats and posts",
             R.drawable.ic_ms_tune,
-            true,
+            isPinnedDefault = true,
+            shortLabel = "Everyday",
         ),
         BoloModeSpec(
             PROMPT_AGENT_ID,
             "Prompt Agent",
             "Structured English prompt for AI coding agents",
             R.drawable.ic_ms_code,
-            true,
+            isPinnedDefault = true,
+            shortLabel = "Prompt",
         ),
         BoloModeSpec(
             BANGLA_COMPOSE_ID,
             "Bangla Compose",
             "Long-form Promito Bangla writing",
             R.drawable.ic_ms_article,
-            true,
+            isPinnedDefault = true,
+            shortLabel = "Compose",
         ),
     )
 
@@ -112,4 +116,7 @@ object BoloModeCatalog {
     val all: List<BoloModeSpec> = priorityModes + extraModes
 
     val pinnedDefaults: List<BoloModeSpec> = all.filter { it.isPinnedDefault }
+
+    fun effectiveOutputLanguage(modeId: String, requested: OutputLanguage): OutputLanguage =
+        if (modeId == PROMPT_AGENT_ID) OutputLanguage.ENGLISH else requested
 }

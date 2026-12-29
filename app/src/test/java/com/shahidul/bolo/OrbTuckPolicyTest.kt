@@ -1,5 +1,6 @@
 package com.shahidul.bolo
 
+import android.content.res.Configuration
 import com.shahidul.bolo.overlay.OrbTuckPolicy
 import com.shahidul.bolo.session.DictationPhase
 import org.junit.Assert.assertEquals
@@ -7,71 +8,48 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T14: orb edge auto-tuck rules. */
+/** T14/T15: Edge handle tuck rules, edge-centered gesture exclusion, and landscape auto-hide. */
 class OrbTuckPolicyTest {
 
     @Test
-    fun tucksOnlyAfterThreeAndAHalfSecondsOfTrueIdle() {
-        assertEquals(3_500L, OrbTuckPolicy.IDLE_TUCK_DELAY_MS)
-        assertTrue(OrbTuckPolicy.shouldTuck(DictationPhase.IDLE, 0, quickBallOpen = false))
+    fun tucksOnlyWhenNotRecordingOrSendingAndMenuClosed() {
+        assertTrue(OrbTuckPolicy.shouldTuck(DictationPhase.IDLE, quickBallOpen = false))
+        assertTrue(OrbTuckPolicy.shouldTuck(DictationPhase.SEGMENTS_READY, quickBallOpen = false))
+        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.IDLE, quickBallOpen = true))
+        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.RECORDING_HELD, quickBallOpen = false))
+        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.RECORDING_LOCKED, quickBallOpen = false))
+        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.PREPARING_SEND, quickBallOpen = false))
     }
 
     @Test
-    fun neverTucksWhileActiveOrHoldingSegments() {
-        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.IDLE, 2, quickBallOpen = false))
-        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.RECORDING_HELD, 0, quickBallOpen = false))
-        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.RECORDING_LOCKED, 0, quickBallOpen = false))
-        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.PREPARING_SEND, 0, quickBallOpen = false))
-    }
-
-    @Test
-    fun openQuickBallMenuKeepsTheOrbAwake() {
-        assertFalse(OrbTuckPolicy.shouldTuck(DictationPhase.IDLE, 0, quickBallOpen = true))
-    }
-
-    @Test
-    fun activeStateCoversRecordingSendingAndPendingSegments() {
-        assertTrue(OrbTuckPolicy.isActive(DictationPhase.RECORDING_HELD, 0))
-        assertTrue(OrbTuckPolicy.isActive(DictationPhase.PREPARING_SEND, 0))
-        assertTrue(OrbTuckPolicy.isActive(DictationPhase.SEGMENTS_READY, 1))
-        assertFalse(OrbTuckPolicy.isActive(DictationPhase.IDLE, 0))
-    }
-
-    @Test
-    fun tuckedWindowKeepsOnlyHalfTheOrbTouchable() {
-        val orb = 145 // 58dp @ 2.5x density
-        val bleed = 105
-        val width = OrbTuckPolicy.tuckedWindowWidthPx(orb, bleed)
-        // Visible half (72) + half the bleed (52) = 124, well under the full 58dp+bleed window.
-        assertEquals(124, width)
-        assertTrue(width < orb + bleed)
-        assertTrue(OrbTuckPolicy.TUCKED_ALPHA in 0.45f..0.50f)
-    }
-
-    @Test
-    fun fullscreenLandscapeAutoHideHonoursTheSetting() {
-        assertTrue(
-            OrbTuckPolicy.shouldHideInFullscreenLandscape(
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE, hideInFullscreen = true
-            )
+    fun gestureExclusionRectAnchorsOnDockedEdgeAndCentersVertically() {
+        val rightRect = OrbTuckPolicy.computeGestureExclusionBox(
+            viewWidth = 140,
+            viewHeight = 200,
+            dockedRight = true,
+            exclusionPx = 96,
         )
-        assertFalse(
-            OrbTuckPolicy.shouldHideInFullscreenLandscape(
-                android.content.res.Configuration.ORIENTATION_PORTRAIT, hideInFullscreen = true
-            )
+        assertEquals(44, rightRect.left)
+        assertEquals(140, rightRect.right)
+        assertEquals(52, rightRect.top)
+        assertEquals(148, rightRect.bottom)
+
+        val leftRect = OrbTuckPolicy.computeGestureExclusionBox(
+            viewWidth = 140,
+            viewHeight = 200,
+            dockedRight = false,
+            exclusionPx = 96,
         )
-        assertFalse(
-            OrbTuckPolicy.shouldHideInFullscreenLandscape(
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE, hideInFullscreen = false
-            )
-        )
+        assertEquals(0, leftRect.left)
+        assertEquals(96, leftRect.right)
+        assertEquals(52, leftRect.top)
+        assertEquals(148, leftRect.bottom)
     }
 
     @Test
-    fun tuckedPositionSnapsToTheDockedEdge() {
-        // Docked right -> left edge of the window sits at boundsRight - visibleWidth.
-        assertEquals(1080 - 70, OrbTuckPolicy.tuckedX(true, boundsLeft = 0, boundsRight = 1080, visibleWidthPx = 70))
-        // Docked left -> window starts at the left bound.
-        assertEquals(0, OrbTuckPolicy.tuckedX(false, boundsLeft = 0, boundsRight = 1080, visibleWidthPx = 70))
+    fun hidesOnlyInLandscapeWhenSettingEnabled() {
+        assertTrue(OrbTuckPolicy.shouldHideInFullscreenLandscape(Configuration.ORIENTATION_LANDSCAPE, true))
+        assertFalse(OrbTuckPolicy.shouldHideInFullscreenLandscape(Configuration.ORIENTATION_PORTRAIT, true))
+        assertFalse(OrbTuckPolicy.shouldHideInFullscreenLandscape(Configuration.ORIENTATION_LANDSCAPE, false))
     }
 }

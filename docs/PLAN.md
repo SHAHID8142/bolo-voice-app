@@ -305,6 +305,10 @@ Every chunk is verified on the owner's **OnePlus 11R (Android 16)**, carries a S
   - **Voice Snippets** manager (trigger phrase → expansion text), WorkManager offline retry queue (`PendingSessionEntity` / `PendingSegmentEntity`), `AQ....` / `AIza...` key diagnostics (`25s` timeout), and Stage 2 automatic `503`/timeout backup Flash fallback (`gemini-3.5-flash-lite` / `gemini-3.5-flash`).
   - *Gate:* Clean unit/lint/R8 release verification + Android 16 live emulator screenshots + owner review before cutting `v0.4.0` for OnePlus 11R daily burn-in.
 
+- **[ ] Chunk 4.5 (`feat/v0.5-reliability-ux-polish`, `D-21`) — Reliability Hardening, Priority Modes & UX Polish**
+  - Foreground `SendKeepAliveService` + `SupervisorJob` long-audio sends (`90s` read / `120s` call cap), silent backoff retries (`NetworkRetryPolicy`), synchronous PCM flush gate (`SegmentAudioValidator`), streaming silence trim (`SegmentSilenceTrimmer`), ordered long-segment background pre-transcription (`SegmentTranscriptCache`), deterministic `PromitoBanglaPostProcessor`, and persistent local `DiagnosticsStore`.
+  - Priority 3-mode system (`Everyday`, `Prompt Agent` English-locked, `Bangla Compose`) with extra/custom modes cleanly organized under `More`, clutter-free `Bolo Studio` chat feed + thumb bottom Mic dock, unified 3-line `History` + single `HistoryDetailSheet`, and recognizable edge-tuck orb handle (`38dp × 52dp`) + status ring + landscape hide.
+
 - **[ ] Chunk 5 — Ship**
   - Full SADS Red Team audit, battery & memory profiling, final signed Release APK published via GitHub Actions tag, rollback rehearsed, structured owner Ship approval.
 

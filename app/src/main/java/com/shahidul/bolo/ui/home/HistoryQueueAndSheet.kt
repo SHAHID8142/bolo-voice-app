@@ -1,6 +1,5 @@
 package com.shahidul.bolo.ui.home
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,37 +9,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
-import com.shahidul.bolo.data.CustomModeSpec
-import com.shahidul.bolo.data.db.DictationHistoryEntity
 import com.shahidul.bolo.data.db.PendingSessionEntity
 import com.shahidul.bolo.session.DictationStateMachine
-import com.shahidul.bolo.ui.components.BoloModeCatalog
-import com.shahidul.bolo.ui.components.BoloTone
-import com.shahidul.bolo.ui.components.ConnectedSegmentedPill
-import com.shahidul.bolo.ui.components.OutputLanguage
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloStatusColors
@@ -89,7 +74,7 @@ internal fun QueuedSessionCard(
                 }
                 Text(
                     text = "${item.segmentCount} seg \u2022 ${DictationStateMachine.formatDuration(item.totalDurationMs)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = accent,
                 )
             }
@@ -179,88 +164,6 @@ internal fun HistoryEmptyStateCard(
             ) {
                 Text(if (hasActiveSearchOrFilter) "Clear search & filters" else "Go to Home & Speak")
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ReprocessBottomSheet(
-    entry: DictationHistoryEntity,
-    customModes: List<CustomModeSpec>,
-    defaultModeId: String,
-    defaultLanguage: OutputLanguage,
-    defaultTone: BoloTone,
-    onDismiss: () -> Unit,
-    onApply: (modeId: String, lang: OutputLanguage, tone: BoloTone) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    var selectedModeId by remember { mutableStateOf(entry.modeId.ifBlank { defaultModeId }) }
-    var selectedLang by remember { mutableStateOf(defaultLanguage) }
-    var selectedTone by remember { mutableStateOf(defaultTone) }
-
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BoloSpacing.Large, vertical = BoloSpacing.Small),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Medium),
-        ) {
-            Text(
-                text = "Re-process saved speech",
-                style = MaterialTheme.typography.titleLarge,
-                color = scheme.onSurface,
-            )
-            Text(
-                text = "Transforms the preserved original transcript without re-uploading audio.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
-            ) {
-                BoloModeCatalog.all.forEach { m ->
-                    FilterChip(
-                        selected = selectedModeId == m.id,
-                        onClick = { selectedModeId = m.id },
-                        label = { Text(m.label) },
-                    )
-                }
-                customModes.forEach { c ->
-                    FilterChip(
-                        selected = selectedModeId == c.id,
-                        onClick = { selectedModeId = c.id },
-                        label = { Text(c.label) },
-                    )
-                }
-            }
-            ConnectedSegmentedPill(
-                items = OutputLanguage.entries.map { it.fullLabel },
-                selectedIndex = OutputLanguage.entries.indexOf(selectedLang),
-                onSelect = { selectedLang = OutputLanguage.entries[it] },
-                compact = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ConnectedSegmentedPill(
-                items = BoloTone.entries.map { it.label },
-                selectedIndex = BoloTone.entries.indexOf(selectedTone),
-                onSelect = { selectedTone = BoloTone.entries[it] },
-                compact = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = { onApply(selectedModeId, selectedLang, selectedTone) },
-                shape = RoundedCornerShape(BoloRadius.Pill),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BoloSpacing.MinTouchTarget),
-            ) {
-                Text("Re-process & Copy")
-            }
-            Spacer(modifier = Modifier.height(BoloSpacing.Large))
         }
     }
 }
