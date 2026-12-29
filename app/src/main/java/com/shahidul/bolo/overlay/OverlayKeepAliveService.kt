@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -75,16 +76,8 @@ class OverlayKeepAliveService : Service() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> {
-                    isScreenInteractive = false
-                    syncOverlayVisibility()
-                }
-                Intent.ACTION_SCREEN_ON -> {
-                    isScreenInteractive = true
-                    syncOverlayVisibility()
-                }
-            }
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) { isScreenInteractive = false; syncOverlayVisibility() }
+            else if (intent?.action == Intent.ACTION_SCREEN_ON) { isScreenInteractive = true; syncOverlayVisibility() }
         }
     }
 
@@ -94,10 +87,7 @@ class OverlayKeepAliveService : Service() {
         BoloNotifications.ensureChannels(this)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         isScreenInteractive = (getSystemService(POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-            addAction(Intent.ACTION_SCREEN_ON)
-        }
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         lifecycleOwner.onCreate()
     }
@@ -108,21 +98,16 @@ class OverlayKeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else 0
         val started = runCatching {
             ServiceCompat.startForeground(
-                this,
-                BoloNotifications.ID_OVERLAY_IDLE,
-                BoloNotifications.buildOverlayIdleNotification(this),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                this, BoloNotifications.ID_OVERLAY_IDLE, BoloNotifications.buildOverlayIdleNotification(this), fgsType,
             )
             true
         }.getOrDefault(false)
-        if (!started) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
+        if (!started) { stopSelf(); return START_NOT_STICKY }
         if (orbHost == null) {
             attachOrbWindow()
             observeSessionForSingleOrb()
@@ -271,8 +256,13 @@ class OverlayKeepAliveService : Service() {
             }
         }
 
+        val added = runCatching { windowManager.addView(host, params); true }.getOrDefault(false)
+        if (!added) {
+            BoloSessionHolder.prefs.setOverlayDesired(false)
+            stopSelf()
+            return
+        }
         orbHost = host
-        windowManager.addView(host, params)
     }
 
     private fun observeSessionForSingleOrb() {
@@ -338,6 +328,11 @@ class OverlayKeepAliveService : Service() {
      * or phone screen is OFF, hide overlay and suspend Compose frame clock cleanly (0% standby drain).
      */
     private fun syncOverlayVisibility(config: Configuration = resources.configuration) {
+        if (!Settings.canDrawOverlays(this)) {
+            BoloSessionHolder.prefs.setOverlayDesired(false)
+            stopSelf()
+            return
+        }
         val landscapeHidden = OrbTuckPolicy.shouldHideInFullscreenLandscape(
             orientation = config.orientation,
             hideInFullscreen = BoloSessionHolder.prefs.settings.value.hideInFullscreen,

@@ -53,7 +53,7 @@ class BoloUpdateController(context: Context) {
             statusMessage = "Checking GitHub Releases...",
         )
         scope.launch {
-            when (val res = updater.checkForUpdate(forceBypassEtag = false)) {
+            when (val res = updater.checkForUpdate(forceBypassEtag = true)) {
                 is UpdateCheckResult.UpdateAvailable -> {
                     _state.value = _state.value.copy(
                         phase = UpdatePhase.AVAILABLE,

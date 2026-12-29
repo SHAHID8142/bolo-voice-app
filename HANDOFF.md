@@ -1,7 +1,7 @@
 # HANDOFF — বলো (Bolo)
 
-**Last updated:** 2026-12-29 13:10 +06:00
-**Active Branch:** `main` (publishing signed `v0.5.1` battery optimization hotfix)
+**Last updated:** 2026-12-29 13:20 +06:00
+**Active Branch:** `main` (publishing signed `v0.5.2` Zero-Trust hardening release)
 
 ## Current Verified State
 

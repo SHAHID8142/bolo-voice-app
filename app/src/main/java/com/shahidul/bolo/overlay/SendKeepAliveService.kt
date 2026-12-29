@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -14,12 +15,10 @@ import com.shahidul.bolo.MainActivity
 import com.shahidul.bolo.R
 
 /**
- * T02: keeps a silent `specialUse` foreground notification alive for the whole Send duration.
+ * T02 + ZT-04: keeps a silent `specialUse` foreground notification alive for the whole Send duration.
  *
- * OxygenOS 16 freezes or kills plain background work when the orb collapses or the user leaves
- * Bolo, which is what made long-audio sends die after 2-10 s. This service is started before the
- * Gemini upload begins and stopped in a `finally` block, so the network call always runs under an
- * active foreground service. It never records audio and never holds an API key.
+ * Always enters startForeground() before honoring a rapid stop request, preventing Android 12-16
+ * ForegroundServiceDidNotStartInTimeException when a send fails validation immediately.
  */
 class SendKeepAliveService : Service() {
 
@@ -27,18 +26,29 @@ class SendKeepAliveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val text = intent?.getStringExtra(EXTRA_TEXT).orEmpty().ifBlank { DEFAULT_TEXT }
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
         runCatching {
             ServiceCompat.startForeground(
                 this,
                 NOTIFICATION_ID,
                 buildNotification(text),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                fgsType,
             )
+        }
+        if (intent?.action == ACTION_STOP || stopRequested) {
+            stopRequested = false
+            runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        stopRequested = false
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
@@ -62,17 +72,24 @@ class SendKeepAliveService : Service() {
 
     companion object {
         private const val NOTIFICATION_ID = 1005
+        private const val ACTION_START = "com.shahidul.bolo.SEND_START"
+        private const val ACTION_STOP = "com.shahidul.bolo.SEND_STOP"
         private const val EXTRA_TEXT = "text"
         private const val DEFAULT_TEXT = "Uploading audio to Gemini..."
+        @Volatile private var stopRequested = false
 
         fun start(context: Context, text: String = DEFAULT_TEXT) {
+            stopRequested = false
             runCatching {
-                val intent = Intent(context, SendKeepAliveService::class.java).putExtra(EXTRA_TEXT, text)
+                val intent = Intent(context, SendKeepAliveService::class.java)
+                    .setAction(ACTION_START)
+                    .putExtra(EXTRA_TEXT, text)
                 ContextCompat.startForegroundService(context, intent)
             }
         }
 
         fun stop(context: Context) {
+            stopRequested = true
             runCatching {
                 context.stopService(Intent(context, SendKeepAliveService::class.java))
             }

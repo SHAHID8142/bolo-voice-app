@@ -152,6 +152,20 @@ class PcmAudioRecorder(private val context: Context) {
         )
     }
 
+    /**
+     * Zero-Trust guard (ZT-01): synchronous teardown for Service.onDestroy() so the hardware
+     * AudioRecord handle and audio focus are never leaked if the OS kills the service mid-capture.
+     */
+    fun forceAbortAndRelease() {
+        stopped = true
+        captureJob?.cancel()
+        captureJob = null
+        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.release() }
+        audioRecord = null
+        abandonAudioFocus()
+    }
+
     private fun requestAudioFocus(onFocusLost: () -> Unit) {
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANT)

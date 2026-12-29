@@ -202,8 +202,9 @@ class GitHubReleaseUpdater(private val context: Context) {
             val code = conn.responseCode
             if (code in listOf(301, 302, 303, 307, 308)) {
                 val loc = conn.getHeaderField("Location") ?: throw IOException("Missing redirect location.")
+                val resolved = URL(URL(currentUrl), loc).toString()
                 conn.disconnect()
-                currentUrl = loc
+                currentUrl = resolved
             } else {
                 return conn
             }

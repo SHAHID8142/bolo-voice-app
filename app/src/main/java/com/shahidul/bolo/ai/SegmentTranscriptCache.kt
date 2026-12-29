@@ -32,6 +32,12 @@ class SegmentTranscriptCache {
         jobs[segmentKey] = job
     }
 
+    fun isJobTracked(segmentKey: String, job: Job): Boolean = jobs[segmentKey] === job
+
+    fun releaseJob(segmentKey: String, job: Job) {
+        jobs.remove(segmentKey, job)
+    }
+
     /** Undo / Cancel: drop the cached text and cancel any in-flight transcription. */
     fun invalidate(segmentKey: String) {
         texts.remove(segmentKey)

@@ -97,4 +97,22 @@ class SegmentTranscriptCacheTest {
         assertEquals(1, singleBatch.size)
         assertEquals(listOf(0, 1), singleBatch[0].map { it.index })
     }
+
+    @Test
+    fun invalidatedJobLosesOwnershipAndReleaseCleansMap() {
+        val cache = SegmentTranscriptCache()
+        val job = kotlinx.coroutines.Job()
+        cache.attachJob("/files/seg_000.pcm", job)
+        assertTrue(cache.isJobTracked("/files/seg_000.pcm", job))
+
+        cache.invalidate("/files/seg_000.pcm")
+        assertFalse(cache.isJobTracked("/files/seg_000.pcm", job))
+        assertTrue(job.isCancelled)
+
+        val job2 = kotlinx.coroutines.Job()
+        cache.attachJob("/files/seg_001.pcm", job2)
+        assertTrue(cache.isJobTracked("/files/seg_001.pcm", job2))
+        cache.releaseJob("/files/seg_001.pcm", job2)
+        assertFalse(cache.isJobTracked("/files/seg_001.pcm", job2))
+    }
 }

@@ -79,7 +79,7 @@ internal object OrbServiceHelpers {
         orbParams: WindowManager.LayoutParams?,
         onOutsideDismiss: (dismissTimeMs: Long) -> Unit,
         onAction: (String) -> Unit,
-    ): FrameLayout {
+    ): FrameLayout? {
         val params = OverlayWindowGeometry.quickBallParams(
             context = context,
             windowManager = windowManager,
@@ -122,7 +122,9 @@ internal object OrbServiceHelpers {
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             addView(composeView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
-        windowManager.addView(host, params)
-        return host
+        return runCatching {
+            windowManager.addView(host, params)
+            host
+        }.getOrNull()
     }
 }

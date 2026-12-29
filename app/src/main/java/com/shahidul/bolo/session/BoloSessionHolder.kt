@@ -131,6 +131,9 @@ object BoloSessionHolder {
         onFinished: (DictationDeliveryResult?) -> Unit = {},
     ): Job {
         activeSendJob?.takeIf { it.isActive }?.let { return it }
+        if (stateMachine.state.value.segments.isEmpty()) {
+            return appScope.launch { withContext(Dispatchers.Main.immediate) { onFinished(null) } }
+        }
         SendKeepAliveService.start(appContext)
         _sending.value = true
         val job = appScope.launch {
@@ -148,19 +151,28 @@ object BoloSessionHolder {
     }
 
     /**
-     * T11: kicks off background Stage 1 for a finished segment that is at least 8 s long, so
-     * pausing to record another part already has the transcript ready.
+     * T11 + ZT-07: kicks off background Stage 1 for a finished segment that is at least 8 s long.
+     * Checks job ownership before writing cache and releases job reference in finally so Undo/Cancel
+     * can never be raced by a late network completion.
      */
     fun preTranscribeLongSegment(filePath: String, durationMs: Long) {
         if (!segmentTranscripts.shouldPreTranscribe(durationMs)) return
         if (segmentTranscripts.has(filePath)) return
         val segment = stateMachine.state.value.segments.lastOrNull { it.filePath == filePath } ?: return
         val settings = prefs.settings.value
-        val job = appScope.launch {
-            val text = runCatching { pipeline.transcribeSingleSegment(segment, settings) }.getOrNull()
-            if (!text.isNullOrBlank()) segmentTranscripts.put(filePath, text)
+        lateinit var job: Job
+        job = appScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            try {
+                val text = runCatching { pipeline.transcribeSingleSegment(segment, settings) }.getOrNull()
+                if (!text.isNullOrBlank() && segmentTranscripts.isJobTracked(filePath, job)) {
+                    segmentTranscripts.put(filePath, text)
+                }
+            } finally {
+                segmentTranscripts.releaseJob(filePath, job)
+            }
         }
         segmentTranscripts.attachJob(filePath, job)
+        job.start()
     }
 
     suspend fun sendActiveSession(settings: BoloSettings = prefs.settings.value): DictationDeliveryResult? {

@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val initialTabState = mutableIntStateOf(TAB_HOME)
+    private val initialTabNonce = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
                 BoloSessionHolder.historyRepo.searchHistory(historySearchQuery)
             }
             val historyEntries by historyFlow.collectAsState(initial = emptyList())
-            val recentHistoryFlow = remember { BoloSessionHolder.historyRepo.observeRecentHistory(3) }
+            val recentHistoryFlow = remember { BoloSessionHolder.historyRepo.observeRecentHistory(10) }
             val recentHistory by recentHistoryFlow.collectAsState(initial = emptyList())
             val pendingQueueFlow = remember { BoloSessionHolder.historyRepo.observePendingQueue() }
             val pendingQueue by pendingQueueFlow.collectAsState(initial = emptyList())
@@ -76,7 +77,9 @@ class MainActivity : ComponentActivity() {
             var reprocessingEntryId by remember { mutableStateOf<Long?>(null) }
 
             var selectedTab by rememberSaveable { mutableIntStateOf(initialTabState.intValue) }
-            LaunchedEffect(initialTabState.intValue) { selectedTab = initialTabState.intValue }
+            LaunchedEffect(initialTabNonce.intValue) {
+                if (initialTabNonce.intValue > 0) selectedTab = initialTabState.intValue
+            }
 
             var permissions by remember { mutableStateOf(PermissionHelpers.readSnapshot(this)) }
             val lifecycleOwner = LocalLifecycleOwner.current
@@ -384,6 +387,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIntentTab(intent: Intent?) {
         if (intent != null && intent.hasExtra(EXTRA_INITIAL_TAB)) {
             initialTabState.intValue = intent.getIntExtra(EXTRA_INITIAL_TAB, TAB_HOME).coerceIn(0, 3)
+            initialTabNonce.intValue += 1
         }
     }
 

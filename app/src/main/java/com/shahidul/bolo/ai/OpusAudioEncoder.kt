@@ -210,11 +210,19 @@ class OpusAudioEncoder(
                 val length = file.length()
                 if (length <= 0L) return null
                 val plan = runCatching { SegmentSilenceTrimmer.planTrim(file) }.getOrNull()
-                val start = plan?.startByte ?: 0
-                val end = plan?.endByteExclusive ?: length.toInt()
+                val start = (plan?.startByte?.toLong() ?: 0L).coerceIn(0L, length) and 1L.inv()
+                val end = (plan?.endByteExclusive?.toLong() ?: length).coerceIn(start, length) and 1L.inv()
+                if (end <= start) return null
                 val stream = runCatching { FileInputStream(file) }.getOrNull() ?: return null
-                val skipped = runCatching { stream.skip(start.toLong()) }.getOrDefault(0L)
-                return TrimmedPcmReader(stream, start, (end - skipped).coerceAtLeast(0L))
+                val positioned = runCatching {
+                    stream.channel.position(start)
+                    true
+                }.getOrDefault(false)
+                if (!positioned) {
+                    runCatching { stream.close() }
+                    return null
+                }
+                return TrimmedPcmReader(stream, start.toInt(), (end - start).coerceAtLeast(0L))
             }
         }
     }

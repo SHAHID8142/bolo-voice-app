@@ -447,3 +447,27 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` -> `BUILD SUCCESSFUL in 1m 26s` (`75/75` unit tests PASS, `0` failed, `0` skipped; `0` Kotlin warnings; `lintDebug` `0` errors / `35` warnings; max Kotlin file `497` lines `< 500`).
   - Live Android 16 (`emulator-5554`): Idle tucked orb `Total frames rendered: 0`, `0%` CPU across all threads; on `KEYCODE_SLEEP`, overlay window immediately switched to `visibility=8` (`View.GONE`) with Compose lifecycle stopped.
 - **Next Step:** Commit on `main`, tag `v0.5.1` (`versionCode=501`), push & publish signed GitHub Release.
+
+
+---
+
+## 2026-12-29 13:20 +06:00 — Full Zero-Trust Audit & Hardening Release (`v0.5.2`)
+- **Trigger:** Owner ordered `"run zero Trust Audit and fix eveerything one by one. audit all aspect, state, imagine all situation and especially DO NOT MAKE MISTAKES."`
+- **Zero-Trust Findings Fixed (`ZT-01`..`ZT-09`):**
+  - `ZT-01` (`PcmAudioRecorder.kt`, `MicRecordingService.kt`): Added synchronous `forceAbortAndRelease()` invoked from `MicRecordingService.onDestroy()` when `recordingActive == true`, preventing hardware `AudioRecord` / audio-focus leaks and permanently stuck `RECORDING_*` state if the OS kills the service mid-capture.
+  - `ZT-02` (`MainActivity.kt`): Raised `observeRecentHistory(3)` -> `observeRecentHistory(10)` to match `BoloDictateTab`'s 10-card Studio feed.
+  - `ZT-03` (`OverlayKeepAliveService.kt`, `OrbServiceHelpers.kt`): Wrapped `windowManager.addView(...)` in `runCatching` and added `Settings.canDrawOverlays(this)` re-check in `syncOverlayVisibility()` so revoking overlay permission at runtime cleanly stops the service instead of crashing with `BadTokenException` / `SecurityException`.
+  - `ZT-04` (`SendKeepAliveService.kt`, `BoloSessionHolder.kt`): Guarded `launchSend()` against empty segments and added `stopRequested` / `ACTION_STOP` handling inside `SendKeepAliveService.onStartCommand()` so `startForeground()` always completes before `stopSelf()`, eliminating Android 12–16 `ForegroundServiceDidNotStartInTimeException` races.
+  - `ZT-05` (`GitHubReleaseUpdater.kt`, `BoloUpdateController.kt`): Resolved relative `Location` redirects against `URL(currentUrl)` before enforcing `isTrustedHttpsUrl(...)`, and set `forceBypassEtag = true` on manual user `Check` taps so manual checks never return stale cached `304` responses.
+  - `ZT-06` (`OpusAudioEncoder.kt`): Replaced partial-prone `InputStream.skip()` in `TrimmedPcmReader` with exact 2-byte-aligned `FileChannel.position(start)` + guaranteed stream close on error, preventing 16-bit PCM byte-misalignment noise.
+  - `ZT-07` (`SegmentTranscriptCache.kt`, `BoloSessionHolder.kt`, `SegmentTranscriptCacheTest.kt`): Added `CoroutineStart.LAZY` + `isJobTracked` ownership check + `releaseJob` cleanup in `finally` so a late background pre-transcription can never re-insert a transcript after `Undo`/`Cancel`.
+  - `ZT-08` (`MainActivity.kt`): Added monotonic `initialTabNonce` so repeated Quick Ball shortcuts to the same tab (e.g., `History` -> `Home` -> `History`) always navigate reliably.
+  - `ZT-09` (`DailyUpdateCheckWorker.kt`, `OverlayKeepAliveService.kt`, `SendKeepAliveService.kt`): Added API 33/34 SDK guards (`TIRAMISU` for `POST_NOTIFICATIONS`, `UPSIDE_DOWN_CAKE` for `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`), fixing Android 12–13 compatibility and reducing `InlinedApi` lint warnings to `0`.
+- **Zero-Trust Controls Verified Intact (Held):**
+  - `AndroidManifest.xml` + `data_extraction_rules.xml` + `backup_rules.xml` + `file_paths.xml` (`allowBackup=false`, all backup/D2D domains excluded, zero `BIND_ACCESSIBILITY_SERVICE`, non-exported internal services, least-privilege `FileProvider`).
+  - `ApiKeyVault.kt` (Tink `AES256_GCM_HKDF_4KB` + Android Keystore + AAD, masked `toString()`, header-only `x-goog-api-key`).
+  - `ApkIntegrityVerifier.kt` + `UpdateContractParser.kt` (constant-time SHA-256, package match, anti-downgrade, cert match, HTTPS allowlist, immediate delete on reject).
+  - `SnippetExpander.kt` (`Pattern.quote` + `Matcher.quoteReplacement`) & parameterized Room DAOs.
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` -> `BUILD SUCCESSFUL` (`76/76` unit tests PASS, `0` failed, `0` skipped; `lintDebug` `0` errors / `32` warnings / `0` `InlinedApi`; `0` Kotlin warnings; max Kotlin file `492` lines `< 500`).
+- **Next Step:** Commit on `main`, tag `v0.5.2` (`versionCode=502`), push & verify signed GitHub Release.

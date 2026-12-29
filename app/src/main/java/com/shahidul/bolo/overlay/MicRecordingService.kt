@@ -234,6 +234,11 @@ class MicRecordingService : Service() {
     }
 
     override fun onDestroy() {
+        if (recordingActive) {
+            recordingActive = false
+            recorder.forceAbortAndRelease()
+            BoloSessionHolder.stateMachine.reportErrorImmediate("Recording was interrupted by the system.")
+        }
         btRouter.release()
         serviceScope.cancel()
         super.onDestroy()

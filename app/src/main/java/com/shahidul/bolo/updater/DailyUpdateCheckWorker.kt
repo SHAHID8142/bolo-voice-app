@@ -3,6 +3,7 @@ package com.shahidul.bolo.updater
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.Constraints
@@ -38,11 +39,13 @@ class DailyUpdateCheckWorker(
     }
 
     private fun notifyOwner(tagName: String) {
-        val hasNotify = ContextCompat.checkSelfPermission(
-            applicationContext,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!hasNotify) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasNotify = ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasNotify) return
+        }
 
         BoloNotifications.ensureChannels(applicationContext)
         val notification = BoloNotifications.buildUpdateAvailableNotification(applicationContext, tagName)

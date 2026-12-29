@@ -9,7 +9,7 @@
 - **Contract Lock:** `docs/CONTRACT.md` (`1.0 + D-18, D-19, D-20 — LOCKED`)
 - **Checkpoint (`main`):** `sads-checkpoint-v05-20261229-1135` / `v0.5.0`
 - **Preview evidence:** Live Android 16 (`emulator-5554`) screenshots verified for `D-21` (`Bolo Studio` Light/Dark, `34dp × 52dp` edge-tuck orb handle, orb-anchored Quick Ball, `3-line` History cards, unified `HistoryDetailSheet`, `More modes` sheet, `Diagnostics & Device Health` card)
-- **Checks:** PASS — `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`75/75` JVM tests PASS across 13 suites, `0` failed, `0` skipped, `0` Kotlin warnings, `lintDebug` `0` errors, max Kotlin file `497` lines)
+- **Checks:** PASS — `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` (`76/76` JVM tests PASS across 13 suites, `0` failed, `0` skipped, `0` Kotlin warnings, `lintDebug` `0` errors / `0` `InlinedApi`, max Kotlin file `492` lines)
 - **Check command:** `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleRelease`
 - **Owner approval:** Approved merge to `main` & signed `v0.5.0` release (`"now merge to the main and release."`, 2026-12-29 11:35 +06:00)
 - **Remote:** `https://github.com/SHAHID8142/bolo-voice-app`
@@ -22,8 +22,8 @@
 
 ## Signed Release Status
 
-- **Target Release on `main`:** `v0.5.1` (`versionCode=501`, Battery Drain & Performance Hotfix over `v0.5.0`: screen-off/hidden Compose lifecycle pause, decoupled 10 Hz `LiveAudioMetrics` + GPU shadow isolation, WorkManager retry cap, 3-min TLS pre-warm cooldown, Balanced battery default).
-- **Previous Production Release:** `v0.5.0` (`versionCode=500`).
+- **Target Release on `main`:** `v0.5.2` (`versionCode=502`, Zero-Trust Audit & Hardening Release: `ZT-01`..`ZT-09` service/mic leak guards, FGS start-stop race fix, runtime overlay revocation safety, exact PCM `FileChannel` alignment, manual updater ETag bypass, repeated Quick Ball tab nav fix, Android 12–13 API guards).
+- **Previous Production Release:** `v0.5.1` (`versionCode=501`).
 
 ## Chunk Roadmap Status
 
