@@ -184,16 +184,29 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     },
+                    onCancelClipboardEdit = {
+                        scope.launch { BoloSessionHolder.stateMachine.clearClipboardEdit() }
+                    },
+                    // T16: Refine by Voice — use a history card's text as the Edit Clipboard context.
+                    onRefineEntry = { entryText ->
+                        if (!permissions.hasMic) {
+                            runtimePermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        } else {
+                            scope.launch {
+                                BoloSessionHolder.stateMachine.armClipboardEdit(entryText)
+                                MicRecordingService.startRecording(this@MainActivity, locked = true, quickMode = false)
+                            }
+                        }
+                    },
                     onStopRecording = { MicRecordingService.stopAndSave(this) },
                     onUndoSegment = { scope.launch { BoloSessionHolder.stateMachine.undoLastSegment() } },
                     onDiscardSession = { scope.launch { BoloSessionHolder.stateMachine.discardSession() } },
                     onSendSegments = {
-                        scope.launch {
-                            if (session.isRecording) {
-                                MicRecordingService.stopAndSave(this@MainActivity)
-                            } else {
-                                BoloSessionHolder.sendActiveSession(settings)
-                            }
+                        if (session.isRecording) {
+                            MicRecordingService.stopAndSave(this@MainActivity)
+                        } else {
+                            // T02: process-wide SupervisorJob + FGS keep-alive, never the composable scope.
+                            BoloSessionHolder.launchSend(settings)
                         }
                     },
                     onRerollLastResult = {
@@ -296,6 +309,27 @@ class MainActivity : ComponentActivity() {
                                     if (ok) "Queued dictation delivered & copied." else "Still unable to send — saved safely.",
                                     Toast.LENGTH_SHORT,
                                 ).show()
+                            }
+                        }
+                    },
+                    onRetryAllQueued = {
+                        if (retryingSessionId == null && pendingQueue.isNotEmpty()) {
+                            scope.launch {
+                                var sentCount = 0
+                                val snapshot = pendingQueue.toList()
+                                for (item in snapshot) {
+                                    retryingSessionId = item.sessionId
+                                    if (OfflineQueueRetryWorker.processQueuedSession(item.sessionId)) {
+                                        sentCount++
+                                    }
+                                }
+                                retryingSessionId = null
+                                val msg = if (sentCount == snapshot.size) {
+                                    "Delivered all $sentCount queued item(s)."
+                                } else {
+                                    "Delivered $sentCount/${snapshot.size}; remaining items stay queued."
+                                }
+                                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                             }
                         }
                     },

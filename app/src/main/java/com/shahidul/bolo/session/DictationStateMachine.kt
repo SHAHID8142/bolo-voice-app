@@ -250,6 +250,7 @@ class DictationStateMachine(
             return@withLock
         }
         val removed = cur.segments.last()
+        onSegmentInvalidated?.invoke(removed.filePath)
         store.deleteSegmentFile(removed.filePath)
         val remaining = cur.segments.dropLast(1)
         val sessionId = cur.sessionId
@@ -273,6 +274,7 @@ class DictationStateMachine(
     suspend fun discardSession() = mutex.withLock {
         val cur = _state.value
         if (cur.isRecording || cur.phase == DictationPhase.PREPARING_SEND) return@withLock
+        cur.segments.forEach { onSegmentInvalidated?.invoke(it.filePath) }
         cur.sessionId?.let { store.clearSession(it) }
         _state.value = cur.copy(
             phase = DictationPhase.IDLE,
@@ -292,18 +294,29 @@ class DictationStateMachine(
         if (clean.isEmpty()) return@withLock
         _state.value = _state.value.copy(
             pendingClipboardContext = clean,
-            statusNotice = "Edit Clipboard armed (${clean.length} chars). Speak your rewrite or reply instruction.",
+            statusNotice = "Edit Clipboard armed (${clean.length} chars). Speak your instruction.",
             errorNotice = null,
         )
+    }
+
+    suspend fun clearClipboardEdit() = mutex.withLock {
+        val cur = _state.value
+        if (cur.pendingClipboardContext != null) {
+            _state.value = cur.copy(pendingClipboardContext = null, statusNotice = null)
+        }
     }
 
     /**
      * Chunk 2/4 Send action: compresses PCM -> Opus, runs 2-stage Gemini pipeline + fallback chain,
      * copies result to clipboard, records History / enqueues offline retry, and clears active segments.
      */
+    /** T11: invoked when a segment is removed so its cached pre-transcript is dropped. */
+    var onSegmentInvalidated: ((String) -> Unit)? = null
+
     suspend fun sendWithPipeline(
         pipeline: DictationPipeline,
         settings: BoloSettings,
+        cachedTranscripts: Map<String, String> = emptyMap(),
         onDelivered: (suspend (DictationDeliveryResult) -> Unit)? = null,
         onQueueOffline: (suspend (sessionId: String, createdAtMs: Long, segments: List<StoredSegment>, clipboardCtx: String?, errorMessage: String) -> Boolean)? = null,
     ): DictationDeliveryResult? {
@@ -326,6 +339,7 @@ class DictationStateMachine(
             segments = snapshot.segments,
             settings = settings,
             clipboardContext = snapshot.clipboardCtx,
+            cachedTranscripts = cachedTranscripts,
         )
 
         return when (outcome) {
@@ -408,10 +422,7 @@ class DictationStateMachine(
                     outcome.result
                 }
                 is PipelineOutcome.FailedRetryable -> {
-                    _state.value = cur.copy(
-                        isRerolling = false,
-                        errorNotice = outcome.message,
-                    )
+                    _state.value = cur.copy(isRerolling = false, errorNotice = outcome.message)
                     null
                 }
             }
@@ -427,54 +438,46 @@ class DictationStateMachine(
         )
     }
 
-    /** Chunk 1 helper: joins stored 16 kHz PCM segments into a WAV bundle. */
+    /** Joins stored 16 kHz PCM segments into a WAV bundle. */
     suspend fun prepareBundleForSend(): JoinedAudioBundle? = mutex.withLock {
         val cur = _state.value
         if (cur.phase == DictationPhase.PREPARING_SEND || cur.isRecording || cur.segments.isEmpty()) return@withLock null
         val sessionId = cur.sessionId ?: return@withLock null
         _state.value = cur.copy(phase = DictationPhase.PREPARING_SEND, errorNotice = null)
         return@withLock runCatching { store.joinSegmentsToWav(sessionId, cur.segments) }.fold(
-            onSuccess = { bundle ->
+            onSuccess = { b ->
                 store.clearSession(sessionId)
-                val kb = (bundle.totalBytes / 1024L).coerceAtLeast(1L)
+                val kb = (b.totalBytes / 1024L).coerceAtLeast(1L)
                 _state.value = DictationSessionState(
-                    lastPreparedBundle = bundle,
-                    statusNotice = "Saved ${bundle.segmentCount} segment(s) (${formatDuration(bundle.totalDurationMs)}, ${kb} KB WAV).",
+                    lastPreparedBundle = b,
+                    statusNotice = "Saved ${b.segmentCount} segment(s) (${formatDuration(b.totalDurationMs)}, ${kb} KB WAV).",
                 )
-                bundle
+                b
             },
-            onFailure = { err ->
+            onFailure = { e ->
                 _state.value = cur.copy(
                     phase = DictationPhase.SEGMENTS_READY,
-                    errorNotice = "Could not assemble recording: ${err.message ?: "storage error"}",
+                    errorNotice = "Could not assemble recording: ${e.message ?: "storage error"}",
                 )
                 null
             },
         )
     }
 
-    suspend fun reportError(message: String) = mutex.withLock {
-        reportErrorImmediate(message)
-    }
+    suspend fun reportError(message: String) = mutex.withLock { reportErrorImmediate(message) }
 
-    /** Non-suspending error publication for pre-FGS permission gates (Contract S13). */
     fun reportErrorImmediate(message: String) {
         val cur = _state.value
-        val fallbackPhase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE
         _state.value = cur.copy(
-            phase = fallbackPhase,
-            activeClipDurationMs = 0L,
-            isSlideCancelArmed = false,
-            isSlideLockArmed = false,
+            phase = if (cur.segments.isNotEmpty()) DictationPhase.SEGMENTS_READY else DictationPhase.IDLE,
+            activeClipDurationMs = 0L, isSlideCancelArmed = false, isSlideLockArmed = false,
             errorNotice = message,
         )
     }
 
     fun clearNotices() {
         val cur = _state.value
-        if (cur.statusNotice != null || cur.errorNotice != null) {
-            _state.value = cur.copy(statusNotice = null, errorNotice = null)
-        }
+        if (cur.statusNotice != null || cur.errorNotice != null) _state.value = cur.copy(statusNotice = null, errorNotice = null)
     }
 
     enum class LimitTickResult { NONE, WARN_TRIGGERED, CAP_REACHED }
@@ -487,9 +490,7 @@ class DictationStateMachine(
 
         fun formatDuration(ms: Long): String {
             val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
-            val mins = totalSeconds / 60L
-            val secs = totalSeconds % 60L
-            return String.format(Locale.US, "%d:%02d", mins, secs)
+            return String.format(Locale.US, "%d:%02d", totalSeconds / 60L, totalSeconds % 60L)
         }
     }
 }

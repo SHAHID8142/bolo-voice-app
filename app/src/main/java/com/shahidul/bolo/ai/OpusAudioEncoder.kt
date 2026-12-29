@@ -101,10 +101,14 @@ class OpusAudioEncoder(
             var inputDone = false
             var outputDone = false
 
-            val existingFiles = segments.map { File(it.filePath) }.filter { it.exists() && it.length() > 0L }
+            // T05: segments are encoded in strict index order, each with its excessive leading /
+            // trailing silence trimmed (~350 ms gap kept between segments).
+            val existingFiles = segments.sortedBy { it.index }
+                .map { File(it.filePath) }
+                .filter { it.exists() && it.length() > 0L }
             if (existingFiles.isEmpty()) return false
             var fileIdx = 0
-            var currentStream: FileInputStream? = FileInputStream(existingFiles[0])
+            var currentStream: TrimmedPcmReader? = TrimmedPcmReader.open(existingFiles[0])
 
             try {
                 while (!outputDone) {
@@ -114,12 +118,12 @@ class OpusAudioEncoder(
                             val inBuf = codec.getInputBuffer(inIdx)!!
                             inBuf.clear()
                             val maxRead = inBuf.remaining().coerceAtMost(pcmChunk.size)
-                            var readBytes = readNextPcm(currentStream, pcmChunk, maxRead)
+                            var readBytes = currentStream?.read(pcmChunk, maxRead) ?: -1
                             while (readBytes <= 0 && fileIdx + 1 < existingFiles.size) {
                                 currentStream?.close()
                                 fileIdx++
-                                currentStream = FileInputStream(existingFiles[fileIdx])
-                                readBytes = readNextPcm(currentStream, pcmChunk, maxRead)
+                                currentStream = TrimmedPcmReader.open(existingFiles[fileIdx])
+                                readBytes = currentStream?.read(pcmChunk, maxRead) ?: -1
                             }
                             if (readBytes > 0) {
                                 inBuf.put(pcmChunk, 0, readBytes)
@@ -179,9 +183,40 @@ class OpusAudioEncoder(
         }
     }
 
-    private fun readNextPcm(stream: FileInputStream?, buf: ByteArray, maxLen: Int): Int {
-        if (stream == null) return -1
-        return stream.read(buf, 0, maxLen)
+    /**
+     * Streams only the trimmed byte range of one segment file, so silences never reach the encoder.
+     * Falls back to the whole file when no speech is detected.
+     */
+    private class TrimmedPcmReader private constructor(
+        private val input: FileInputStream,
+        startByte: Int,
+        private var remaining: Long,
+    ) : java.io.Closeable {
+
+        fun read(buf: ByteArray, maxLen: Int): Int {
+            if (remaining <= 0L) return -1
+            val toRead = minOf(maxLen.toLong(), remaining).toInt()
+            val read = input.read(buf, 0, toRead)
+            if (read > 0) remaining -= read
+            return if (read <= 0) -1 else read
+        }
+
+        override fun close() {
+            runCatching { input.close() }
+        }
+
+        companion object {
+            fun open(file: File): TrimmedPcmReader? {
+                val length = file.length()
+                if (length <= 0L) return null
+                val plan = runCatching { SegmentSilenceTrimmer.planTrim(file) }.getOrNull()
+                val start = plan?.startByte ?: 0
+                val end = plan?.endByteExclusive ?: length.toInt()
+                val stream = runCatching { FileInputStream(file) }.getOrNull() ?: return null
+                val skipped = runCatching { stream.skip(start.toLong()) }.getOrDefault(0L)
+                return TrimmedPcmReader(stream, start, (end - skipped).coerceAtLeast(0L))
+            }
+        }
     }
 
     companion object {

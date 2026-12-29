@@ -16,6 +16,7 @@ import com.shahidul.bolo.data.db.BoloDatabase
 import com.shahidul.bolo.data.db.DictationHistoryEntity
 import com.shahidul.bolo.data.db.HistoryRepository
 import com.shahidul.bolo.overlay.BoloNotifications
+import com.shahidul.bolo.overlay.SendKeepAliveService
 import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
@@ -24,11 +25,13 @@ import com.shahidul.bolo.updater.DailyUpdateCheckWorker
 import com.shahidul.bolo.worker.OfflineQueueRetryWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Single process-wide holder shared across MainActivity, OverlayKeepAliveService,
@@ -54,6 +57,9 @@ object BoloSessionHolder {
     val quotaStore: QuotaMeterStore by lazy { QuotaMeterStore(appContext) }
     val vocabModesStore: CustomVocabAndModesStore by lazy { CustomVocabAndModesStore(appContext) }
     val geminiClient: GeminiRestClient by lazy { GeminiRestClient() }
+
+    /** T11: background pre-transcription cache for long (>= 8 s) segments. */
+    val segmentTranscripts = com.shahidul.bolo.ai.SegmentTranscriptCache()
     val pipeline: DictationPipeline by lazy {
         DictationPipeline(
             context = appContext,
@@ -91,9 +97,11 @@ object BoloSessionHolder {
             prefs = OverlayPrefs(appCtx)
             diskStore = SegmentDiskStore(appCtx.filesDir)
             stateMachine = DictationStateMachine(diskStore)
+            stateMachine.onSegmentInvalidated = { path -> segmentTranscripts.invalidate(path) }
             initialized = true
-            // Offload disk recovery, history retention pruning, notification channels & WorkManager init
+            // Offload disk recovery, diagnostics init, history retention pruning, & WorkManager
             appScope.launch {
+                com.shahidul.bolo.data.DiagnosticsStore.init(appCtx)
                 BoloNotifications.ensureChannels(appCtx)
                 stateMachine.restoreFromDisk()
                 historyRepo.pruneExpired(prefs.settings.value.retentionDays)
@@ -105,12 +113,65 @@ object BoloSessionHolder {
         }
     }
 
+    private val _sending = MutableStateFlow(false)
+    val sending: StateFlow<Boolean> = _sending.asStateFlow()
+
+    @Volatile private var activeSendJob: Job? = null
+
+    /**
+     * T02: the only supported way to trigger a Send.
+     *
+     * The upload runs on the process-wide `SupervisorJob` scope under a `specialUse` foreground
+     * keep-alive, so collapsing the orb, leaving MainActivity, or stopping MicRecordingService can
+     * never cancel an in-flight send (the previous 2-10 s cancellation bug).
+     */
+    fun launchSend(
+        settings: BoloSettings = prefs.settings.value,
+        onFinished: (DictationDeliveryResult?) -> Unit = {},
+    ): Job {
+        activeSendJob?.takeIf { it.isActive }?.let { return it }
+        SendKeepAliveService.start(appContext)
+        _sending.value = true
+        val job = appScope.launch {
+            try {
+                val result = sendActiveSession(settings)
+                withContext(Dispatchers.Main.immediate) { onFinished(result) }
+            } finally {
+                activeSendJob = null
+                _sending.value = false
+                SendKeepAliveService.stop(appContext)
+            }
+        }
+        activeSendJob = job
+        return job
+    }
+
+    /**
+     * T11: kicks off background Stage 1 for a finished segment that is at least 8 s long, so
+     * pausing to record another part already has the transcript ready.
+     */
+    fun preTranscribeLongSegment(filePath: String, durationMs: Long) {
+        if (!segmentTranscripts.shouldPreTranscribe(durationMs)) return
+        if (segmentTranscripts.has(filePath)) return
+        val segment = stateMachine.state.value.segments.lastOrNull { it.filePath == filePath } ?: return
+        val settings = prefs.settings.value
+        val job = appScope.launch {
+            val text = runCatching { pipeline.transcribeSingleSegment(segment, settings) }.getOrNull()
+            if (!text.isNullOrBlank()) segmentTranscripts.put(filePath, text)
+        }
+        segmentTranscripts.attachJob(filePath, job)
+    }
+
     suspend fun sendActiveSession(settings: BoloSettings = prefs.settings.value): DictationDeliveryResult? {
+        val cached = segmentTranscripts.awaitInFlightAndSnapshot()
         return stateMachine.sendWithPipeline(
             pipeline = pipeline,
             settings = settings,
+            cachedTranscripts = cached,
             onDelivered = { res ->
                 historyRepo.recordDelivery(res)
+                // T11: the session is done — drop every cached background transcript.
+                segmentTranscripts.clear()
             },
             onQueueOffline = { sessionId, createdAtMs, segments, clipboardCtx, errorMsg ->
                 if (keyVault.currentKeys().isEmpty()) {
@@ -123,6 +184,24 @@ object BoloSessionHolder {
                         val modeLabel = vocabModesStore.findCustomMode(settings.activeModeId)?.label
                             ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
                             ?: "Polish"
+                        // T09: mark the attempt as queued in the local diagnostics ring buffer.
+                        com.shahidul.bolo.data.DiagnosticsStore.record(
+                            com.shahidul.bolo.data.DiagnosticsEntry(
+                                timestampMs = System.currentTimeMillis(),
+                                modeId = settings.activeModeId,
+                                segmentCount = moved.size,
+                                audioDurationMs = moved.sumOf { it.durationMs },
+                                audioBytes = 0L,
+                                audioPrepMs = 0L,
+                                stage1Ms = 0L,
+                                stage2Ms = 0L,
+                                totalMs = 0L,
+                                stage1Http = null,
+                                stage2Http = null,
+                                error = com.shahidul.bolo.ai.DictationPipeline.classifyError(errorMsg),
+                                delivery = com.shahidul.bolo.data.DiagDelivery.QUEUED_OFFLINE,
+                            )
+                        )
                         historyRepo.saveQueuedSession(
                             sessionId = sessionId,
                             createdAtMs = createdAtMs,
@@ -174,6 +253,11 @@ object BoloSessionHolder {
             historyRepo.recordDelivery(outcome.result, HistoryRepository.SOURCE_REPROCESS)
         }
         return outcome
+    }
+
+    /** T10: non-blocking, failure-safe Gemini host pre-warm fired when recording begins. */
+    fun prewarmGeminiConnection() {
+        appScope.launch { runCatching { GeminiRestClient.preWarm() } }
     }
 
     fun setOverlayRunning(running: Boolean) {

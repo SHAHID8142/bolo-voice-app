@@ -1,15 +1,22 @@
-# Handoff — Bolo / বলো (state as of 2026-12-28 19:25 +06:00)
+# HANDOFF — বলো (Bolo)
 
-From: Antigravity  
-To: Next session (**Chunk 5 — Launchers, Backup/Import & Ship**)  
-Owner approvals pending: **Start Chunk 5** after verifying **`v0.4.1`** on OnePlus 11R.
+**Last updated:** 2026-12-29 11:20 +06:00
+**Active Branch:** `feat/v0.5-reliability-ux-polish` (`main` untouched at `ff578a4` with signed `v0.4.1`)
 
-- **Goal:** Build a native Android 16 (OnePlus 11R) Bangla–English voice dictation & manual-mode writing app with **100% English UI**, adaptive **System / Light / Dark + Dynamic Color**, **Promito Bangla** dictation output, one-shot **Transcribe + Translate + Polish**, zero cloud backup, and \$0 BYO Gemini API cost.
-- **State:** **Chunk 4 (`v0.4.0` + `v0.4.1` `D-20`) Complete & Released → Ready for Chunk 5**.
-- **Done + evidence:**
-  - `D-20` Option 1 (`OverlayKeepAliveService.kt`, `OverlayWindowHosts.kt`, `FloatingVoiceOrb.kt`, `QuickBallMenu.kt`): removed fixed bottom overlay `barView` over other apps, added in-orb `SENDING` spinner, anchored `QuickBallMenu` cleanly above/below the orb, and added customizable `After recording finishes` (`Ready pill | Auto-send | Auto-open`) in `Setup`.
-  - Latency optimization (`OverlayPrefs.kt`, `DictationPipeline.kt`, `DeliveryModels.kt`, `GeminiRestClient.kt`, `OpusAudioEncoder.kt`): default Stage 2 switched to `gemini-3.5-flash-lite` (auto-migrating uncustomized `gemini-3.8-flash` defaults once), `7s` Stage 2 timeout, TLS `keep-alive` pooling, `32 KB` / `1.5ms` `OpusAudioEncoder` loop, concurrent snippet loading during Stage 1, and per-stage latency telemetry (`STT X.Xs + Polish Y.Ys`).
-  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` PASS (`23/23` JVM tests PASS, `lintDebug` 0 errors, `3,240,297 B` release APK, max Kotlin file `495` lines) + live Android 16 `v041-launcher-quickball.png` verified.
-- **Next action:** Wait for owner OnePlus 11R confirmation on `v0.4.1` and `"Start Chunk 5"`, then implement Launchers (QS Tile + Hold Home), Backup/Import JSON (excluding keys), and Ship audit.
-- **Verify by:** `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` and `node /Users/maryamahad/.gemini/config/skills/sads/scripts/sads-gate.mjs --project . --trust-project`.
-- **Sign-off:** Antigravity, 2026-12-28 — `D-20` Option 1 + speed upgrade PASS (`v0.4.1`).
+## Current Verified State
+
+- **Audit & Recovery (`D-21` Option A Complete):** Recovered and hardened `feat/v0.5-reliability-ux-polish` after auditing the prior autonomous `v0.5` run:
+  - **Backend fixes:** Fixed interleaved `[uncached, cached, uncached]` T11 transcript merge ordering + in-flight job await (`SegmentTranscriptCache.groupContiguousUncachedRuns` & `awaitInFlightAndSnapshot`), bounded Stage 1 pipeline budget (`120_000L` ms), replaced `file.readBytes()` OOM pattern in `SegmentSilenceTrimmer` with streaming `32 KB` chunks (`80ms` leading / `270ms` trailing), persisted `DiagnosticsStore` across cold restarts into `bolo_diagnostics_prefs` (backup-excluded), fixed `Prompt Agent` English lock consistency (`BoloModeCatalog.effectiveOutputLanguage`), extracted `PipelineStageRunner`, and eliminated all Kotlin compiler warnings.
+  - **Tucked Floating Orb & Status Ring (`T14–T15`):** Rebuilt tucked state as a recognizable `34dp × 52dp` translucent edge tab handle with Bolo emblem and vermilion pending-segment dot (eliminating the thin white slit), kept `WRAP_CONTENT` shadow bleed intact, centered `systemGestureExclusionRects` on the docked edge (`computeGestureExclusionBox`), first-tap wakes full orb cleanly, and aligned `OrbStatusRingCanvas` inside the padded `58dp` awake orb box.
+  - **Home Studio (`T16`) & History (`T17`) UI Redesign:** Removed duplicate top-bar `History`/`Settings` icons in `BoloHomeScreen`; rebuilt `BoloDictateTab` (`StudioEntryCards`, `StudioBottomDock`) into a scrollable studio feed with `Copy`, `Refine by Voice`, `Switch Mode`, `Final/Raw` cards, `MoreModesBottomSheet`, and pinned thumb-zone `Tap to Speak | Edit Clip` dock with `Refining... Cancel`; rebuilt `BoloHistoryTab` into clean 3-line cards with single 1-tap `Copy`, `Retry Queue Now`, and one unified `HistoryDetailSheet`.
+- **Verification Gate (`--rerun-tasks`):**
+  - `72/72` unit tests PASS (`0` failed, `0` skipped)
+  - `lintDebug`: `0` errors
+  - `assembleDebug` (`38,001,929` B) & `assembleRelease` (`3,338,645` B) PASS
+  - All `app/src/main/java` Kotlin files `< 500` lines (max `496`), zero `BIND_ACCESSIBILITY_SERVICE`, zero emojis/Bangla UI labels.
+  - Live Android 16 (`emulator-5554`) screenshots verified in Light & Dark modes (`v05-home-studio.png`, `v05-home-populated.png`, `v05-home-dark.png`, `v05-orb-tucked-launcher.png`, `v05-orb-awake-quickball.png`, `v05-history-populated.png`, `v05-history-detail-sheet.png`, `v05-more-sheet.png`, `v05-setup-health.png`).
+
+## Next Step (Owner Decision Gate)
+
+1. Test `app-debug.apk` from `feat/v0.5-reliability-ux-polish` on OnePlus 11R (checklist in `docs/V05_CHECKLIST.md`).
+2. When satisfied, approve merging `feat/v0.5-reliability-ux-polish` -> `main` and publishing signed release `v0.5.0`.

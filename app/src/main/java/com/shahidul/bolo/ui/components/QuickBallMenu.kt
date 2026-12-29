@@ -174,7 +174,7 @@ fun QuickBallMenu(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = mode.label,
+                                text = mode.shortLabel,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -219,14 +219,15 @@ fun QuickBallMenu(
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
-                        text = "Output",
+                        text = if (activeModeId == BoloModeCatalog.PROMPT_AGENT_ID) "Output (EN)" else "Output",
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )
                 }
+                val effectiveLang = BoloModeCatalog.effectiveOutputLanguage(activeModeId, outputLanguage)
                 ConnectedSegmentedPill(
                     items = OutputLanguage.entries.map { it.shortLabel },
-                    selectedIndex = OutputLanguage.entries.indexOf(outputLanguage),
+                    selectedIndex = OutputLanguage.entries.indexOf(effectiveLang),
                     onSelect = { onSelectLanguage(OutputLanguage.entries[it]) },
                     compact = true,
                     modifier = Modifier.weight(1f),

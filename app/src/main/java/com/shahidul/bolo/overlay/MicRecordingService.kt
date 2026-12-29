@@ -77,6 +77,9 @@ class MicRecordingService : Service() {
             return
         }
 
+        // T10: warm DNS + TLS while the user is speaking (non-blocking, failure-safe).
+        BoloSessionHolder.prewarmGeminiConnection()
+
         val startedForeground = runCatching {
             ServiceCompat.startForeground(
                 this,
@@ -187,16 +190,25 @@ class MicRecordingService : Service() {
                 interruptionNotice = interruptionNotice,
                 autoSendOnFinish = autoSendPref,
             )
+            // T11: a long finished segment starts transcribing in the background while the user
+            // pauses to add another part. Short segments stay batched to save daily quota.
+            if (!shouldAutoSendQuick) {
+                BoloSessionHolder.preTranscribeLongSegment(capture.filePath, capture.durationMs)
+            }
             if (shouldAutoSendQuick) {
-                val res = BoloSessionHolder.sendActiveSession(BoloSessionHolder.prefs.settings.value)
-                val st = BoloSessionHolder.stateMachine.state.value
-                val notice = st.statusNotice
-                val msg = if (res == null && notice != null && notice.contains("History queue")) {
-                    notice
-                } else {
-                    DeliveryMessageFormatter.formatToast(res, st.errorNotice)
+                // T02: send off the (soon cancelled) service scope so stopping the mic FGS cannot
+                // abort the upload; SendKeepAliveService keeps a foreground notification alive.
+                val appCtx = applicationContext
+                BoloSessionHolder.launchSend(BoloSessionHolder.prefs.settings.value) { res ->
+                    val st = BoloSessionHolder.stateMachine.state.value
+                    val notice = st.statusNotice
+                    val msg = if (res == null && notice != null && notice.contains("History queue")) {
+                        notice
+                    } else {
+                        DeliveryMessageFormatter.formatToast(res, st.errorNotice)
+                    }
+                    Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(this@MicRecordingService, msg, Toast.LENGTH_SHORT).show()
             }
             stopForegroundCleanly()
         }

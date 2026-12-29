@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,6 +87,8 @@ fun BoloHomeScreen(
     onToggleOverlay: () -> Unit,
     onStartInAppRecording: () -> Unit,
     onEditClipboardInApp: () -> Unit,
+    onCancelClipboardEdit: () -> Unit,
+    onRefineEntry: (String) -> Unit,
     onStopRecording: () -> Unit,
     onUndoSegment: () -> Unit,
     onDiscardSession: () -> Unit,
@@ -119,6 +122,7 @@ fun BoloHomeScreen(
     onSelectFinishAction: (RecordingFinishAction) -> Unit,
     onHistorySearchQueryChange: (String) -> Unit,
     onRetryQueuedSession: (String) -> Unit,
+    onRetryAllQueued: () -> Unit,
     onDiscardQueuedSession: (String) -> Unit,
     onToggleHistoryPin: (Long, Boolean) -> Unit,
     onDeleteHistoryEntry: (Long) -> Unit,
@@ -133,7 +137,12 @@ fun BoloHomeScreen(
 
     val activeModeLabel = customModes.find { it.id == settings.activeModeId }?.label
         ?: BoloModeCatalog.all.find { it.id == settings.activeModeId }?.label
-        ?: "Polish"
+        ?: "Everyday"
+    val effectiveLanguageLabel = if (settings.activeModeId == BoloModeCatalog.PROMPT_AGENT_ID) {
+        "English (auto)"
+    } else {
+        BoloModeCatalog.effectiveOutputLanguage(settings.activeModeId, settings.outputLanguage).fullLabel
+    }
     val slabBg = if (isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
 
     val navItems = listOf(
@@ -215,7 +224,7 @@ fun BoloHomeScreen(
                             color = scheme.onBackground,
                         )
                         Text(
-                            text = "$activeModeLabel \u2022 ${settings.outputLanguage.fullLabel}",
+                            text = "$activeModeLabel \u2022 $effectiveLanguageLabel",
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurfaceVariant,
                         )
@@ -232,35 +241,78 @@ fun BoloHomeScreen(
                 } else {
                     scheme.onSurfaceVariant
                 }
-                Surface(
-                    shape = RoundedCornerShape(BoloRadius.Pill),
-                    color = badgeBg,
-                    modifier = Modifier
-                        .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(BoloRadius.Pill))
-                        .clickable(onClick = onToggleOverlay),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Surface(
+                        shape = RoundedCornerShape(BoloRadius.Pill),
+                        color = badgeBg,
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(BoloRadius.Pill))
+                            .clickable(onClick = onToggleOverlay),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(badgeFg),
-                        )
-                        Text(
-                            text = if (overlayRunning) "Orb Active" else "Orb Off",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeFg,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(badgeFg),
+                            )
+                            Text(
+                                text = if (overlayRunning) "Orb Active" else "Orb Off",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = badgeFg,
+                            )
+                        }
                     }
                 }
             }
 
             when (selectedTab) {
+                MainActivity.TAB_HOME -> {
+                    Box(modifier = Modifier.weight(1f)) {
+                        DictateTabContent(
+                            slabBg = slabBg,
+                            hasMicPerm = permissions.hasMic,
+                            hasApiKey = apiKeys.isNotEmpty(),
+                            session = session,
+                            recentHistory = recentHistory,
+                            pendingQueueCount = pendingQueue.size,
+                            customModes = customModes,
+                            activeModeId = settings.activeModeId,
+                            activeModeLabel = activeModeLabel,
+                            outputLanguage = settings.outputLanguage,
+                            activeTone = settings.tone,
+                            reprocessingEntryId = reprocessingEntryId,
+                            onStartInAppRecording = onStartInAppRecording,
+                            onEditClipboardInApp = onEditClipboardInApp,
+                            onCancelClipboardEdit = onCancelClipboardEdit,
+                            onRefineEntry = onRefineEntry,
+                            onReprocessHistoryEntry = onReprocessHistoryEntry,
+                            onToggleHistoryPin = onToggleHistoryPin,
+                            onDeleteHistoryEntry = onDeleteHistoryEntry,
+                            onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
+                            onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
+                            onStopRecording = onStopRecording,
+                            onUndoSegment = onUndoSegment,
+                            onDiscardSession = onDiscardSession,
+                            onSendSegments = onSendSegments,
+                            onRerollLastResult = onRerollLastResult,
+                            onCopyText = onCopyText,
+                            onShareText = onShareText,
+                            onSelectMode = onSelectMode,
+                            onSelectLanguage = onSelectLanguage,
+                            onDismissNotices = onDismissNotices,
+                        )
+                    }
+                }
+
                 MainActivity.TAB_HISTORY -> {
                     Box(modifier = Modifier.weight(1f)) {
                         HistoryTabContent(
@@ -273,10 +325,10 @@ fun BoloHomeScreen(
                             retryingSessionId = retryingSessionId,
                             reprocessingEntryId = reprocessingEntryId,
                             customModes = customModes,
-                            activeModeId = settings.activeModeId,
                             activeLanguage = settings.outputLanguage,
                             activeTone = settings.tone,
                             onRetryQueuedSession = onRetryQueuedSession,
+                            onRetryAllQueued = onRetryAllQueued,
                             onDiscardQueuedSession = onDiscardQueuedSession,
                             onTogglePin = onToggleHistoryPin,
                             onDeleteEntry = onDeleteHistoryEntry,
@@ -297,31 +349,6 @@ fun BoloHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
                     ) {
                         when (selectedTab) {
-                            MainActivity.TAB_HOME -> DictateTabContent(
-                                slabBg = slabBg,
-                                hasMicPerm = permissions.hasMic,
-                                hasApiKey = apiKeys.isNotEmpty(),
-                                session = session,
-                                recentHistory = recentHistory,
-                                pendingQueueCount = pendingQueue.size,
-                                activeModeId = settings.activeModeId,
-                                activeModeLabel = activeModeLabel,
-                                outputLanguage = settings.outputLanguage,
-                                onStartInAppRecording = onStartInAppRecording,
-                                onEditClipboardInApp = onEditClipboardInApp,
-                                onOpenApiSetup = { onSelectTab(MainActivity.TAB_SETUP) },
-                                onOpenHistory = { onSelectTab(MainActivity.TAB_HISTORY) },
-                                onStopRecording = onStopRecording,
-                                onUndoSegment = onUndoSegment,
-                                onDiscardSession = onDiscardSession,
-                                onSendSegments = onSendSegments,
-                                onRerollLastResult = onRerollLastResult,
-                                onCopyText = onCopyText,
-                                onShareText = onShareText,
-                                onSelectMode = onSelectMode,
-                                onSelectLanguage = onSelectLanguage,
-                                onDismissNotices = onDismissNotices,
-                            )
 
                             MainActivity.TAB_MODES -> {
                                 ManualModesStudio(

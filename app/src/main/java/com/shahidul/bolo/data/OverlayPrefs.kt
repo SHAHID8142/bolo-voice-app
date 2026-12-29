@@ -2,6 +2,7 @@ package com.shahidul.bolo.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.shahidul.bolo.ui.components.BoloModeCatalog
 import com.shahidul.bolo.ui.components.BoloTone
 import com.shahidul.bolo.ui.components.OutputLanguage
 import com.shahidul.bolo.ui.components.RecordingFinishAction
@@ -61,11 +62,25 @@ class OverlayPrefs(context: Context) {
                 prefs.edit().putBoolean(KEY_MIGRATED_FLASH_LITE_V1, true).apply()
             }
         }
+        // T13: one-time move from the old pinned defaults onto the new 3 priority modes.
+        var loadedModeId = prefs.getString(KEY_MODE_ID, BoloModeCatalog.EVERYDAY_ID)
+            ?: BoloModeCatalog.EVERYDAY_ID
+        if (!prefs.getBoolean(KEY_MIGRATED_PRIORITY_MODES_V1, false)) {
+            loadedModeId = when (loadedModeId) {
+                "polish", "raw" -> BoloModeCatalog.EVERYDAY_ID
+                "prompt" -> BoloModeCatalog.PROMPT_AGENT_ID
+                else -> loadedModeId
+            }
+            prefs.edit()
+                .putString(KEY_MODE_ID, loadedModeId)
+                .putBoolean(KEY_MIGRATED_PRIORITY_MODES_V1, true)
+                .apply()
+        }
         return BoloSettings(
             themeMode = BoloThemeMode.entries.find { it.name == prefs.getString(KEY_THEME, null) }
                 ?: BoloThemeMode.SYSTEM,
             dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true),
-            activeModeId = prefs.getString(KEY_MODE_ID, "polish") ?: "polish",
+            activeModeId = loadedModeId,
             outputLanguage = OutputLanguage.entries.find { it.name == prefs.getString(KEY_OUTPUT_LANG, null) }
                 ?: OutputLanguage.AUTO,
             tone = BoloTone.entries.find { it.name == prefs.getString(KEY_TONE, null) }
@@ -193,5 +208,6 @@ class OverlayPrefs(context: Context) {
         private const val KEY_RETENTION_DAYS = "retention_days"
         private const val KEY_FINISH_ACTION = "recording_finish_action"
         private const val KEY_MIGRATED_FLASH_LITE_V1 = "migrated_flash_lite_v1"
+        private const val KEY_MIGRATED_PRIORITY_MODES_V1 = "migrated_priority_modes_v1"
     }
 }

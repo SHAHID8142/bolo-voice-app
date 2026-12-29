@@ -387,3 +387,29 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` → `BUILD SUCCESSFUL in 1m 41s` (`23/23` JVM tests PASS: `DictationStateMachineTest` 7/7, `GeminiPipelineTest` 7/7, `HistoryAndSnippetTest` 4/4, `UpdaterSecurityTest` 5/5; `lintDebug` 0 errors; `3,240,297 B` release APK; max Kotlin file `495` lines).
   - Live Android 16 (`emulator-5554`): `dumpsys window` verified zero bottom `barView` window; `v041-launcher-quickball.png` shows orb-anchored Quick Ball cleanly above the orb leaving bottom launcher icons/dock unobstructed.
 - **Next Step:** Tag and publish **`v0.4.1`** via signed GitHub Actions workflow (`release.yml`), verify release APK checksum & signature, and verify in-app update readiness.
+
+
+---
+
+## 2026-12-29 11:20 +06:00 — `D-21` Option A Audit, Backend Fixes & UI/UX Recovery (`feat/v0.5-reliability-ux-polish`)
+- **Trigger:** Owner audited the prior autonomous `v0.5` branch (`feat/v0.5-reliability-ux-polish`), reported UI/UX regressions and asked to verify, compare against requirements, and fix cleanly without touching `main`. Owner approved **`Option A`** (`D-21`).
+- **Root Fixes & Upgrades Applied on `feat/v0.5-reliability-ux-polish`:**
+  - **Backend Bug Fixes & File Splits (`SegmentTranscriptCache.kt`, `SegmentSilenceTrimmer.kt`, `DiagnosticsStore.kt`, `BoloDiagnosticsCard.kt`, `DictationPipeline.kt`, `PipelineStageRunner.kt`, `PipelineSupport.kt`, `BoloSessionHolder.kt`, `BoloModels.kt`):**
+    - Fixed `T11` interleaved uncached/cached merge-order bug (`groupContiguousUncachedRuns` + `awaitInFlightAndSnapshot()` with `12_000L` ms timeout) and bounded Stage 1 pipeline deadline (`120_000L` ms).
+    - Replaced whole-file `readBytes()` in `SegmentSilenceTrimmer` with streaming `32 KB` `FileInputStream` chunks and aligned leading/trailing caps (`80ms` + `270ms` = `350ms`).
+    - Added disk persistence (`bolo_diagnostics_prefs`, backup-excluded) for `DiagnosticsStore` ring buffer and replaced deprecated `LocalClipboardManager` in `BoloDiagnosticsCard.kt`.
+    - Extracted `PipelineStageRunner` (< 290 lines) and fixed exhaustive-`when` compiler warning (`0` warnings).
+    - Added `BoloModeSpec.shortLabel` and `BoloModeCatalog.effectiveOutputLanguage(...)` so `Prompt Agent` enforces and displays `English (auto)` consistently everywhere.
+  - **Tucked Edge-Handle Orb & Status Ring (`OrbTuckPolicy.kt`, `FloatingVoiceOrb.kt`, `OverlayKeepAliveService.kt`, `OrbServiceHelpers.kt`):**
+    - Rebuilt `T14` tucked orb from the broken thin white line into a `34dp × 52dp` translucent edge handle tab displaying the Bolo emblem + vermilion pending-segment dot, keeping `WRAP_CONTENT` shadow bleed padding untouched, anchoring `systemGestureExclusionRects` cleanly on the docked edge center (`computeGestureExclusionBox`), waking smoothly on first tap, and aligning `OrbStatusRingCanvas` inside the padded `58dp` awake box.
+  - **Clean Single-Nav `Bolo Studio` (`T16`) & Compact `History` (`T17`) (`BoloHomeScreen.kt`, `BoloDictateTab.kt`, `StudioEntryCards.kt`, `StudioBottomDock.kt`, `BoloHistoryTab.kt`, `BoloHistoryDetailSheet.kt`, `HistoryQueueAndSheet.kt`, `QuickBallMenu.kt`, `MainActivity.kt`):**
+    - Removed duplicate top-bar `History`/`Settings` icons; added scrollable studio feed with `Copy`, `Refine by Voice`, `Switch Mode`, `Final / Raw`, compact `EN/BN/Auto` metadata (`tnum`), `MoreModesBottomSheet`, and pinned thumb-zone `Tap to Speak | Edit Clip` dock with `Refining... Cancel`.
+    - Rebuilt `BoloHistoryTab` into clean 3-line cards with 1-tap `Copy`, `Retry Queue Now` banner action, and one unified `HistoryDetailSheet` (`Final / Original`, selectable text, `Copy`, `Share`, `Pin/Unpin`, `Delete`, Priority 1-tap `Re-process`, and inline expandable `More modes & tone`).
+- **Verification Evidence (EXTRACTED after final Kotlin edit):**
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` -> `BUILD SUCCESSFUL in 1m 31s` (`106 actionable tasks: 106 executed`; `0` Kotlin warnings).
+  - Unit tests: **`72/72` PASS** (`0` failed, `0` skipped) across 12 test classes.
+  - Lint: **`0` errors** (`35` non-blocking warnings).
+  - Build outputs: `app/build/outputs/apk/debug/app-debug.apk` (`38,001,929` B), `app/build/outputs/apk/release/app-release-unsigned.apk` (`3,338,645` B).
+  - File hygiene: All `app/src/main/java` Kotlin files `< 500` lines (max `496` `DictationStateMachine.kt`); `0` `BIND_ACCESSIBILITY_SERVICE` entries; `0` hardcoded secrets; `0` emojis in UI strings.
+  - Live Android 16 (`emulator-5554`): Verified Home (`Bolo Studio` Light & Dark, empty & populated, `Prompt Agent` English lock, `More` sheet), History (3-line cards + unified `HistoryDetailSheet`), Setup (`Diagnostics & Device Health`), tucked `34dp × 52dp` edge handle orb on launcher, awake orb, and Quick Ball menu (`Everyday | Prompt | Compose | ...` unclipped).
+- **Next Step:** Pushed cleanly to `origin/feat/v0.5-reliability-ux-polish` (`main` untouched). Awaiting owner OnePlus 11R validation and merge approval for `v0.5.0`.
