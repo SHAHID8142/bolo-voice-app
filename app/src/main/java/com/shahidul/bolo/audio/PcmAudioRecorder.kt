@@ -115,7 +115,7 @@ class PcmAudioRecorder(private val context: Context) {
                             val rms = (sqrt(sumSq / read) / 14_000.0).toFloat().coerceIn(0f, 1f)
                             if (rms > peakRms) peakRms = rms
                             val now = System.currentTimeMillis()
-                            if (now - lastEmitMs >= 75L) {
+                            if (now - lastEmitMs >= 100L) {
                                 lastEmitMs = now
                                 onLevel(rms, now - startTimeMs)
                             }

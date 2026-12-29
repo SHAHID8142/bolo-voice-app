@@ -1,7 +1,7 @@
 # HANDOFF — বলো (Bolo)
 
-**Last updated:** 2026-12-29 11:36 +06:00
-**Active Branch:** `main` (merged `feat/v0.5-reliability-ux-polish` at `f63a872`; releasing signed `v0.5.0`)
+**Last updated:** 2026-12-29 13:10 +06:00
+**Active Branch:** `main` (publishing signed `v0.5.1` battery optimization hotfix)
 
 ## Current Verified State
 

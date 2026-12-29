@@ -80,8 +80,12 @@ internal fun DiagnosticsAndHealthCard(
                 )
                 HealthRow(
                     title = "Battery optimization",
-                    subtitle = if (permissions.hasBatteryExempt) "Unrestricted" else "Restricted — tap to whitelist",
-                    healthy = permissions.hasBatteryExempt,
+                    subtitle = if (permissions.hasBatteryExempt) {
+                        "Unrestricted (may use extra standby battery)"
+                    } else {
+                        "Balanced (recommended — tap only if OxygenOS kills orb)"
+                    },
+                    healthy = true,
                     onClick = { PermissionHelpers.openBatteryAndAutoLaunchSettings(context) },
                 )
 

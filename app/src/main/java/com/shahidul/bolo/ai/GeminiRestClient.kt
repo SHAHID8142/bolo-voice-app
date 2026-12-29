@@ -223,12 +223,22 @@ class GeminiRestClient {
         private const val CONNECT_TIMEOUT_MS = 20_000
         private const val MIN_READ_TIMEOUT_MS = 15_000
         private const val PRE_WARM_TIMEOUT_MS = 6_000
+        const val PRE_WARM_COOLDOWN_MS = 180_000L
+
+        @Volatile
+        private var lastPrewarmAtMs: Long = 0L
+
+        fun shouldPreWarm(nowMs: Long, lastPrewarmMs: Long): Boolean =
+            lastPrewarmMs == 0L || (nowMs - lastPrewarmMs) >= PRE_WARM_COOLDOWN_MS
 
         /**
-         * T10: failure-safe DNS + TLS pre-warm. Called when recording starts so the first Send
-         * skips the cold handshake. Never throws, never carries a key.
+         * T10: failure-safe DNS + TLS pre-warm throttled to at most once every 3 minutes so
+         * back-to-back clips do not wake cellular/Wi-Fi radios redundantly. Never carries a key.
          */
         fun preWarm() {
+            val now = System.currentTimeMillis()
+            if (!shouldPreWarm(now, lastPrewarmAtMs)) return
+            lastPrewarmAtMs = now
             runCatching {
                 val conn = URL(BASE_MODELS_URL).openConnection() as HttpURLConnection
                 conn.requestMethod = "HEAD"

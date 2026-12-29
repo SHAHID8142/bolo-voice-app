@@ -424,3 +424,26 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - Audited `git diff main..feat/v0.5-reliability-ux-polish -- app/src/main/AndroidManifest.xml`: only `SendKeepAliveService` (`specialUse`, `active_dictation_upload`) added; zero `BIND_ACCESSIBILITY_SERVICE` entries (`ZERO_ACCESSIBILITY_OK`).
   - Confirmed all 4 GitHub Release signing secrets present (`BOLO_KEYSTORE_BASE64`, `BOLO_KEYSTORE_PASSWORD`, `BOLO_KEY_ALIAS`, `BOLO_KEY_PASSWORD`) via `gh secret list`.
 - **Next Step:** Run final verification gate on `main`, commit release metadata, tag `sads-checkpoint-v05-20261229-1136` + annotated `v0.5.0`, push `main` and `v0.5.0`, wait for `.github/workflows/release.yml` to publish `bolo-v0.5.0.apk`, verify checksum + signing cert (`v2=true, v3=false`), and test live in-app update (`v0.4.1 -> v0.5.0`) on Android 16.
+
+
+---
+
+## 2026-12-29 13:10 +06:00 — Battery Drain Autopsy & `v0.5.1` Power Optimization Hotfix
+- **Trigger:** Owner reported `"the app is draining too much battery can you check and fix."` on OnePlus 11R after installing `v0.5.0`.
+- **Root Causes Identified (SADS Autopsy + Live Android 16 Profiling):**
+  1. **Overlay Compose lifecycle stayed `RESUMED` 24/7 (including Screen OFF & inside Bolo):** `OverlayLifecycleOwner` remained permanently in `Lifecycle.State.RESUMED` even when the phone screen turned off or `orbHost` was `View.GONE` inside Bolo, keeping Compose's frame clock / recomposer awake on OxygenOS.
+  2. **Root-tree 13.3 Hz recomposition + GPU blur shadow thrashing during recording:** `PcmAudioRecorder` emitted RMS/timer every `75ms` into `DictationStateMachine.state`, causing `MainActivity` + `BoloHomeScreen` + `BoloDictateTab` + `RecordingControlBar`'s two-layer GPU `dropShadow` to re-rasterize 13 times/sec (`85.37%` janky frames measured in live 4s recording on `emulator-5554`).
+  3. **Unbounded `OfflineQueueRetryWorker` retries:** Permanent failures (`HTTP 400/401/403/429`, missing key) returned `Result.retry()` forever in background WorkManager, repeatedly waking cellular/Wi-Fi radios.
+  4. **Unthrottled `GeminiRestClient.preWarm()` + Redundant `systemGestureExclusionRects` IPC:** Fired a HEAD TLS wake on every single clip start and re-submitted `setSystemGestureExclusionRects` on every layout pass.
+  5. **UX nudge:** `BoloDiagnosticsCard` showed a red error warning unless Android Battery Optimization was set to `Unrestricted`, pushing OnePlus 11R users into unrestricted standby drain even when Balanced mode works.
+- **Fixes Applied (`v0.5.1`):**
+  - `OverlayLifecycleOwner.kt` & `OverlayKeepAliveService.kt`: Added `setActive(active)` (`ON_PAUSE`/`ON_STOP` when screen OFF, inside Bolo, or fullscreen landscape; `ON_START`/`ON_RESUME` only when visibly on screen) + `ACTION_SCREEN_OFF` / `ACTION_SCREEN_ON` `BroadcastReceiver` + `lastExclusionKey` dedupe guard.
+  - `DictationModels.kt`, `DictationStateMachine.kt`, `PcmAudioRecorder.kt`, `RecordingControlBar.kt`, `StudioBottomDock.kt`, `OrbServiceHelpers.kt`: Split 10 Hz (`100ms`) `LiveAudioMetrics` out of `DictationSessionState` into a lock-free `liveMetrics` flow collected only by leaf timer/waveform composables, and separated `RecordingControlBar`'s static GPU `boloFloatingShadow` backdrop from `LiveRecordingHeaderAndWave`.
+  - `OfflineQueueRetryWorker.kt` & `BoloSessionHolder.kt`: Added `isErrorRetryableInBackground(...)` (stops background retries on `400/401/403/404/429`/missing key) and capped `MAX_BACKGROUND_RETRY_ATTEMPTS = 4`.
+  - `GeminiRestClient.kt`: Added `PRE_WARM_COOLDOWN_MS = 180_000L` (3-minute cooldown) to `preWarm()`.
+  - `BoloDiagnosticsCard.kt`: Changed Battery Optimization health row to treat `Balanced` as healthy/recommended and only suggest `Unrestricted` if OxygenOS actually kills the orb.
+  - `BatteryOptimizationPolicyTest.kt`: Added 3 unit tests covering pre-warm cooldown, WorkManager retry cap/permanent-error filtering, and decoupled `liveMetrics` non-churn.
+- **Verification Evidence (EXTRACTED):**
+  - `./gradlew --rerun-tasks :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` -> `BUILD SUCCESSFUL in 1m 26s` (`75/75` unit tests PASS, `0` failed, `0` skipped; `0` Kotlin warnings; `lintDebug` `0` errors / `35` warnings; max Kotlin file `497` lines `< 500`).
+  - Live Android 16 (`emulator-5554`): Idle tucked orb `Total frames rendered: 0`, `0%` CPU across all threads; on `KEYCODE_SLEEP`, overlay window immediately switched to `visibility=8` (`View.GONE`) with Compose lifecycle stopped.
+- **Next Step:** Commit on `main`, tag `v0.5.1` (`versionCode=501`), push & publish signed GitHub Release.

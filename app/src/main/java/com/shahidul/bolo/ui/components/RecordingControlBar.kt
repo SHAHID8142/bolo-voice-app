@@ -2,6 +2,7 @@ package com.shahidul.bolo.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,11 +33,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
+import com.shahidul.bolo.session.DictationStateMachine
+import com.shahidul.bolo.session.LiveAudioMetrics
 import com.shahidul.bolo.ui.theme.BoloRadius
 import com.shahidul.bolo.ui.theme.BoloSpacing
 import com.shahidul.bolo.ui.theme.BoloStatusColors
 import com.shahidul.bolo.ui.theme.BoloTimerLargeStyle
 import com.shahidul.bolo.ui.theme.LocalBoloDarkTheme
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Segment recording & send control bar (Direction A: borderless tonal studio panel + Acoustic Vermilion envelope).
@@ -50,6 +56,8 @@ fun RecordingControlBar(
     isLimitWarning: Boolean = false,
     isRecording: Boolean = false,
     liveWaveBars: List<Int> = listOf(6, 14, 22, 10, 28, 18, 12, 26, 20, 14, 24, 16, 10, 18, 12, 6, 14, 8),
+    liveMetricsFlow: StateFlow<LiveAudioMetrics>? = null,
+    storedDurationMs: Long = 0L,
     onUndo: () -> Unit,
     onStop: () -> Unit,
     onSend: () -> Unit,
@@ -64,63 +72,38 @@ fun RecordingControlBar(
     }
 
     val barShape = RoundedCornerShape(BoloRadius.SheetLarge)
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .boloFloatingShadow(shape = barShape, isDark = isDark, elevated = true),
-        shape = barShape,
-        color = panelBg,
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
+    // Decouple static GPU shadow layer from the 10 Hz leaf timer/waveform updates to avoid
+    // full-card shadow re-rasterization and jank during recording.
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .boloFloatingShadow(shape = barShape, isDark = isDark, elevated = true),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = barShape,
+            color = panelBg,
+            shadowElevation = 0.dp,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(BoloSpacing.Large),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = if (isLimitWarning) "$timerText \u2022 1 min left" else timerText,
-                        style = BoloTimerLargeStyle,
-                        color = if (isLimitWarning) waveAccent else scheme.onSurface,
-                    )
-                    val subtitleText = when {
-                        isRecording && segmentCount == 0 -> "Recording clip 1 on device"
-                        isRecording -> "Recording clip ${segmentCount + 1} \u2022 $segmentCount saved"
-                        segmentCount == 1 -> "1 segment on device"
-                        else -> "$segmentCount segments on device"
-                    }
-                    Text(
-                        text = subtitleText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(BoloRadius.Pill),
-                    color = scheme.secondaryContainer,
-                ) {
-                    Text(
-                        text = "$activeModeLabel \u2022 ${outputLanguage.shortLabel}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
-            }
+                LiveRecordingHeaderAndWave(
+                    fallbackTimerText = timerText,
+                    fallbackWaveBars = liveWaveBars,
+                    liveMetricsFlow = liveMetricsFlow,
+                    storedDurationMs = storedDurationMs,
+                    segmentCount = segmentCount,
+                    activeModeLabel = activeModeLabel,
+                    outputLanguage = outputLanguage,
+                    isLimitWarning = isLimitWarning,
+                    isRecording = isRecording,
+                    waveAccent = waveAccent,
+                )
 
-            AcousticWaveform(
-                color = waveAccent,
-                barHeights = liveWaveBars,
-                barWidth = 3.dp,
-                gap = 4.dp,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Row(
+                Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BoloSpacing.Small),
@@ -198,4 +181,76 @@ fun RecordingControlBar(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun LiveRecordingHeaderAndWave(
+    fallbackTimerText: String,
+    fallbackWaveBars: List<Int>,
+    liveMetricsFlow: StateFlow<LiveAudioMetrics>?,
+    storedDurationMs: Long,
+    segmentCount: Int,
+    activeModeLabel: String,
+    outputLanguage: OutputLanguage,
+    isLimitWarning: Boolean,
+    isRecording: Boolean,
+    waveAccent: Color,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val metricsState = if (isRecording && liveMetricsFlow != null) {
+        liveMetricsFlow.collectAsState()
+    } else {
+        null
+    }
+    val displayTimer = if (metricsState != null) {
+        DictationStateMachine.formatDuration(storedDurationMs + metricsState.value.activeClipDurationMs)
+    } else {
+        fallbackTimerText
+    }
+    val waveBars = metricsState?.value?.waveBars ?: fallbackWaveBars
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = if (isLimitWarning) "$displayTimer \u2022 1 min left" else displayTimer,
+                style = BoloTimerLargeStyle,
+                color = if (isLimitWarning) waveAccent else scheme.onSurface,
+            )
+            val subtitleText = when {
+                isRecording && segmentCount == 0 -> "Recording clip 1 on device"
+                isRecording -> "Recording clip ${segmentCount + 1} \u2022 $segmentCount saved"
+                segmentCount == 1 -> "1 segment on device"
+                else -> "$segmentCount segments on device"
+            }
+            Text(
+                text = subtitleText,
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(BoloRadius.Pill),
+            color = scheme.secondaryContainer,
+        ) {
+            Text(
+                text = "$activeModeLabel \u2022 ${outputLanguage.shortLabel}",
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+
+    AcousticWaveform(
+        color = waveAccent,
+        barHeights = waveBars,
+        barWidth = 3.dp,
+        gap = 4.dp,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

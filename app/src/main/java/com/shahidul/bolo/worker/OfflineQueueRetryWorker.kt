@@ -33,18 +33,44 @@ class OfflineQueueRetryWorker(
         val pending = repo.getPendingSessionsOnce()
         if (pending.isEmpty()) return Result.success()
 
+        val retryablePending = pending.filter { isErrorRetryableInBackground(it.lastError) }
         var hadRetryableFailure = false
-        for (item in pending) {
+        for (item in retryablePending) {
             val outcome = processQueuedSession(item.sessionId)
             if (!outcome) {
                 hadRetryableFailure = true
             }
         }
-        return if (hadRetryableFailure) Result.retry() else Result.success()
+        return if (shouldRescheduleBackgroundWork(runAttemptCount, hadRetryableFailure)) {
+            Result.retry()
+        } else {
+            Result.success()
+        }
     }
 
     companion object {
         private const val UNIQUE_WORK_NAME = "bolo_offline_queue_retry"
+        const val MAX_BACKGROUND_RETRY_ATTEMPTS = 4
+
+        fun isErrorRetryableInBackground(lastError: String?): Boolean {
+            val msg = lastError?.lowercase().orEmpty()
+            if (msg.isEmpty()) return true
+            val permanentMarkers = listOf(
+                "add a gemini api key",
+                "api key rejected",
+                "http 400",
+                "http 401",
+                "http 403",
+                "http 404",
+                "quota exhausted",
+                "http 429",
+                "20 mb inline limit",
+            )
+            return permanentMarkers.none { msg.contains(it) }
+        }
+
+        fun shouldRescheduleBackgroundWork(runAttemptCount: Int, hadRetryableFailure: Boolean): Boolean =
+            hadRetryableFailure && runAttemptCount < MAX_BACKGROUND_RETRY_ATTEMPTS
 
         fun enqueue(context: Context) {
             val constraints = Constraints.Builder()

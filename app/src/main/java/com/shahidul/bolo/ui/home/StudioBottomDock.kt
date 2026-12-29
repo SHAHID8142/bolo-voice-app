@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shahidul.bolo.R
 import com.shahidul.bolo.data.CustomModeSpec
+import com.shahidul.bolo.session.BoloSessionHolder
 import com.shahidul.bolo.session.DictationPhase
 import com.shahidul.bolo.session.DictationSessionState
 import com.shahidul.bolo.session.DictationStateMachine
@@ -135,6 +136,8 @@ internal fun StudioBottomDock(
                 isLimitWarning = session.isWarningActive,
                 isRecording = session.isRecording,
                 liveWaveBars = session.liveWaveBars,
+                liveMetricsFlow = BoloSessionHolder.stateMachine.liveMetrics,
+                storedDurationMs = session.storedDurationMs,
                 onUndo = onUndoSegment,
                 onStop = { if (session.isRecording) onStopRecording() else onDiscardSession() },
                 onSend = onSendSegments,

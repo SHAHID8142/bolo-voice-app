@@ -17,42 +17,6 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 
-enum class DictationPhase {
-    IDLE,
-    RECORDING_HELD,
-    RECORDING_LOCKED,
-    SEGMENTS_READY,
-    LIMIT_REACHED,
-    PREPARING_SEND,
-}
-
-data class DictationSessionState(
-    val phase: DictationPhase = DictationPhase.IDLE,
-    val sessionId: String? = null,
-    val sessionCreatedAtMs: Long = 0L,
-    val segments: List<StoredSegment> = emptyList(),
-    val activeClipDurationMs: Long = 0L,
-    val liveWaveBars: List<Int> = List(14) { 4 },
-    val isSlideCancelArmed: Boolean = false,
-    val isSlideLockArmed: Boolean = false,
-    val isQuickMode: Boolean = false,
-    val isWarningActive: Boolean = false,
-    val isStaleSession: Boolean = false,
-    val activeMicSource: String = "Phone mic",
-    val statusNotice: String? = null,
-    val errorNotice: String? = null,
-    val lastPreparedBundle: JoinedAudioBundle? = null,
-    val lastResult: DictationDeliveryResult? = null,
-    val pendingClipboardContext: String? = null,
-    val isRerolling: Boolean = false,
-) {
-    val storedDurationMs: Long get() = segments.sumOf { it.durationMs }
-    val totalDurationMs: Long get() = storedDurationMs + activeClipDurationMs
-    val segmentCount: Int get() = segments.size
-    val isRecording: Boolean
-        get() = phase == DictationPhase.RECORDING_HELD || phase == DictationPhase.RECORDING_LOCKED
-}
-
 /**
  * Atomic single-source state machine implementing Contract S6, S7, S9, and S10.
  * Guarded by a Mutex so rapid taps or double-Send never create race conditions.
@@ -64,6 +28,8 @@ class DictationStateMachine(
     private val mutex = Mutex()
     private val _state = MutableStateFlow(DictationSessionState())
     val state: StateFlow<DictationSessionState> = _state.asStateFlow()
+    private val _liveMetrics = MutableStateFlow(LiveAudioMetrics())
+    val liveMetrics: StateFlow<LiveAudioMetrics> = _liveMetrics.asStateFlow()
 
     suspend fun restoreFromDisk() = mutex.withLock {
         val restored = store.restorePendingSession() ?: return@withLock
@@ -104,6 +70,7 @@ class DictationStateMachine(
         val nextIndex = (cur.segments.maxOfOrNull { it.index } ?: -1) + 1
         val targetFile = store.createSegmentFile(sessionId, nextIndex)
 
+        _liveMetrics.value = LiveAudioMetrics()
         _state.value = cur.copy(
             phase = if (locked) DictationPhase.RECORDING_LOCKED else DictationPhase.RECORDING_HELD,
             sessionId = sessionId,
@@ -140,32 +107,40 @@ class DictationStateMachine(
     }
 
     /**
-     * Updates live amplitude envelope and checks 9:00 warning / 10:00 cap (Contract S10).
-     * Returns a LimitTickResult so the service can fire warning haptics or auto-stop cleanly.
+     * Updates leaf LiveAudioMetrics lock-free (10 Hz) without mutating full DictationSessionState,
+     * avoiding root Compose tree invalidation unless warn/cap or mic source changes.
      */
     suspend fun updateLiveMetrics(
         normalizedRms: Float,
         elapsedClipMs: Long,
         micSource: String,
-    ): LimitTickResult = mutex.withLock {
+    ): LimitTickResult {
         val cur = _state.value
-        if (!cur.isRecording) return@withLock LimitTickResult.NONE
+        if (!cur.isRecording) return LimitTickResult.NONE
 
         val barHeight = (4 + (normalizedRms.coerceIn(0f, 1f) * 24f)).toInt().coerceIn(4, 28)
-        val shifted = cur.liveWaveBars.drop(1) + barHeight
+        val prevBars = _liveMetrics.value.waveBars
+        _liveMetrics.value = LiveAudioMetrics(
+            activeClipDurationMs = elapsedClipMs,
+            waveBars = prevBars.drop(1) + barHeight,
+        )
+
         val total = cur.storedDurationMs + elapsedClipMs
         val reachedWarn = total >= WARN_DURATION_MS
         val newlyWarned = reachedWarn && !cur.isWarningActive
         val reachedMax = total >= MAX_DURATION_MS
-
-        _state.value = cur.copy(
-            activeClipDurationMs = elapsedClipMs,
-            liveWaveBars = shifted,
-            isWarningActive = reachedWarn,
-            activeMicSource = micSource,
-        )
-
-        when {
+        if (newlyWarned || (cur.activeMicSource != micSource)) {
+            mutex.withLock {
+                val latest = _state.value
+                if (latest.isRecording) {
+                    _state.value = latest.copy(
+                        isWarningActive = latest.isWarningActive || reachedWarn,
+                        activeMicSource = micSource,
+                    )
+                }
+            }
+        }
+        return when {
             reachedMax -> LimitTickResult.CAP_REACHED
             newlyWarned -> LimitTickResult.WARN_TRIGGERED
             else -> LimitTickResult.NONE
@@ -193,6 +168,7 @@ class DictationStateMachine(
 
         if (discard) {
             store.deleteSegmentFile(filePath)
+            _liveMetrics.value = LiveAudioMetrics()
             val hasStored = cur.segments.isNotEmpty()
             val nextPhase = when {
                 !hasStored -> DictationPhase.IDLE
@@ -226,6 +202,7 @@ class DictationStateMachine(
         val total = updatedSegments.sumOf { it.durationMs }
         val hitCap = total >= MAX_DURATION_MS
         val nextPhase = if (hitCap) DictationPhase.LIMIT_REACHED else DictationPhase.SEGMENTS_READY
+        _liveMetrics.value = LiveAudioMetrics()
 
         _state.value = cur.copy(
             phase = nextPhase,

@@ -106,7 +106,8 @@ object BoloSessionHolder {
                 stateMachine.restoreFromDisk()
                 historyRepo.pruneExpired(prefs.settings.value.retentionDays)
                 DailyUpdateCheckWorker.schedule(appCtx)
-                if (historyRepo.getPendingSessionsOnce().isNotEmpty()) {
+                val pending = historyRepo.getPendingSessionsOnce()
+                if (pending.any { OfflineQueueRetryWorker.isErrorRetryableInBackground(it.lastError) }) {
                     OfflineQueueRetryWorker.enqueue(appCtx)
                 }
             }
