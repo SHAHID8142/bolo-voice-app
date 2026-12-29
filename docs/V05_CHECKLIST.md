@@ -1,6 +1,6 @@
 # Bolo v0.5 Checklist & File Map (`feat/v0.5-reliability-ux-polish`)
 
-- **Branch:** `feat/v0.5-reliability-ux-polish` (isolated feature branch; `main` untouched per owner `D-21` & branch rules)
+- **Branch:** `main` (merged from `feat/v0.5-reliability-ux-polish` at `f63a872` for **`v0.5.0`** release)
 - **Target Device:** OnePlus 11R (Android 16 / OxygenOS 16)
 - **Contract Lock Status:** `docs/CONTRACT.md` v1.0 + `D-18` (Play Protect sideload safety — NO `BIND_ACCESSIBILITY_SERVICE`), `D-19` (Home Studio + Room History), `D-20` (Single movable orb), `D-21` (v0.5 audit recovery & UI/UX polish)
 
@@ -38,7 +38,7 @@
 | T16 | Home redesign (`Bolo Studio` feed + bottom Mic dock) | `[x]` | `4961511` | Removed duplicate top-bar icons, added `StudioBottomDock`, `Switch Mode`, `MoreModesBottomSheet` in `D-21` |
 | T17 | History redesign (`3-line` cards + unified `HistoryDetailSheet`) | `[x]` | `7cbd571` | Removed 5-button row & `ReprocessBottomSheet`; added `Retry Queue Now` + unified detail sheet in `D-21` |
 | T18 | Original autonomous summary | `[x]` | `88611b6` | Followed by full `D-21` audit & recovery pass below |
-| **D-21** | **Option A Full Audit, Backend Fixes & UI/UX Recovery** | **`[x]`** | **This HEAD** | **Verified `72/72` unit tests, `0` lint errors, `< 500` lines/file, Android 16 live visual pass** |
+| **D-21** | **Option A Full Audit, Backend Fixes & UI/UX Recovery** | **`[x]`** | **`4554775` -> `f63a872`** | **Merged to `main` & verified `72/72` unit tests, `0` lint errors, `< 500` lines/file, Android 16 live visual pass** |
 
 ## Verification Metrics (`D-21` Recovery Commit)
 

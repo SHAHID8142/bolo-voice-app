@@ -4,9 +4,9 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 - **Project:** বলো (Bolo) — Native Android 16 Bangla–English voice dictation utility
 - **Archetype / Track:** `mobile-app` / `Full`
-- **Current Phase:** `Chunk 4 (v0.4.1 — D-20 Complete)` — Single movable Floating Orb overlay (no fixed bottom bar), orb-anchored Quick Ball (`Send / Undo / Discard`), `After recording finishes` modes (`Ready pill | Auto-send | Auto-open`), and Stage 2 `gemini-3.5-flash-lite` latency upgrade (`2026-12-28`)
+- **Current Phase:** `Chunk 4.5 (v0.5.0 — D-21 Complete)` — Merged to `main` (`f63a872`) & releasing signed **`v0.5.0`** (`versionCode=500`): Long-Audio FGS Send Reliability, Silent Retries & 429 Failover, Edge-Tuck `34dp × 52dp` Floating Orb, `Prompt Agent` + Promito Bangla Post-Processor, Clutter-Free `Bolo Studio` Home & 3-Line History (`2026-12-29`)
 - **Target Phone:** OnePlus 11R, Android 16 (OxygenOS)
-- **Last Updated:** 2026-12-28
+- **Last Updated:** 2026-12-29
 
 ## Reading Order (New Session / Handoff)
 
@@ -48,4 +48,4 @@ Hot reading map for every agent and session (keep ≤80 lines; read hot tier fir
 
 ## Pending Owner Decisions
 
-- **Ready for Chunk 5:** Update to **`v0.4.1`** via `Setup → App updates → Check`, verify the single movable orb & speed improvement on OnePlus 11R, then reply **"Start Chunk 5"**.
+- **Ready for Chunk 5 (after `v0.5.0` OnePlus 11R burn-in):** Update to **`v0.5.0`** via `Setup → App updates → Check`, verify edge-tuck Floating Orb, `Bolo Studio`, and long multi-segment dictation on OnePlus 11R, then reply **"Start Chunk 5"**.

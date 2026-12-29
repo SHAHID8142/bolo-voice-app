@@ -413,3 +413,14 @@ Append-only history of sessions, verification evidence, and gate outcomes. Never
   - File hygiene: All `app/src/main/java` Kotlin files `< 500` lines (max `496` `DictationStateMachine.kt`); `0` `BIND_ACCESSIBILITY_SERVICE` entries; `0` hardcoded secrets; `0` emojis in UI strings.
   - Live Android 16 (`emulator-5554`): Verified Home (`Bolo Studio` Light & Dark, empty & populated, `Prompt Agent` English lock, `More` sheet), History (3-line cards + unified `HistoryDetailSheet`), Setup (`Diagnostics & Device Health`), tucked `34dp × 52dp` edge handle orb on launcher, awake orb, and Quick Ball menu (`Everyday | Prompt | Compose | ...` unclipped).
 - **Next Step:** Pushed cleanly to `origin/feat/v0.5-reliability-ux-polish` (`main` untouched). Awaiting owner OnePlus 11R validation and merge approval for `v0.5.0`.
+
+
+---
+
+## 2026-12-29 11:36 +06:00 — Merge `feat/v0.5-reliability-ux-polish` -> `main` & Cut Signed `v0.5.0` Release
+- **Trigger:** Owner ordered `"now merge to the main and release."`
+- **Merge & Hygiene Verified:**
+  - Merged `feat/v0.5-reliability-ux-polish` (`4554775`) cleanly into `main` (`f63a872`, `--no-ff`, zero merge conflicts).
+  - Audited `git diff main..feat/v0.5-reliability-ux-polish -- app/src/main/AndroidManifest.xml`: only `SendKeepAliveService` (`specialUse`, `active_dictation_upload`) added; zero `BIND_ACCESSIBILITY_SERVICE` entries (`ZERO_ACCESSIBILITY_OK`).
+  - Confirmed all 4 GitHub Release signing secrets present (`BOLO_KEYSTORE_BASE64`, `BOLO_KEYSTORE_PASSWORD`, `BOLO_KEY_ALIAS`, `BOLO_KEY_PASSWORD`) via `gh secret list`.
+- **Next Step:** Run final verification gate on `main`, commit release metadata, tag `sads-checkpoint-v05-20261229-1136` + annotated `v0.5.0`, push `main` and `v0.5.0`, wait for `.github/workflows/release.yml` to publish `bolo-v0.5.0.apk`, verify checksum + signing cert (`v2=true, v3=false`), and test live in-app update (`v0.4.1 -> v0.5.0`) on Android 16.
